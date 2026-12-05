@@ -326,6 +326,36 @@
     body.advanced .sidebar { position: absolute; z-index: 50; top: 0; bottom: 0; }
     .legend { width: 210px; }
   }
+
+  /* ── Wonder layer (operator-only, /td-explore-bonus with Expeditions) ── */
+  .wonder-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
+  .wonder-overlay .wchunk { fill: rgba(250, 204, 21, 0.28); stroke: #facc15; stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .wonder-overlay .wbox { fill: rgba(250, 204, 21, 0.18); stroke: #facc15; stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .wonder-marker {
+    position: absolute; transform: translate(-50%, -50%); pointer-events: none; z-index: 5;
+    display: flex; align-items: center; gap: 4px; white-space: nowrap;
+  }
+  .wonder-marker .star {
+    width: 22px; height: 22px; border-radius: 50%; background: #facc15; color: #1a1300; font-size: 13px;
+    display: grid; place-items: center; box-shadow: 0 0 0 2px #000, 0 0 10px rgba(250,204,21,0.9);
+  }
+  .wonder-marker .wname {
+    font-size: 11px; font-weight: 700; color: #fde68a; background: rgba(0,0,0,0.7);
+    padding: 1px 5px; border-radius: 4px;
+  }
+  .wonder-panel { left: auto; right: 16px; width: 270px; display: none; }
+  .wonder-panel.on { display: flex; }
+  .wonder-panel .legend-head .wstar { color: #facc15; }
+  .witem {
+    display: block; width: 100%; text-align: left; background: transparent; border: 1px solid transparent;
+    border-radius: 6px; padding: 6px 8px; margin-bottom: 4px; color: var(--text); cursor: pointer; font-size: 12px;
+  }
+  .witem:hover { background: var(--card); border-color: var(--border); }
+  .witem:disabled { cursor: default; opacity: 0.75; }
+  .witem:disabled:hover { background: transparent; border-color: transparent; }
+  .witem .wt { font-weight: 700; }
+  .witem .ws { color: var(--muted); font-size: 11px; margin-top: 2px; line-height: 1.4; }
+  .witem .wbuilt { color: var(--good); }
 </style>
 </head>
 <body>
@@ -390,6 +420,8 @@
         <button class="pan-btn btn-left"  id="coarse-left" title="Move west">←</button>
         <div class="map-container" id="coarse-container">
           <img id="coarse-img" class="map-img" alt="World overview map">
+          <svg class="wonder-overlay" id="coarse-wonders" viewBox="0 0 1 1" preserveAspectRatio="none"></svg>
+          <div id="coarse-wonder-marks"></div>
           <div class="tile-marker" id="tile-marker"></div>
           <div class="pin-marker" id="coarse-pin"></div>
           <div class="spinner" id="coarse-spinner"></div>
@@ -410,6 +442,8 @@
         <button class="pan-btn btn-left"  id="detail-left" title="Move west">←</button>
         <div class="map-container" id="detail-container">
           <img id="detail-img" class="map-img" alt="Close-up map" style="display:none">
+          <svg class="wonder-overlay" id="detail-wonders" viewBox="0 0 1 1" preserveAspectRatio="none"></svg>
+          <div id="detail-wonder-marks"></div>
           <div class="pin-marker" id="detail-pin"></div>
           <div class="spinner" id="detail-spinner"></div>
           <div class="map-placeholder" id="detail-placeholder">Click a spot on the world overview to see it up close.</div>
@@ -424,6 +458,13 @@
         <span id="legend-title">Legend</span><span class="chev">▾</span>
       </button>
       <div class="legend-body" id="legend-body"></div>
+    </div>
+
+    <div class="legend wonder-panel" id="wonder-panel">
+      <button class="legend-head" id="wonder-head" aria-expanded="true">
+        <span><span class="wstar">★</span> Wonders</span><span class="chev">▾</span>
+      </button>
+      <div class="legend-body" id="wonder-body"></div>
     </div>
   </main>
 </div>
@@ -912,6 +953,7 @@
     el.style.display = 'block';
   }
   function updateMarkers() {
+    renderWonderOverlays();
     const { ci0, ci1, cj0, cj1 } = coarseWindowBounds();
     const cell = cellPx();
     const toFx = (j) => (j / cell - cj0) / (cj1 - cj0);
@@ -1007,6 +1049,7 @@
     resetDetail();
     state.coarseData = null;
     loadCoarse();
+    loadWonders();
     setStatus(message);
   }
   $('btn-set-seed').addEventListener('click', async () => {
@@ -1038,6 +1081,131 @@
     updateMarkers();
   }
 
+  // ── Wonder layer: operator-only, turned on in game with /td-explore-bonus (needs Expeditions) ──
+  // The server answers {enabled:false} until then, and the page shows nothing extra.
+  const WONDER_POLL_MS = 15000;
+  const wonderState = { data: null, timer: null };
+  const wonderPanel = $('wonder-panel'), wonderBody = $('wonder-body');
+
+  function visibleWonders() {
+    const d = wonderState.data;
+    if (!d || !d.enabled || !d.seed_matches) return [];
+    return (d.wonders || []).filter(w => w.status === 'found');
+  }
+
+  // Draws every chunk a wonder covers on one map. toFx/toFy turn native pixel coordinates into 0..1 of that map.
+  function drawWonders(svg, marks, toFx, toFy, pxPerChunk, chunkGrid) {
+    let rects = '', html = '';
+    const s = blocksPerPixel();
+    for (const w of visibleWonders()) {
+      const l = toFx(w.min_chunk_x * 16 / s), r = toFx((w.max_chunk_x + 1) * 16 / s);
+      const t = toFy(w.min_chunk_z * 16 / s), b = toFy((w.max_chunk_z + 1) * 16 / s);
+      if (r < -0.05 || l > 1.05 || b < -0.05 || t > 1.05) continue;
+      if (chunkGrid && pxPerChunk >= 3) {
+        const cw = (r - l) / (w.max_chunk_x - w.min_chunk_x + 1), ch = (b - t) / (w.max_chunk_z - w.min_chunk_z + 1);
+        for (let cz = w.min_chunk_z; cz <= w.max_chunk_z; cz++) {
+          for (let cx = w.min_chunk_x; cx <= w.max_chunk_x; cx++) {
+            const x = l + (cx - w.min_chunk_x) * cw, y = t + (cz - w.min_chunk_z) * ch;
+            rects += `<rect class="wchunk" x="${x}" y="${y}" width="${cw}" height="${ch}"/>`;
+          }
+        }
+      } else if (r - l > 0.004) {
+        rects += `<rect class="wbox" x="${l}" y="${t}" width="${r - l}" height="${b - t}"/>`;
+      }
+      const cx = toFx((w.x + 0.5) / s), cy = toFy((w.z + 0.5) / s);
+      if (cx >= 0 && cx <= 1 && cy >= 0 && cy <= 1) {
+        html += `<div class="wonder-marker" style="left:${cx * 100}%;top:${cy * 100}%"><span class="star">★</span><span class="wname">${esc(w.name)}</span></div>`;
+      }
+    }
+    svg.innerHTML = rects;
+    marks.innerHTML = html;
+  }
+
+  function renderWonderOverlays() {
+    const { ci0, ci1, cj0, cj1 } = coarseWindowBounds();
+    const cell = cellPx();
+    const coarseW = $('coarse-container').clientWidth || 1;
+    const coarsePxPerChunk = coarseW * (16 / blocksPerPixel()) / ((cj1 - cj0) * cell);
+    drawWonders($('coarse-wonders'), $('coarse-wonder-marks'),
+      (j) => (j / cell - cj0) / (cj1 - cj0), (i) => (i / cell - ci0) / (ci1 - ci0), coarsePxPerChunk, true);
+    if (state.detailCI !== null) {
+      const o = detailOrigin();
+      const detailW = $('detail-container').clientWidth || 1;
+      drawWonders($('detail-wonders'), $('detail-wonder-marks'),
+        (j) => (j - o.j0) / DETAIL_SIZE, (i) => (i - o.i0) / DETAIL_SIZE,
+        detailW * (16 / blocksPerPixel()) / DETAIL_SIZE, true);
+    } else {
+      $('detail-wonders').innerHTML = ''; $('detail-wonder-marks').innerHTML = '';
+    }
+  }
+
+  function wonderLine(w) {
+    if (w.status === 'found') {
+      const n = (w.max_chunk_x - w.min_chunk_x + 1) * (w.max_chunk_z - w.min_chunk_z + 1);
+      const chunks = w.footprint_exact
+        ? `chunks ${fmt(w.min_chunk_x)}, ${fmt(w.min_chunk_z)} to ${fmt(w.max_chunk_x)}, ${fmt(w.max_chunk_z)} (${n})`
+        : `chunk ${fmt(w.chunk_x)}, ${fmt(w.chunk_z)} (working out its full size…)`;
+      const built = w.generated ? ' · <span class="wbuilt">built</span>' : ' · not built yet';
+      return `X ${fmt(w.x)} · Y ${fmt(w.y)} · Z ${fmt(w.z)}${built}<br>${chunks}`;
+    }
+    if (w.status === 'searching') return `Still searching (${fmt(w.searched_radius || 0)} blocks out so far)`;
+    if (w.status === 'none') return 'No valid site inside the world border';
+    return 'Turned off in the Expeditions config';
+  }
+
+  function renderWonderPanel() {
+    const d = wonderState.data;
+    const on = !!(d && d.enabled);
+    wonderPanel.classList.toggle('on', on);
+    if (!on) { wonderBody.innerHTML = ''; return; }
+    if (!d.seed_matches) {
+      wonderBody.innerHTML = `<div class="legend-sub">The wonders belong to the world seed (${esc(d.world_seed)}). Set the seed back to it in Advanced to see them.</div>`;
+      return;
+    }
+    let html = '<div class="legend-sub">Gold squares are the chunks each wonder covers. Click one to go there.</div>';
+    (d.wonders || []).forEach((w, k) => {
+      html += `<button class="witem" data-k="${k}" ${w.status === 'found' ? '' : 'disabled'}>
+        <div class="wt">★ ${esc(w.name)}</div><div class="ws">${wonderLine(w)}</div></button>`;
+    });
+    wonderBody.innerHTML = html;
+    wonderBody.querySelectorAll('.witem').forEach(el => el.addEventListener('click', () => {
+      const w = d.wonders[Number(el.dataset.k)];
+      if (w && w.status === 'found') goToWonder(w);
+    }));
+  }
+
+  // Centres both maps on the wonder and picks its site, so its /tp command is one click away.
+  function goToWonder(w) {
+    const p = blockToPixel(w.x, w.z), cell = cellPx();
+    state.coarseOffsetI = Math.round(p.i / cell);
+    state.coarseOffsetJ = Math.round(p.j / cell);
+    state.coarseWindow = clamp(Math.min(state.coarseWindow, 12), COARSE_WINDOW_MIN, COARSE_WINDOW_MAX);
+    const ci = Math.floor(p.i / cell), cj = Math.floor(p.j / cell);
+    state.detailCI = ci; state.detailCJ = cj;
+    state.detailPanI = Math.floor(p.i) - ci * cell;
+    state.detailPanJ = Math.floor(p.j) - cj * cell;
+    loadCoarse();
+    pinSpot(w.x, w.z);
+    loadDetail(true);
+  }
+
+  async function loadWonders() {
+    clearTimeout(wonderState.timer);
+    try {
+      const res = await fetch(`/api/bonus/wonders?_s=${state.seed}&_t=${Date.now()}`);
+      wonderState.data = res.ok ? await res.json() : null;
+    } catch (_) { wonderState.data = null; }
+    renderWonderPanel();
+    renderWonderOverlays();
+    // Keep polling: an operator may turn the layer on later, searches finish, and footprints get worked out.
+    wonderState.timer = setTimeout(loadWonders, WONDER_POLL_MS);
+  }
+  $('wonder-head').addEventListener('click', () => {
+    const collapsed = wonderPanel.classList.toggle('collapsed');
+    $('wonder-head').setAttribute('aria-expanded', String(!collapsed));
+  });
+  window.addEventListener('resize', renderWonderOverlays);
+
   // ── Init ──
   async function init() {
     try {
@@ -1055,6 +1223,7 @@
       setStatus(`Connected · world scale ${status.scale}×`);
       renderLegend();
       loadCoarse();
+      loadWonders();
     } catch (e) {
       setStatus('Could not connect. Run /td-explore in game again.');
       coarsePlaceholder.textContent = 'Could not connect to the game. Run /td-explore again.';

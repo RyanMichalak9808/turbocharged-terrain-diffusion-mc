@@ -1,6 +1,7 @@
 package com.github.xandergos.terraindiffusionmc.explorer;
 
 import com.github.xandergos.terraindiffusionmc.biome.TerrainBiomeRegistry;
+import com.github.xandergos.terraindiffusionmc.compat.expeditions.ExpeditionsWonders;
 import com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig;
 import com.github.xandergos.terraindiffusionmc.explorer.ExplorerLayers.Layer;
 import com.github.xandergos.terraindiffusionmc.pipeline.BiomeClassifier;
@@ -86,6 +87,7 @@ public final class ExplorerServer {
         guard(server.createContext("/api/detail_raw", ExplorerServer::handleDetailRaw), port);
         guard(server.createContext("/api/biomes.json", ExplorerServer::handleBiomes), port);
         guard(server.createContext("/api/point", ExplorerServer::handlePoint), port);
+        guard(server.createContext("/api/bonus/wonders", ExplorerServer::handleBonusWonders), port);
         // Single-thread executor matches Python's threaded=False
         server.setExecutor(Executors.newSingleThreadExecutor(r -> {
             Thread t = new Thread(r, "terrain-explorer-http");
@@ -576,6 +578,32 @@ public final class ExplorerServer {
         } catch (Exception e) {
             LOG.error("point error", e);
             sendError(ex, 400, e.getMessage());
+        }
+    }
+
+    /**
+     * GET /api/bonus/wonders — the operator-only wonder layer ({@code /td-explore-bonus}): where Terrain Diffusion
+     * Expeditions put this world's four One-Per-World Wonders, and every chunk each one covers. Answers
+     * {@code {enabled:false}} until an operator turns the layer on, so the page shows nothing extra by default.
+     * {@code seed_matches} is false while the explorer shows another seed than the world's (the sites belong to the
+     * world), and the page then hides them.
+     */
+    private static void handleBonusWonders(HttpExchange ex) throws IOException {
+        if (!ex.getRequestMethod().equalsIgnoreCase("GET")) { send405(ex); return; }
+        try {
+            Map<String, Object> resp = new LinkedHashMap<>();
+            boolean enabled = ExpeditionsWonders.enabled();
+            resp.put("enabled", enabled);
+            if (enabled) {
+                MinecraftServer mc = ExplorerWorld.server();
+                long worldSeed = mc != null && mc.overworld() != null ? mc.overworld().getSeed() : LocalTerrainProvider.getSeed();
+                resp.put("world_seed", Long.toUnsignedString(worldSeed));
+                resp.put("seed_matches", worldSeed == LocalTerrainProvider.getSeed());
+                resp.put("wonders", ExpeditionsWonders.snapshot(mc));
+            }
+            sendJson(ex, 200, resp);
+        } catch (Exception e) {
+            sendError(ex, 500, e.getMessage());
         }
     }
 

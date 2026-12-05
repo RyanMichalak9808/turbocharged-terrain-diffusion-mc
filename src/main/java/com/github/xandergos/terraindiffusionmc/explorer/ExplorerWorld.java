@@ -30,6 +30,11 @@ final class ExplorerWorld {
         server = null;
     }
 
+    /** The bound game server, or null when the explorer runs without one. */
+    static MinecraftServer server() {
+        return server;
+    }
+
     private static ServerLevel overworld() {
         MinecraftServer s = server;
         if (s == null) return null;

@@ -1,0 +1,3 @@
+ea2ac337405bded3e46114f7ff35351ccdd27231a424fc302c16f186e6ddfd13  terrain-diffusion-mc-3.9.2-cpu+26.3.jar
+29378fdee1378d4e6ac268b8eaca96674ee7f7bcec7fe2af17a903ff5f48a7d2  terrain-diffusion-mc-3.9.2-cuda+26.3.jar
+571216307add46355fc22af62182c195ee2346a6c8e711b8100f712976cf7e86  terrain-diffusion-mc-3.9.2-windows+26.3.jar

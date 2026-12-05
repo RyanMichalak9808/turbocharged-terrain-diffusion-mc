@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.9.1 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.9.2 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -8,12 +8,18 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Minecraft **26.3**, Fabric Loader **0.20.1+**, Fabric API, **Java 25**
 - CUDA build: CUDA 12.x + **cuDNN 8.9.7**, the same as before (GTX 10-series works)
 - Server-side: players with an unmodded (vanilla) client can join. The optional client side adds the in-game settings screen
-- Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures 1.0.6) for extra structures
+- Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer
 
 ## Downloads
-In `releases/3.9.1/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.9.1-cuda-jar.bat` (NVIDIA) or `get-3.9.1-cpu-jar.bat`, or download the single DirectML `-windows` jar (any modern GPU). It downloads the parts, joins them and checks them.
-- Linux/macOS: `join-3.9.1-jars.sh`, then check the jar against `SHA256SUMS-3.9.1.txt`.
+In `releases/3.9.2/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.9.2-cuda-jar.bat` (NVIDIA) or `get-3.9.2-cpu-jar.bat`, or download the single DirectML `-windows` jar (any modern GPU). It downloads the parts, joins them and checks them.
+- Linux/macOS: `join-3.9.2-jars.sh`, then check the jar against `SHA256SUMS-3.9.2.txt`.
+
+## 3.9.2: Wonder layer on the explorer (operators, with Expeditions)
+- **New operator command `/td-explore-bonus`** (`on` by default, or `off`). It opens the explorer like `/td-explore` and adds a **Wonders** layer: every chunk covered by one of Terrain Diffusion Expeditions' four One-Per-World Wonders (Isle of Berk, Atlas Holding the World, Grand Mountain Archive, Dwarven Kingdom) is outlined in gold on the close-up, with a star and name on both maps. A Wonders panel lists each wonder's coordinates, its chunk range, whether it has been built yet, or how far its site search has got; click a wonder to jump both maps to it and get its `/tp` command.
+- **Needs Expeditions 1.4.2 or newer** (td-vanilla-structures). Without it the command says so and does nothing. TTD reads the sites by reflection, so neither mod needs the other.
+- **Off after every server restart**, and nothing about the wonders is served until an operator turns it on. Players without operator rights can't run it. The explorer still only answers the computer the server runs on.
+- Shown only while the explorer shows the world's own seed (the sites belong to the world). The page checks every 15 seconds, so searches that finish later show up without a reload.
 
 ## 3.9.1: Compress the world itself, not just its biomes
 - **New on Create World > World > Customize:** **Compress World** (on/off) and **World Compression** (the factor), above the biome settings. Biome and world compression are independent: use either or both.

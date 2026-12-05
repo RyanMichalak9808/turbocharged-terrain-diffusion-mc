@@ -133,6 +133,7 @@ If the log says `LoadLibrary failed with error 126`, one of the CUDA or cuDNN fi
 | Command | What it does |
 |---|---|
 | `/td-explore` | Opens the terrain explorer. Prints a clickable link (default `http://localhost:19801`) to an interactive map of the world with biome, elevation, temperature and humidity layers. Click a spot to see its coordinates and copy a `/tp` command. The page only accepts connections from the computer the world is running on, so on a dedicated server it is for the host. |
+| `/td-explore-bonus [on\|off]` | Operators only, needs Terrain Diffusion Expeditions 1.4.2+. Opens the explorer with an extra Wonders layer that outlines in gold every chunk holding one of Expeditions' four One-Per-World Wonders, with a list to jump to each. Off again after a server restart. |
 | `/td-status` | Shows which backend is generating terrain (CUDA, DirectML, CoreML or CPU), the Java version, world scale, height limit, spawn point, the state of the GPU models, and the Distant Horizons and Voxy bridges. |
 
 ### Finding structures (operators)

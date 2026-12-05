@@ -1,5 +1,6 @@
 package com.github.xandergos.terraindiffusionmc;
 
+import com.github.xandergos.terraindiffusionmc.compat.expeditions.ExpeditionsWonders;
 import com.github.xandergos.terraindiffusionmc.explorer.ExplorerServer;
 import com.github.xandergos.terraindiffusionmc.pipeline.LocalTerrainProvider;
 import com.github.xandergos.terraindiffusionmc.pipeline.ModelAssetManager;
@@ -87,11 +88,19 @@ public class TerrainDiffusionMc implements ModInitializer {
             }
         });
 
-        ServerLifecycleEvents.SERVER_STOPPING.register(server -> ExplorerServer.stop());
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            ExplorerServer.stop();
+            ExpeditionsWonders.setEnabled(false);
+        });
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
         {
                 dispatcher.register(literal("td-explore").executes(TerrainDiffusionMc::executeExplore));
+                dispatcher.register(literal("td-explore-bonus")
+                        .requires(net.minecraft.commands.Commands.hasPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS))
+                        .executes(ctx -> executeExploreBonus(ctx, true))
+                        .then(literal("on").executes(ctx -> executeExploreBonus(ctx, true)))
+                        .then(literal("off").executes(ctx -> executeExploreBonus(ctx, false))));
                 dispatcher.register(literal("td-status").executes(TerrainDiffusionMc::executeStatus));
                 dispatcher.register(literal("td-reload")
                         .requires(net.minecraft.commands.Commands.hasPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS))
@@ -176,6 +185,36 @@ public class TerrainDiffusionMc implements ModInitializer {
                 + ", " + com.github.xandergos.terraindiffusionmc.compat.voxy.VoxyBridge.status();
         ctx.getSource().sendSuccess(() -> Component.literal(text), false);
         return 1;
+    }
+
+    /**
+     * {@code /td-explore-bonus [on|off]} (operators only): turns on the explorer's wonder layer, which highlights the
+     * chunks holding Terrain Diffusion Expeditions' four One-Per-World Wonders, and opens the explorer. Needs
+     * Expeditions 1.4.2+; without it the command only says so. The layer is off again after every server restart.
+     */
+    private static int executeExploreBonus(CommandContext<CommandSourceStack> ctx, boolean on) {
+        if (!ExpeditionsWonders.available()) {
+            ctx.getSource().sendFailure(Component.literal("The wonder map needs Terrain Diffusion Expeditions: "
+                    + ExpeditionsWonders.unavailableReason() + "."));
+            return 0;
+        }
+        ExpeditionsWonders.setEnabled(on);
+        if (!on) {
+            ctx.getSource().sendSuccess(() -> Component.literal(
+                    "Wonder layer off. Reload the explorer page to hide it."), true);
+            return 1;
+        }
+        int found = 0, searching = 0;
+        for (var w : ExpeditionsWonders.snapshot(ctx.getSource().getServer())) {
+            Object status = w.get("status");
+            if ("found".equals(status)) found++;
+            else if ("searching".equals(status)) searching++;
+        }
+        String summary = "Wonder layer on: " + found + " of 4 wonders found"
+                + (searching > 0 ? ", " + searching + " still being searched for" : "")
+                + ". Their chunks are outlined in gold on the explorer.";
+        ctx.getSource().sendSuccess(() -> Component.literal(summary), true);
+        return executeExplore(ctx);
     }
 
     private static int executeExplore(CommandContext<CommandSourceStack> ctx) {
