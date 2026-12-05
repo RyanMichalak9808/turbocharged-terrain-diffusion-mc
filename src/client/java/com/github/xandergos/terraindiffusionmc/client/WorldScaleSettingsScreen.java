@@ -2,6 +2,7 @@ package com.github.xandergos.terraindiffusionmc.client;
 
 import com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig;
 import com.github.xandergos.terraindiffusionmc.world.BiomeCompression;
+import com.github.xandergos.terraindiffusionmc.world.WorldCompression;
 import com.github.xandergos.terraindiffusionmc.world.WorldScaleManager;
 import com.github.xandergos.terraindiffusionmc.world.WorldScaleSelectionState;
 import net.minecraft.ChatFormatting;
@@ -48,24 +49,42 @@ public final class WorldScaleSettingsScreen extends Screen {
     /** True once the player moved the slider; until then it follows the recommendation for the scale. */
     private boolean scrunchTouched;
     private ScrunchSlider slider;
+    private CycleButton<Integer> worldFactorButton;
     private Button recommendButton;
     private StringWidget infoLine1;
     private StringWidget infoLine2;
+    private StringWidget worldLine;
+    /** World compression: on/off and the chosen horizontal scale (blocks per terrain pixel). */
+    private boolean compressWorld;
+    private int horizontal;
+    private boolean horizontalTouched;
 
     public WorldScaleSettingsScreen(Screen parentScreen) {
         super(Component.translatable("terrain-diffusion-mc.world_settings.title"));
         this.parentScreen = parentScreen;
         this.scale = WorldScaleSelectionState.getPendingScaleOrDefault();
+        Integer pendingH = WorldScaleSelectionState.peekPendingHorizontal();
+        if (pendingH != null) {
+            this.compressWorld = pendingH < scale;
+            this.horizontal = compressWorld ? pendingH : WorldCompression.recommendedHorizontal(scale);
+            this.horizontalTouched = compressWorld && pendingH != WorldCompression.recommendedHorizontal(scale);
+        } else {
+            this.compressWorld = TerrainDiffusionConfig.newWorldCompressWorld() && scale > 1;
+            double configured = TerrainDiffusionConfig.newWorldCompression();
+            this.horizontalTouched = configured > 1.0;
+            this.horizontal = WorldCompression.horizontalForFactor(scale, configured > 1.0 ? configured : 0);
+        }
+        if (horizontal >= scale) horizontal = WorldCompression.recommendedHorizontal(scale);
         WorldScaleSelectionState.BiomeChoice pending = WorldScaleSelectionState.peekPendingBiomes();
         if (pending != null) {
             this.compress = pending.compress();
             this.scrunch = pending.scrunch();
-            this.scrunchTouched = pending.scrunch() != BiomeCompression.recommendedFactor(scale);
+            this.scrunchTouched = pending.scrunch() != BiomeCompression.recommendedFactor(effectiveHorizontal());
         } else {
             this.compress = TerrainDiffusionConfig.newWorldCompressBiomes();
             double configured = TerrainDiffusionConfig.newWorldBiomeScrunch();
             this.scrunchTouched = configured >= BiomeCompression.MIN_FACTOR;
-            this.scrunch = scrunchTouched ? BiomeCompression.clampFactor(configured) : BiomeCompression.recommendedFactor(scale);
+            this.scrunch = scrunchTouched ? BiomeCompression.clampFactor(configured) : BiomeCompression.recommendedFactor(effectiveHorizontal());
         }
     }
 
@@ -74,7 +93,7 @@ public final class WorldScaleSettingsScreen extends Screen {
         int cx = this.width / 2;
         int left = cx - (LABEL_WIDTH + CONTROL_WIDTH + 8) / 2;
         int x = left + LABEL_WIDTH + 8;
-        int y = Math.max(40, this.height / 2 - 70);
+        int y = Math.max(34, this.height / 2 - 100);
 
         addCentered(this.title.copy().withStyle(ChatFormatting.WHITE), cx, 20);
 
@@ -87,6 +106,45 @@ public final class WorldScaleSettingsScreen extends Screen {
                 "Blocks per terrain pixel. Higher = bigger, taller terrain (mountains up to ~"
                         + "590 blocks at scale 2). Scale 2 is the default.")));
         addRenderableWidget(scaleButton);
+        y += ROW_HEIGHT;
+
+        addLabel("Compress World", left, y);
+        CycleButton<Boolean> worldButton = CycleButton.onOffBuilder(compressWorld && scale > 1)
+                .displayOnlyValue()
+                .create(x, y, CONTROL_WIDTH, 20, Component.literal("Compress World"), (b, v) -> {
+                    compressWorld = v;
+                    followRecommendedScrunch();
+                    refresh();
+                });
+        worldButton.setTooltip(Tooltip.create(Component.literal(scale <= 1
+                ? "Scale 1 is already as compact as the terrain model goes. Pick a bigger scale to compress it."
+                : "Squeezes the terrain sideways. Mountains keep the height of your world scale but get "
+                        + "narrower and steeper, and valleys, coasts and biomes come closer together.")));
+        worldButton.active = scale > 1;
+        addRenderableWidget(worldButton);
+        y += ROW_HEIGHT;
+
+        addLabel("World Compression", left, y);
+        List<Integer> hs = new java.util.ArrayList<>(WorldCompression.horizontalOptions(scale));
+        hs.remove(Integer.valueOf(scale));
+        if (hs.isEmpty()) hs.add(1);
+        if (!hs.contains(horizontal)) horizontal = hs.get(0);
+        worldFactorButton = CycleButton.builder((Integer h) -> Component.literal(
+                        WorldCompression.format(scale, h) + "x"
+                                + (h == WorldCompression.recommendedHorizontal(scale) ? " (recommended)" : "")), horizontal)
+                .withValues(hs)
+                .displayOnlyValue()
+                .create(x, y, CONTROL_WIDTH, 20, Component.literal("World Compression"), (b, v) -> {
+                    horizontal = v;
+                    horizontalTouched = true;
+                    followRecommendedScrunch();
+                    refresh();
+                });
+        worldFactorButton.setTooltip(Tooltip.create(Component.literal(
+                "How many times narrower the terrain gets. Slopes get that many times steeper; heights don't "
+                        + "change. The choices are your scale divided by a whole number, so the terrain is drawn "
+                        + "exactly like a smaller world scale with this scale's heights.")));
+        addRenderableWidget(worldFactorButton);
         y += ROW_HEIGHT;
 
         addLabel("Compress Biomes", left, y);
@@ -112,7 +170,7 @@ public final class WorldScaleSettingsScreen extends Screen {
         addRenderableWidget(slider);
         recommendButton = Button.builder(Component.literal("R"), b -> {
                     scrunchTouched = false;
-                    scrunch = BiomeCompression.recommendedFactor(scale);
+                    scrunch = BiomeCompression.recommendedFactor(effectiveHorizontal());
                     slider.sync();
                     refresh();
                 })
@@ -122,11 +180,13 @@ public final class WorldScaleSettingsScreen extends Screen {
         addRenderableWidget(recommendButton);
         y += ROW_HEIGHT + 4;
 
-        infoLine1 = new StringWidget(0, y, this.width, 9, Component.empty(), this.font);
-        infoLine2 = new StringWidget(0, y + 12, this.width, 9, Component.empty(), this.font);
+        worldLine = new StringWidget(0, y, this.width, 9, Component.empty(), this.font);
+        infoLine1 = new StringWidget(0, y + 12, this.width, 9, Component.empty(), this.font);
+        infoLine2 = new StringWidget(0, y + 24, this.width, 9, Component.empty(), this.font);
+        addRenderableWidget(worldLine);
         addRenderableWidget(infoLine1);
         addRenderableWidget(infoLine2);
-        y += 34;
+        y += 44;
 
         this.addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onDonePressed())
                 .bounds(cx - BUTTON_WIDTH - 5, y, BUTTON_WIDTH, 20)
@@ -143,33 +203,55 @@ public final class WorldScaleSettingsScreen extends Screen {
 
     private void onScaleChanged(int value) {
         scale = value;
+        if (!horizontalTouched || horizontal >= scale) horizontal = WorldCompression.recommendedHorizontal(scale);
+        if (scale <= 1) compressWorld = false;
+        followRecommendedScrunch();
+        rebuildWidgets();
+    }
+
+    /** Blocks per terrain pixel the world will use. */
+    private int effectiveHorizontal() {
+        return compressWorld && scale > 1 && horizontal < scale ? horizontal : scale;
+    }
+
+    private void followRecommendedScrunch() {
         if (!scrunchTouched) {
-            scrunch = BiomeCompression.recommendedFactor(scale);
-            slider.sync();
+            scrunch = BiomeCompression.recommendedFactor(effectiveHorizontal());
+            if (slider != null) slider.sync();
         }
-        refresh();
     }
 
     /** Updates the slider state and the two explanation lines. */
     private void refresh() {
         slider.active = compress;
         recommendButton.active = compress;
+        worldFactorButton.active = compressWorld && scale > 1;
         slider.sync();
-        float recommended = BiomeCompression.recommendedFactor(scale);
+        int h = effectiveHorizontal();
+        Component wl;
+        if (h >= scale) {
+            wl = Component.literal("Terrain at natural size for scale " + scale + ".").withStyle(ChatFormatting.GRAY);
+        } else {
+            String f = WorldCompression.format(scale, h);
+            wl = Component.literal("Terrain " + f + "x narrower, slopes " + f + "x steeper, same heights (scale "
+                    + h + " layout).").withStyle(scale / (float) h > 2.5f ? ChatFormatting.GOLD : ChatFormatting.GRAY);
+        }
+        setCentered(worldLine, wl);
+        float recommended = BiomeCompression.recommendedFactor(effectiveHorizontal());
         Component line1;
         Component line2;
         if (!compress) {
-            line1 = Component.literal("Biomes at natural size for scale " + scale + ".").withStyle(ChatFormatting.GRAY);
+            line1 = Component.literal("Biomes at natural size for this terrain.").withStyle(ChatFormatting.GRAY);
             line2 = Component.literal("Turn on Compress Biomes to fit more biomes in a small area.").withStyle(ChatFormatting.DARK_GRAY);
         } else {
             int area = Math.round(scrunch * scrunch);
             line1 = Component.literal("Biomes " + BiomeCompression.format(scrunch) + "x narrower, about "
-                    + area + "x as many per area. Mountains unchanged.").withStyle(ChatFormatting.GRAY);
+                    + area + "x as many per area. Terrain unchanged.").withStyle(ChatFormatting.GRAY);
             if (scrunch > recommended + 1.0f) {
                 line2 = Component.literal("Above the recommended " + BiomeCompression.format(recommended)
                         + ": expect patchy biomes that ignore the terrain.").withStyle(ChatFormatting.GOLD);
             } else {
-                line2 = Component.literal("Recommended for scale " + scale + ": " + BiomeCompression.format(recommended)
+                line2 = Component.literal("Recommended here: " + BiomeCompression.format(recommended)
                         + "x").withStyle(ChatFormatting.DARK_GRAY);
             }
         }
@@ -204,6 +286,7 @@ public final class WorldScaleSettingsScreen extends Screen {
     private void onDonePressed() {
         applyWorldHeightForScale(scale);
         WorldScaleSelectionState.setPendingScale(scale);
+        WorldScaleSelectionState.setPendingHorizontal(effectiveHorizontal());
         WorldScaleSelectionState.setPendingBiomes(compress, scrunch);
         onClose();
     }
@@ -225,7 +308,7 @@ public final class WorldScaleSettingsScreen extends Screen {
 
         @Override
         protected void updateMessage() {
-            String suffix = scrunch == BiomeCompression.recommendedFactor(scale) ? " (recommended)" : "";
+            String suffix = scrunch == BiomeCompression.recommendedFactor(effectiveHorizontal()) ? " (recommended)" : "";
             setMessage(Component.literal("Scrunch: " + BiomeCompression.format(scrunch) + "x" + suffix));
         }
 

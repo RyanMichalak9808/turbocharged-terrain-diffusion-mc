@@ -22,6 +22,7 @@ Turbocharged Terrain Diffusion (TTD) is a Fabric mod built on [Terrain Diffusion
   - **Heartland**: warmer and drier open country with plains, meadows, savanna and flower forests.
   - **Highlands**: cooler, with windswept hills, groves, taiga, cherry groves and badlands.
 - Biome patterns grow with the world scale, so rare biomes come in fewer, bigger patches and borders blend naturally.
+- **Compress World** (new in 3.9.1): keep the mountain heights of your world scale but squeeze the terrain sideways, for steeper mountains and everything closer together.
 - **Compress Biomes** (new in 3.9.0): on the Customize screen, shrink biomes by a scrunch factor (recommended: 3 at scale 2) so you meet several biomes without exploring thousands of blocks. Mountains and slopes stay exactly the same.
 
 ### The Underlands and caves
@@ -181,6 +182,8 @@ Settings are in `config/terrain-diffusion-mc.properties`, created on the first l
 | `ores.vanilla_blobs` | `reduced` | Vanilla's small ore blobs: `keep`, `reduced` (one in four kept) or `off`. |
 | `worldgen.provinces` | `true` | Wildwood, Heartland and Highlands provinces. |
 | `worldgen.scale_aware_biomes` | `true` | Biome patterns that grow with the world scale. |
+| `worldgen.compress_world` | `false` | Compress the terrain sideways in worlds the server creates (steeper, closer together). |
+| `worldgen.world_compression` | `0` | Compression factor, rounded to scale/N. `0` = recommended (about 1.5x). |
 | `worldgen.compress_biomes` | `false` | Compress biomes in worlds the server creates (singleplayer sets it on the Customize screen). Existing worlds keep their own setting. |
 | `worldgen.biome_scrunch` | `0` | How much smaller biomes get, 1-6. `0` = recommended for the scale (1.5, 3, 3.5, 4, 4.5, 5 for scales 1-6). |
 | `travel.dirt_path_speed_boost` | `0.30` | Dirt path speed boost (0.30 = 30% faster, 0 turns it off). |

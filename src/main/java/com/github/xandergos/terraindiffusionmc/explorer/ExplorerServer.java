@@ -208,6 +208,7 @@ public final class ExplorerServer {
             resp.put("channels", Arrays.asList(CHANNEL_NAMES));
             resp.put("native_resolution", NATIVE_RESOLUTION);
             resp.put("scale", WorldScaleManager.getCurrentScale());
+            resp.put("horizontal_scale", WorldScaleManager.getHorizontalScale());
             // Map ↔ world: one native pixel is blocks_per_pixel blocks; one coarse cell is
             // coarse_cell_pixels native pixels. Block X = column, block Z = row.
             resp.put("blocks_per_pixel", ExplorerWorld.blocksPerPixel());
@@ -534,7 +535,7 @@ public final class ExplorerServer {
             float[] climate = new float[5 * size * size];
             cropPadded(elevP, out[1], P, size, size, elev, climate);
             short[] biomes = BiomeClassifier.classify(elev, climate, i0 * s + s / 2, j0 * s + s / 2,
-                    elevP, size, size, ExplorerWorld.nativeResolution(), s);
+                    elevP, size, size, ExplorerWorld.nativeResolution() * s / ExplorerWorld.scale(), s);
 
             int ci = R * size + R;
             int pr = R + 1, pc = R + 1; // centre in the padded grid
@@ -619,7 +620,7 @@ public final class ExplorerServer {
         d.precip = Arrays.copyOfRange(climate, 2 * n, 3 * n);
         // Pixel (r, c) is native pixel (i0 + r, j0 + c), i.e. blocks [(i0 + r) * s, (i0 + r + 1) * s).
         d.biome = BiomeClassifier.classify(d.elev, climate, i0 * s + s / 2, j0 * s + s / 2,
-                elevP, H, W, ExplorerWorld.nativeResolution(), s);
+                elevP, H, W, ExplorerWorld.nativeResolution() * s / ExplorerWorld.scale(), s);
         d.shade = ExplorerLayers.hillshade(elevP, H, W, ExplorerWorld.nativeResolution());
         d.surfaceY = new short[n];
         for (int i = 0; i < n; i++) d.surfaceY[i] = (short) ExplorerWorld.surfaceY(d.elev[i]);
@@ -695,7 +696,8 @@ public final class ExplorerServer {
     private static short[] coarseBiomes(int ci0, int ci1, int cj0, int cj1, float[][] all) {
         int H = ci1 - ci0, W = cj1 - cj0, n = H * W;
         int cellBlocks = ExplorerWorld.coarseCellPixels() * ExplorerWorld.blocksPerPixel();
-        float pixelSizeM = ExplorerWorld.nativeResolution() * ExplorerWorld.coarseCellPixels();
+        float pixelSizeM = ExplorerWorld.nativeResolution() * ExplorerWorld.coarseCellPixels()
+                * ExplorerWorld.blocksPerPixel() / ExplorerWorld.scale();
         float[] climate = new float[5 * n];
         System.arraycopy(all[2], 0, climate, 0, n);
         System.arraycopy(all[3], 0, climate, n, n);

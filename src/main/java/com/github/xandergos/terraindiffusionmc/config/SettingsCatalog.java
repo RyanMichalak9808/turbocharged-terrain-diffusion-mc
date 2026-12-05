@@ -181,6 +181,13 @@ public final class SettingsCatalog {
                 "Three large regions (Wildwood, Heartland, Highlands) with their own climate and favourite biomes.");
         bool("worldgen.scale_aware_biomes", WORLD, "Scale-aware biomes", Applies.NEW_CHUNKS,
                 "Biome patterns grow with the world scale.");
+        bool("worldgen.compress_world", WORLD, "Compress world", Applies.NEW_WORLDS,
+                "Squeezes the terrain sideways: mountains keep their height but get narrower and steeper, and "
+                        + "everything is closer together. Singleplayer worlds set this on Create World > Customize; "
+                        + "this is the default for worlds a server creates. Existing worlds keep their own setting.");
+        doubleSetting("worldgen.world_compression", WORLD, "World compression factor", Applies.NEW_WORLDS, 0, 6,
+                "How much narrower the terrain gets; slopes get this much steeper. Rounded to scale/N "
+                        + "(scale 2: 2; scale 4: 1.33, 2, 4; scale 6: 1.2, 1.5, 2, 3, 6). 0 = recommended (about 1.5x; 2x at scale 2).");
         bool("worldgen.compress_biomes", WORLD, "Compress biomes", Applies.NEW_WORLDS,
                 "Shrinks biome patches so more biomes fit in a small area. Mountains and slopes are unchanged. "
                         + "Singleplayer worlds set this on the Create World > Customize screen; this is the default "

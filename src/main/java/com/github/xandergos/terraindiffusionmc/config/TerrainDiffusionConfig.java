@@ -651,6 +651,16 @@ public final class TerrainDiffusionConfig {
         return readBoolean("worldgen.scale_aware_biomes", true);
     }
 
+    /** Default "compress world" for a world created without the Create World screen (dedicated servers). */
+    public static boolean newWorldCompressWorld() {
+        return readBoolean("worldgen.compress_world", false);
+    }
+
+    /** World compression factor for a new world: 0 = recommended for its scale; rounded to the nearest allowed step. */
+    public static double newWorldCompression() {
+        return readDouble("worldgen.world_compression", 0.0);
+    }
+
     /** Default "compress biomes" for a world created without the Create World screen (dedicated servers). */
     public static boolean newWorldCompressBiomes() {
         return readBoolean("worldgen.compress_biomes", false);

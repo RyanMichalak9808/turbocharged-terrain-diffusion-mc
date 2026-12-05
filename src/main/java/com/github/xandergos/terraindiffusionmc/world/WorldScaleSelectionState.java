@@ -60,4 +60,19 @@ public final class WorldScaleSelectionState {
     public static boolean hasPendingScale() {
         return PENDING_SCALE.get() != null;
     }
+
+    private static final AtomicReference<Integer> PENDING_HORIZONTAL = new AtomicReference<>();
+
+    /** Horizontal scale picked on the Create World screen (equal to the scale when not compressed). */
+    public static void setPendingHorizontal(int horizontal) {
+        PENDING_HORIZONTAL.set(Math.max(1, horizontal));
+    }
+
+    public static Integer consumePendingHorizontal() {
+        return PENDING_HORIZONTAL.getAndSet(null);
+    }
+
+    public static Integer peekPendingHorizontal() {
+        return PENDING_HORIZONTAL.get();
+    }
 }

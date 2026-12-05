@@ -2,7 +2,8 @@
 
 Each release has its own folder. Inside it, a build that has several files (jar parts plus a download script) gets its own subfolder, such as `3.5.1/cuda/`. A build that is a single jar sits directly in the release folder.
 
-- [`3.9.0/`](3.9.0/): Minecraft 26.3 (current)
+- [`3.9.1/`](3.9.1/): Minecraft 26.3 (current)
+- [`3.9.0/`](3.9.0/): Minecraft 26.3
 - [`3.8.7/`](3.8.7/): Minecraft 26.3
 - [`3.8.6/`](3.8.6/): Minecraft 26.3
 - [`3.8.5/`](3.8.5/): Minecraft 26.3
@@ -19,22 +20,26 @@ Each release has its own folder. Inside it, a build that has several files (jar 
 - [`3.5.1/`](3.5.1/): Minecraft 26.3
 - [`2.2.0/`](2.2.0/): Minecraft 1.21.11 (old)
 
-## 3.9.0 for Minecraft 26.3 (current)
+## 3.9.1 for Minecraft 26.3 (current)
 
-Files are in [`3.9.0/`](3.9.0/): the CUDA and CPU builds each have their own subfolder ([`cuda/`](3.9.0/cuda/), [`cpu/`](3.9.0/cpu/)) with their parts and download script, and the single-file Windows jar sits directly in `3.9.0/`. Needs Fabric Loader 0.20.1+, Fabric API and **Java 25**. Each jar is split into parts because GitHub refuses files over 100 MB.
+Files are in [`3.9.1/`](3.9.1/): the CUDA and CPU builds each have their own subfolder ([`cuda/`](3.9.1/cuda/), [`cpu/`](3.9.1/cpu/)) with their parts and download script, and the single-file Windows jar sits directly in `3.9.1/`. Needs Fabric Loader 0.20.1+, Fabric API and **Java 25**. Each jar is split into parts because GitHub refuses files over 100 MB.
 
 **Windows:** download the script for the jar you want and double-click it. It downloads the parts, joins them and checks the result. The finished jar appears next to the script, ready for your `mods` folder.
 
 | Build | Script | Needs |
 |-------|--------|-------|
-| **CUDA** (NVIDIA, GTX 1070 / 10-series OK) | [`get-3.9.0-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.9.0/cuda/get-3.9.0-cuda-jar.bat) (4 parts, 374 MB) | CUDA 12.x + **cuDNN 8.9.7** on PATH, see [`CUDA_INSTALL.md`](../CUDA_INSTALL.md) |
-| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.9.0-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.9.0/terrain-diffusion-mc-3.9.0-windows%2B26.3.jar) (single file, 14 MB, no script needed) | Nothing |
-| **CPU** (any machine, slower) | [`get-3.9.0-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.9.0/cpu/get-3.9.0-cpu-jar.bat) (2 parts, 102 MB) | Nothing |
+| **CUDA** (NVIDIA, GTX 1070 / 10-series OK) | [`get-3.9.1-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.9.1/cuda/get-3.9.1-cuda-jar.bat) (4 parts, 374 MB) | CUDA 12.x + **cuDNN 8.9.7** on PATH, see [`CUDA_INSTALL.md`](../CUDA_INSTALL.md) |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.9.1-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.9.1/terrain-diffusion-mc-3.9.1-windows%2B26.3.jar) (single file, 14 MB, no script needed) | Nothing |
+| **CPU** (any machine, slower) | [`get-3.9.1-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.9.1/cpu/get-3.9.1-cpu-jar.bat) (2 parts, 102 MB) | Nothing |
 
-**Linux/macOS, or if you cloned the repo:** run `3.9.0/join-3.9.0-jars.sh`. It joins whichever parts are present and checks them against [`SHA256SUMS-3.9.0.txt`](3.9.0/SHA256SUMS-3.9.0.txt).
+**Linux/macOS, or if you cloned the repo:** run `3.9.1/join-3.9.1-jars.sh`. It joins whichever parts are present and checks them against [`SHA256SUMS-3.9.1.txt`](3.9.1/SHA256SUMS-3.9.1.txt).
 
-3.9.0: Compress Biomes and Scrunch Factor on the Create World > Customize screen (and `worldgen.compress_biomes` / `worldgen.biome_scrunch` for servers), so more biomes fit in a small area without steeper mountains. Existing worlds are unchanged. See [`CHANGELOG.md`](../CHANGELOG.md).
 
+3.9.1: Compress World on the Create World > Customize screen (keeps the heights of your scale, draws the terrain narrower and steeper; `worldgen.compress_world` / `worldgen.world_compression` for servers), alongside 3.9.0's Compress Biomes. Existing worlds are unchanged. See [`CHANGELOG.md`](../CHANGELOG.md).
+
+## 3.9.0 for Minecraft 26.3
+
+See the section above for how to download; the files are in [`3.9.0/`](3.9.0/).
 
 ## 3.8.7 for Minecraft 26.3
 

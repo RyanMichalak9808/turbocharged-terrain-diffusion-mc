@@ -595,7 +595,8 @@ public final class BiomeClassifier {
         // Biome compression scrunches the noise by the same factor as the climate it sits on.
         float compression = com.github.xandergos.terraindiffusionmc.world.BiomeCompression.effectiveFactor();
         if (!TerrainDiffusionConfig.scaleAwareBiomes()) return compression;
-        int scale = Math.max(1, com.github.xandergos.terraindiffusionmc.world.WorldScaleManager.getCurrentScale());
+        // Horizontal scale: a compressed world shrinks its biome noise along with its terrain.
+        int scale = Math.max(1, com.github.xandergos.terraindiffusionmc.world.WorldScaleManager.getHorizontalScale());
         return (float) REFERENCE_SCALE / scale * compression;
     }
 

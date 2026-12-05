@@ -35,6 +35,7 @@ public final class BiomeCompression {
      * numbers are in the 3.9.0 changelog.
      */
     public static float recommendedFactor(int scale) {
+        // "scale" here is blocks per terrain pixel: a compressed world passes its horizontal scale.
         return switch (WorldScaleManager.clampScale(scale)) {
             case 1 -> 1.5f;
             case 2 -> 3.0f;

@@ -124,7 +124,8 @@ public final class OverboostPlanner {
 
     /** The cached plan for a site, computing it once. {@code probe} is only needed for underground sites. */
     public static Plan plan(long seed, int cx, int cz, @Nullable CavernProbe probe) {
-        int scale = WorldScaleManager.getCurrentScale();
+        // Both scales key the cache: a compressed world plans differently from an uncompressed one.
+        int scale = WorldScaleManager.getCurrentScale() * 16 + WorldScaleManager.getHorizontalScale();
         if (seed != cacheSeed || scale != cacheScale) {
             synchronized (CACHE) {
                 if (seed != cacheSeed || scale != cacheScale) {

@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.9.0 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.9.1 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,9 +11,26 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures 1.0.6) for extra structures
 
 ## Downloads
-In `releases/3.9.0/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.9.0-cuda-jar.bat` (NVIDIA) or `get-3.9.0-cpu-jar.bat`, or download the single DirectML `-windows` jar (any modern GPU). It downloads the parts, joins them and checks them.
-- Linux/macOS: `join-3.9.0-jars.sh`, then check the jar against `SHA256SUMS-3.9.0.txt`.
+In `releases/3.9.1/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.9.1-cuda-jar.bat` (NVIDIA) or `get-3.9.1-cpu-jar.bat`, or download the single DirectML `-windows` jar (any modern GPU). It downloads the parts, joins them and checks them.
+- Linux/macOS: `join-3.9.1-jars.sh`, then check the jar against `SHA256SUMS-3.9.1.txt`.
+
+## 3.9.1: Compress the world itself, not just its biomes
+- **New on Create World > World > Customize:** **Compress World** (on/off) and **World Compression** (the factor), above the biome settings. Biome and world compression are independent: use either or both.
+- **What it does.** The world scale used to set two things at once: how tall a block of height is (30 m / scale) and how many blocks wide one terrain pixel is (scale). World compression keeps the heights of your scale and draws the terrain narrower, so mountains keep their height but get steeper, and valleys, coasts, rivers and biomes are all closer together. The factor is your scale divided by a whole number (scale 2: 2x; scale 3: 1.5x, 3x; scale 4: 1.33x, 2x, 4x; scale 5: 1.25x, 1.67x, 2.5x, 5x; scale 6: 1.2x, 1.5x, 2x, 3x, 6x), because the terrain is then drawn exactly like that smaller world scale, with no new resampling. Scale 2 at 2x has the layout of a scale-1 world with scale-2 heights. Scale 1 can't be compressed.
+- **Slopes get exactly that many times steeper.** Measured on real terrain (seed 12345, 256 x 256 terrain pixels each), share of land steeper than 45 degrees / 63 degrees:
+
+  | Area | Off | 1.33x | 1.5x | 2x | 3x |
+  |---|---|---|---|---|---|
+  | Lowland hills (200-800 m) | 0.2% / 0% | - | 15% / 0% | 39% / 0.2% | 63% / 15% |
+  | Uplands (500-1,900 m) | 1.2% / 0% | - | 11% / 0% | 24% / 1.2% | 46% / 11% |
+  | Tallest massif (4,400-8,200 m) | 53% / 17% | 67% / 32% | 72% / 38% | 81% / 53% | 90% / 72% |
+
+- **Recommended: the choice closest to 1.5x** (scale 2: 2x, its only option; 3: 1.5x; 4: 1.33x; 5: 1.67x; 6: 1.5x). That keeps ordinary hills walkable while big ranges turn into proper cliffs. Cross-sections: `ttd/biome-compression/world-compression-profiles.png` in the project files.
+- **Biomes shrink with the terrain**, so the recommended biome scrunch now follows the compressed size: scale 2 compressed 2x recommends a biome scrunch of 1.5 (3x smaller biomes than an uncompressed scale-2 world overall).
+- Per world and set once, like biome compression. Worlds made before 3.9.1 are not compressed and generate exactly as before.
+- **Dedicated servers:** `worldgen.compress_world` (default `false`) and `worldgen.world_compression` (`0` = recommended; rounded to the nearest allowed factor) are read only when the server creates a new world. Both are in the TTD settings menu and `/td-config`. `/td-status` shows the world's compression.
+- Spawn search, far `/locate` lookups, `/td-regions` and the `/td-explore` map follow the compressed layout. Bare-rock and slope biomes see the steeper slopes.
 
 ## 3.9.0: Compress biomes when you create a world
 - **New options on Create World > World > Customize** (Terrain Diffusion world type): **World Scale** (1-6, now a button instead of a text box), **Compress Biomes** (on/off) and **Scrunch Factor** (1-6 in steps of 0.5). The slider follows the recommendation for the chosen scale until you move it; the `R` button puts it back. The screen tells you how much smaller biomes get and warns when you go well past the recommendation.

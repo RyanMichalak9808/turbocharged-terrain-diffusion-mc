@@ -35,7 +35,7 @@ public final class SpawnSelector {
     public static BlockPos findSpawnBlockPos() {
         int initialSize = TerrainDiffusionConfig.spawnSearchInitialSize();
         int maxSize = TerrainDiffusionConfig.spawnSearchMaxSize();
-        int scale = WorldScaleManager.getCurrentScale();
+        int scale = WorldScaleManager.getHorizontalScale();
 
         for (int regionSize = initialSize; regionSize <= maxSize; regionSize += 8) {
             int halfSize = regionSize / 2;

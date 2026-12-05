@@ -250,6 +250,7 @@ twinscroll.turbine.backend=auto
 For Terrain Diffusion worlds, click **Customize** in world creation and set:
 
 - `World Scale` (`1..6`)
+- `Compress World` (on/off, off by default) and `World Compression` (scale divided by a whole number: keeps the heights of your scale but draws the terrain narrower, so slopes get that many times steeper; recommended is the choice closest to 1.5x)
 - `Compress Biomes` (on/off, off by default)
 - `Scrunch Factor` (`1..6` in steps of 0.5; follows the recommendation for the scale until you move it, the `R` button puts it back)
 
@@ -259,7 +260,7 @@ All three are saved with the world when it is created and never change afterward
 
 Recommended scrunch factor per scale: 1 -> 1.5, 2 -> 3, 3 -> 3.5, 4 -> 4, 5 -> 4.5, 6 -> 5.
 
-Dedicated servers: the scale comes from `level-type=terrain-diffusion-mc:terrain_diffusion_scale_N`, and biome compression from `worldgen.compress_biomes` and `worldgen.biome_scrunch` (`0` = recommended for the scale) in `config/terrain-diffusion-mc.properties`. Both are read only when the world is first created. `/td-status` shows what the loaded world uses.
+Dedicated servers: the scale comes from `level-type=terrain-diffusion-mc:terrain_diffusion_scale_N`, world compression from `worldgen.compress_world` and `worldgen.world_compression`, and biome compression from `worldgen.compress_biomes` and `worldgen.biome_scrunch` (`0` = recommended for the scale) in `config/terrain-diffusion-mc.properties`. Both are read only when the world is first created. `/td-status` shows what the loaded world uses.
 
 The world scale also affects:
 

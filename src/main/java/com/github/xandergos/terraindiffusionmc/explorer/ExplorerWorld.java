@@ -46,7 +46,7 @@ final class ExplorerWorld {
 
     /** Blocks per native pipeline pixel along X and Z. */
     static int blocksPerPixel() {
-        return scale();
+        return Math.max(1, WorldScaleManager.getHorizontalScale());
     }
 
     static float nativeResolution() {

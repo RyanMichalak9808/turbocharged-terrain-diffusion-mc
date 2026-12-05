@@ -175,7 +175,8 @@ public final class RegionDebugCommands {
             }
             return report(ctx, biomes, n, x0, z0, cx, cz, radius, stride, scale, mode);
         }
-        int cellBlocks = 32 * WorldPipelineModelConfig.latentCompression() * scale;
+        int horizontal = Math.max(1, WorldScaleManager.getHorizontalScale());
+        int cellBlocks = 32 * WorldPipelineModelConfig.latentCompression() * horizontal;
         int x0 = cx - radius, z0 = cz - radius;
         int gridN = n + 2; // one pixel of padding for slope
         int px0 = x0 - stride, pz0 = z0 - stride;
@@ -212,7 +213,7 @@ public final class RegionDebugCommands {
         }
         if (com.github.xandergos.terraindiffusionmc.world.BiomeCompression.effectiveFactor() != 1f) {
             // Compressed climate varies faster than one coarse cell: sample it at every pixel.
-            float nativePerBlock = 1f / scale;
+            float nativePerBlock = 1f / horizontal;
             float[][] cc = LocalTerrainProvider.getCompressedCoarseClimate(
                     (pz0 + 0.5) * nativePerBlock, (px0 + 0.5) * nativePerBlock, (double) stride * nativePerBlock,
                     gridN, gridN, elevPadded);

@@ -19,7 +19,9 @@ public final class WorldScaleSettingsState extends SavedData {
             // Since 3.9.0. Worlds saved before have none of these and load as "not compressed".
             Codec.BOOL.optionalFieldOf("compress_biomes", false).forGetter(WorldScaleSettingsState::compressBiomes),
             Codec.FLOAT.optionalFieldOf("biome_scrunch", 1.0f).forGetter(WorldScaleSettingsState::biomeScrunch),
-            Codec.BOOL.optionalFieldOf("explicit_biomes", false).forGetter(WorldScaleSettingsState::hasExplicitBiomes)
+            Codec.BOOL.optionalFieldOf("explicit_biomes", false).forGetter(WorldScaleSettingsState::hasExplicitBiomes),
+            // Since 3.9.1: blocks per terrain pixel (0 = the world scale, i.e. not compressed).
+            Codec.INT.optionalFieldOf("horizontal_scale", 0).forGetter(st -> st.horizontalScale)
     ).apply(instance, WorldScaleSettingsState::new));
 
     private int scale;
@@ -27,9 +29,12 @@ public final class WorldScaleSettingsState extends SavedData {
     private boolean compressBiomes;
     private float biomeScrunch;
     private boolean explicitBiomes;
+    private int horizontalScale;
 
     private WorldScaleSettingsState(int configuredScale, boolean hasExplicitScale,
-                                    boolean compressBiomes, float biomeScrunch, boolean explicitBiomes) {
+                                    boolean compressBiomes, float biomeScrunch, boolean explicitBiomes,
+                                    int horizontalScale) {
+        this.horizontalScale = Math.max(0, horizontalScale);
         this.scale = WorldScaleManager.clampScale(configuredScale);
         this.explicitScale = hasExplicitScale;
         this.compressBiomes = compressBiomes;
@@ -41,7 +46,7 @@ public final class WorldScaleSettingsState extends SavedData {
      * Creates a default state for worlds that do not yet have saved terrain diffusion settings.
      */
     public static WorldScaleSettingsState createDefault() {
-        return new WorldScaleSettingsState(WorldScaleManager.DEFAULT_SCALE, false, false, 1.0f, false);
+        return new WorldScaleSettingsState(WorldScaleManager.DEFAULT_SCALE, false, false, 1.0f, false, 0);
     }
 
     /**
@@ -95,6 +100,16 @@ public final class WorldScaleSettingsState extends SavedData {
         this.compressBiomes = compress;
         this.biomeScrunch = BiomeCompression.clampFactor(scrunch);
         this.explicitBiomes = true;
+        setDirty();
+    }
+
+    /** Blocks per terrain pixel: the world scale unless the world was compressed. */
+    public int getHorizontalScale() {
+        return horizontalScale <= 0 ? scale : Math.max(1, Math.min(scale, horizontalScale));
+    }
+
+    public void setHorizontalScale(int horizontal) {
+        this.horizontalScale = Math.max(1, Math.min(scale, horizontal));
         setDirty();
     }
 }

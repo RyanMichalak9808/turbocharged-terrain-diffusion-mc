@@ -254,7 +254,7 @@ public final class LocalTerrainProvider {
     private static final int COARSE_CELL_NATIVE_PX = 32 * WorldPipelineModelConfig.latentCompression();
     /** Approximate regions kept for the duration of a search; ~260 KB each at the default 256 tile. */
     private static final int APPROXIMATE_CACHE_ENTRIES = 96;
-    private record ApproximateKey(int i1, int j1, int i2, int j2, int scale, long seed, float biomeFactor) {}
+    private record ApproximateKey(int i1, int j1, int i2, int j2, int scale, int horizontal, long seed, float biomeFactor) {}
     private static final Map<ApproximateKey, HeightmapData> APPROXIMATE_CACHE = new LinkedHashMap<>(64, 0.75f, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<ApproximateKey, HeightmapData> eldest) {
@@ -270,13 +270,14 @@ public final class LocalTerrainProvider {
      */
     private HeightmapData approximateHeightmap(int i1, int j1, int i2, int j2) {
         int scale = Math.max(1, WorldScaleManager.getCurrentScale());
-        ApproximateKey key = new ApproximateKey(i1, j1, i2, j2, scale, instanceSeed,
+        int horizontal = Math.max(1, WorldScaleManager.getHorizontalScale());
+        ApproximateKey key = new ApproximateKey(i1, j1, i2, j2, scale, horizontal, instanceSeed,
                 com.github.xandergos.terraindiffusionmc.world.BiomeCompression.effectiveFactor());
         synchronized (APPROXIMATE_CACHE) {
             HeightmapData cached = APPROXIMATE_CACHE.get(key);
             if (cached != null) return cached;
         }
-        int cellBlocks = COARSE_CELL_NATIVE_PX * scale;
+        int cellBlocks = COARSE_CELL_NATIVE_PX * horizontal;
         // One cell of margin on every side so the interpolation never reads past the slice.
         int ci0 = Math.floorDiv(i1, cellBlocks) - 1;
         int cj0 = Math.floorDiv(j1, cellBlocks) - 1;
@@ -290,7 +291,8 @@ public final class LocalTerrainProvider {
             LOG.warn("Far lookup could not read the coarse map at ({}, {}): {}", j1, i1, e.toString());
             return null;
         }
-        float pixelSizeM = NATIVE_RESOLUTION * COARSE_CELL_NATIVE_PX;
+        // Metres of height per block times blocks per cell: slopes as the game will build them.
+        float pixelSizeM = NATIVE_RESOLUTION * COARSE_CELL_NATIVE_PX * horizontal / scale;
         float[] elevationM = new float[plane];
         short[] cellBiome = new short[plane];
         for (int idx = 0; idx < plane; idx++) {
@@ -436,6 +438,7 @@ public final class LocalTerrainProvider {
 
     private HeightmapData genHeightmap(CacheKey key, int i1, int j1, int i2, int j2) {
         int scale = WorldScaleManager.getCurrentScale();
+        int horizontal = WorldScaleManager.getHorizontalScale();
         boolean telemetry = InferenceTelemetry.enabled();
         if (telemetry) InferenceTelemetry.cacheMiss();
         long requestedAt = System.nanoTime();
@@ -443,7 +446,7 @@ public final class LocalTerrainProvider {
             // A tile only Distant Horizons asked for runs as background work at the GPU gate.
             com.github.xandergos.terraindiffusionmc.twinscroll.VramBudgetManager.setBackground(PENDING_LOW.containsKey(key));
             try {
-                return genHeightmapNow(key, i1, j1, i2, j2, scale, telemetry, requestedAt);
+                return genHeightmapNow(key, i1, j1, i2, j2, scale, horizontal, telemetry, requestedAt);
             } finally {
                 com.github.xandergos.terraindiffusionmc.twinscroll.VramBudgetManager.setBackground(false);
             }
@@ -451,7 +454,7 @@ public final class LocalTerrainProvider {
         return awaitTile(key, task, i1, j1, i2, j2, telemetry, requestedAt);
     }
 
-    private HeightmapData genHeightmapNow(CacheKey key, int i1, int j1, int i2, int j2, int scale,
+    private HeightmapData genHeightmapNow(CacheKey key, int i1, int j1, int i2, int j2, int scale, int horizontal,
                                           boolean telemetry, long requestedAt) throws Exception {
         {
             long startedAt = System.nanoTime();
@@ -459,7 +462,7 @@ public final class LocalTerrainProvider {
             long computedWindowCountBefore = pipeline.getTotalComputedWindowCount();
             HeightmapData data = scale <= 1
                     ? handle1x(i1, j1, i2, j2)
-                    : handleUpsampled(i1, j1, i2, j2, scale);
+                    : handleUpsampled(i1, j1, i2, j2, Math.max(1, horizontal), scale);
             long computedWindowCountAfter = pipeline.getTotalComputedWindowCount();
 
             long newlyComputedWindowCount = computedWindowCountAfter - computedWindowCountBefore;
@@ -542,9 +545,15 @@ public final class LocalTerrainProvider {
     // Scale > 1: pipeline at native res → bilinear upsample to block res
     // =========================================================================
 
-    private HeightmapData handleUpsampled(int i1, int j1, int i2, int j2, int scale) {
+    /**
+     * @param scale      blocks per native pixel along X and Z (the horizontal scale)
+     * @param worldScale the world scale, which sets metres per block of height; equal to
+     *                   {@code scale} unless the world is compressed
+     */
+    private HeightmapData handleUpsampled(int i1, int j1, int i2, int j2, int scale, int worldScale) {
         int H = i2 - i1, W = j2 - j1;
-        float pixelSizeM = NATIVE_RESOLUTION / scale;
+        // Height metres per block: slopes, rock and the detail noise follow the blocks as built.
+        float pixelSizeM = NATIVE_RESOLUTION / worldScale;
 
         // Convert block coords to native pixel coords
         int i1n = Math.floorDiv(i1, scale);

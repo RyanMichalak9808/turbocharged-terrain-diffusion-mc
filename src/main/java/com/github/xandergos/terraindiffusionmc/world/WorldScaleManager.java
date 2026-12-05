@@ -11,6 +11,7 @@ public final class WorldScaleManager {
     public static final int MAX_SCALE = 6;
 
     private static volatile int currentScale = DEFAULT_SCALE;
+    private static volatile int horizontalScale = DEFAULT_SCALE;
 
     private WorldScaleManager() {
     }
@@ -36,6 +37,21 @@ public final class WorldScaleManager {
 
         currentScale = clampScale(worldScaleSettingsState.getScale());
 
+        Integer pendingHorizontal = WorldScaleSelectionState.consumePendingHorizontal();
+        if (newWorld) {
+            int h;
+            if (pendingHorizontal != null) {
+                h = pendingHorizontal;
+            } else if (com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.newWorldCompressWorld()) {
+                h = WorldCompression.horizontalForFactor(currentScale,
+                        com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.newWorldCompression());
+            } else {
+                h = currentScale;
+            }
+            worldScaleSettingsState.setHorizontalScale(h);
+        }
+        horizontalScale = worldScaleSettingsState.getHorizontalScale();
+
         if (!worldScaleSettingsState.hasExplicitBiomes()) {
             WorldScaleSelectionState.BiomeChoice pending = WorldScaleSelectionState.consumePendingBiomes();
             if (newWorld) {
@@ -44,7 +60,7 @@ public final class WorldScaleManager {
                         : com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.newWorldCompressBiomes();
                 double scrunch = pending != null ? pending.scrunch()
                         : com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.newWorldBiomeScrunch();
-                if (scrunch < BiomeCompression.MIN_FACTOR) scrunch = BiomeCompression.recommendedFactor(currentScale);
+                if (scrunch < BiomeCompression.MIN_FACTOR) scrunch = BiomeCompression.recommendedFactor(horizontalScale);
                 worldScaleSettingsState.setBiomeCompression(compress, (float) scrunch);
             } else {
                 // Made before biome compression existed: keep its biomes exactly as they were.
@@ -82,6 +98,14 @@ public final class WorldScaleManager {
     }
 
     /**
+     * Blocks per terrain pixel along X and Z. Equal to {@link #getCurrentScale()} unless the world
+     * is compressed (see {@link WorldCompression}); heights always follow the world scale.
+     */
+    public static int getHorizontalScale() {
+        return horizontalScale;
+    }
+
+    /**
      * Updates world scale for the currently loaded world and persists it immediately.
      */
     public static void setCurrentScale(ServerLevel serverWorld, int configuredScale) {
@@ -90,6 +114,7 @@ public final class WorldScaleManager {
                 .computeIfAbsent(WorldScaleSettingsState.TYPE);
         worldScaleSettingsState.setScale(clampedScale);
         currentScale = clampedScale;
+        horizontalScale = worldScaleSettingsState.getHorizontalScale();
     }
 
     /**
