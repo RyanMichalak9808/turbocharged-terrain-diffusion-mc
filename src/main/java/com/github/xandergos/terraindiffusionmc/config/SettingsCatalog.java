@@ -176,6 +176,30 @@ public final class SettingsCatalog {
         choice("ores.vanilla_blobs", CAVES, "Vanilla ore blobs", Applies.NEW_CHUNKS, List.of("keep", "reduced", "off"),
                 "reduced keeps one in four (diamonds one in eight).");
 
+        bool("strata.upper_shelf", CAVES, "Upper crust shelf", Applies.NEW_CHUNKS,
+                "No caves from sea level - 16 down to the underlands ceiling: solid stone and deepslate for "
+                        + "branch mining. Entrances, ravines and shaft towers still cut through.");
+        bool("strata.mid_shelf", CAVES, "Mid-crust shelf", Applies.NEW_CHUNKS,
+                "A solid slab dividing the upper and deep underlands (u 0.42-0.56). Only where the underlands "
+                        + "are 140+ blocks tall (scale 3 and up).");
+        bool("strata.overhangs", CAVES, "Cavern overhangs and grottos", Applies.NEW_CHUNKS,
+                "Rock ledges, recesses and lookout grottos on cavern walls at u 0.18-0.34 and 0.66-0.82.");
+        doubleSetting("strata.ravines", CAVES, "Tectonic ravines", Applies.NEW_CHUNKS, 0, 2.5,
+                "Long gorges 5-14 blocks wide with ore seams in the walls, stopping 12 blocks above the "
+                        + "underlands. 1 = default, 0 = off.");
+        bool("strata.alpine_ores", CAVES, "Alpine core ores", Applies.NEW_CHUNKS,
+                "Iron, copper, emerald and deep-core gold seams inside thick peaks (h above 0.30, 18+ blocks of rock around).");
+        doubleSetting("strata.scaffolding", CAVES, "Cliff scaffolding", Applies.NEW_CHUNKS, 0, 5,
+                "Scaffolding towers, catwalks and winch cranes pinned to tall cavern cliffs. 1 = default, 0 = none.");
+        bool("shafts.towers", OVERBOOST, "Mineshaft towers", Applies.NEW_CHUNKS,
+                "13x13 shaft towers from a surface headframe down to the deep underlands floor: wrap-around "
+                        + "stairway, static chain hoists, station decks and a switchback rail incline. /locate structure "
+                        + "terrain-diffusion-mc:mineshaft_tower finds one.");
+        bool("shafts.guards", OVERBOOST, "Shaft tower guards", Applies.NOW,
+                "3-5 guards spawn once on each landing the first time a player reaches it. Clearing them unlocks the landing.");
+        bool("shafts.hoist_bells", OVERBOOST, "Hoist Bell travel", Applies.NOW,
+                "Right-click a landing's bell to ride down to the next cleared landing, sneak + right-click to ride up.");
+
         // Biomes & spawn
         bool("worldgen.provinces", WORLD, "Provinces", Applies.NEW_CHUNKS,
                 "Three large regions (Wildwood, Heartland, Highlands) with their own climate and favourite biomes.");

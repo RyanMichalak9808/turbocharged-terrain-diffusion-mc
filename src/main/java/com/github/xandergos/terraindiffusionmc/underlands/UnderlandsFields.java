@@ -12,7 +12,8 @@ import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
  * request computes all four channels for the whole grid in one batch and keeps them in a per-thread
  * cache, so later requests for another channel or a lower part of the column are copies. Points more
  * than 8 blocks above the local surface are never computed: there is nothing to carve there.
- * Surface entrances ({@link CaveEntrances}) are cut into the cave channel right after Turbine.</p>
+ * The mining strata ({@link MiningStrata}) and then the surface entrances ({@link CaveEntrances}) are
+ * applied to the cave channel right after Turbine.</p>
  */
 public final class UnderlandsFields {
     public static final int CAVE = 0, LODE = 1, KIND = 2, RIVER = 3;
@@ -134,6 +135,9 @@ public final class UnderlandsFields {
         if (n > 0) {
             float[][] out = new float[4][n];
             Turbine.evaluate(n, cache.x, cache.y, cache.z, cache.s, out);
+            // Mining strata (shelves, overhangs, ravines): Java, after Turbine, before entrances.
+            MiningStrata strata = MiningStrata.current();
+            if (strata != null) strata.apply(n, cache.bx, cache.y, cache.bz, cache.s, out[0]);
             // Surface entrances: a separate Java step after Turbine, so both back ends agree.
             CaveEntrances entrances = CaveEntrances.current();
             if (entrances != null) entrances.carve(n, cache.bx, cache.y, cache.bz, cache.s, out[0], null);
@@ -157,6 +161,8 @@ public final class UnderlandsFields {
         Turbine.evaluateJava(seed, 1,
                 new float[]{Math.floorMod(x, UnderlandsProgram.WRAP)}, new float[]{y},
                 new float[]{Math.floorMod(z, UnderlandsProgram.WRAP)}, new float[]{surface}, out);
+        MiningStrata strata = MiningStrata.current();
+        if (strata != null) strata.apply(1, new int[]{x}, new float[]{y}, new int[]{z}, new float[]{surface}, out[0]);
         CaveEntrances entrances = CaveEntrances.current();
         if (entrances != null) {
             entrances.carve(1, new int[]{x}, new float[]{y}, new int[]{z}, new float[]{surface}, out[0], null);

@@ -14,7 +14,7 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 
 /**
  * Post-decoration pass for Terrain Diffusion chunks: glow lichen on the host rock of exposed ore
- * motherlodes, and the Abyssal Vaults.
+ * motherlodes, cliff scaffolding in tall caverns ({@link CaveScaffolding}), and the Abyssal Vaults.
  */
 public final class UnderlandsDecorator {
     private static final int LICHEN_ATTEMPTS = 192;
@@ -43,6 +43,12 @@ public final class UnderlandsDecorator {
         int cz = chunk.getPos().getMinBlockZ();
         RandomSource random = RandomSource.create(UnderlandsSeed.mix(seed.seed ^ (cx * 341873128712L) ^ (cz * 132897987541L)));
         if (TerrainDiffusionConfig.motherlodesEnabled()) lichen(level, chunk, layout, random, cx, cz);
+        double scaffolding = TerrainDiffusionConfig.strataScaffolding();
+        if (scaffolding > 0) {
+            // Own random stream, so vault placement is unchanged from 3.9.x.
+            RandomSource sr = RandomSource.create(UnderlandsSeed.mix(seed.seed ^ 0x5CAFL ^ (cx * 341873128712L) ^ (cz * 132897987541L)));
+            CaveScaffolding.tryBuild(level, layout, sr, cx, cz, scaffolding);
+        }
         if (TerrainDiffusionConfig.abyssalVaultsEnabled() && rollVault(random, chunk.getPos().x(), chunk.getPos().z())) {
             // Overboost's vault assembler grows a modular vault over whatever open floor is here.
             VaultBuilder.Result built = VaultBuilder.tryPlace(level, layout, random.nextLong(), cx + 8, cz + 8);

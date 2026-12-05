@@ -62,6 +62,7 @@ public class TerrainDiffusionMc implements ModInitializer {
         Registry.register(BuiltInRegistries.DENSITY_FUNCTION_TYPE, Identifier.fromNamespaceAndPath(MOD_ID, "underlands_exclusion"), UnderlandsExclusionFunction.CODEC);
         Registry.register(BuiltInRegistries.MATERIAL_RULE_TYPE, Identifier.fromNamespaceAndPath(MOD_ID, "underlands"), UnderlandsMaterialRule.CODEC);
         com.github.xandergos.terraindiffusionmc.overboost.OverboostRegistry.register();
+        com.github.xandergos.terraindiffusionmc.shaft.ShaftRegistry.register();
 
         ModelAssetManager.ensureAssetsReady();
         PipelineModels.load();
@@ -131,6 +132,23 @@ public class TerrainDiffusionMc implements ModInitializer {
                         com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.turbineGpuMinPoints()));
         com.github.xandergos.terraindiffusionmc.twinscroll.VramBudgetManager.logBudget();
         com.github.xandergos.terraindiffusionmc.underlands.TurbineV3.configure(layout);
+        {
+            boolean caves = com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.noiseCavesEnabled();
+            com.github.xandergos.terraindiffusionmc.underlands.MiningStrata.Options so =
+                    new com.github.xandergos.terraindiffusionmc.underlands.MiningStrata.Options(
+                            caves && com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.strataUpperShelf(),
+                            caves && com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.strataMidShelf(),
+                            caves && com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.strataOverhangs(),
+                            caves ? com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.strataRavines() : 0,
+                            com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.strataAlpineOres());
+            var strata = new com.github.xandergos.terraindiffusionmc.underlands.MiningStrata(world.getSeed(), layout, so,
+                    com.github.xandergos.terraindiffusionmc.world.TerrainColumns::surfaceY);
+            com.github.xandergos.terraindiffusionmc.underlands.MiningStrata.configure(strata);
+            LOG.info("Mining strata: upper shelf y {}..{} {}, mid shelf y {}..{} {}, overhangs {}, ravines x{}, alpine ores {}",
+                    strata.layout().topY() + 4, strata.layout().seaLevel() - 16, so.upperShelf() ? "on" : "off",
+                    Math.round(strata.midBottom()), Math.round(strata.midTop()), strata.hasMidShelf() ? "on" : "off (underlands under 140 tall or disabled)",
+                    so.overhangs() ? "on" : "off", so.ravines(), so.alpineOres() ? "on" : "off");
+        }
         double entrances = com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.caveEntrances();
         CaveEntrances.configure(entrances > 0 && com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.noiseCavesEnabled()
                 ? new CaveEntrances(Turbine.seed(), entrances,

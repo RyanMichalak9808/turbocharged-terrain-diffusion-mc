@@ -1,0 +1,11 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 1310337907,
+    "separation": 16,
+    "spacing": 44
+  },
+  "structures": [
+    { "structure": "terrain-diffusion-mc:mineshaft_tower", "weight": 1 }
+  ]
+}

@@ -630,6 +630,53 @@ public final class TerrainDiffusionConfig {
     }
 
     /** Modular Abyssal Vaults on underlands cavern floors (see overboost.vault.VaultPlanner). */
+    // ---- 3.10.0 Deep Shafts: mining strata, mineshaft towers ----
+
+    /** No caves from sea level - 16 down to the underlands ceiling (branch-mining rock). */
+    public static boolean strataUpperShelf() {
+        return readBoolean("strata.upper_shelf", true);
+    }
+
+    /** Solid slab between the upper and deep underlands (u 0.42-0.56; only where they are 140+ tall). */
+    public static boolean strataMidShelf() {
+        return readBoolean("strata.mid_shelf", true);
+    }
+
+    /** Ledges, recesses and grottos on underlands cavern walls. */
+    public static boolean strataOverhangs() {
+        return readBoolean("strata.overhangs", true);
+    }
+
+    /** How much land has tectonic ravines (1 = default, 0 = off, up to 2.5). */
+    public static double strataRavines() {
+        return Math.max(0, Math.min(2.5, readDouble("strata.ravines", 1.0)));
+    }
+
+    /** Iron, copper, emerald and gold seams inside thick mountain peaks. */
+    public static boolean strataAlpineOres() {
+        return readBoolean("strata.alpine_ores", true);
+    }
+
+    /** Cliff-pinned scaffolding towers, catwalks and winch cranes in tall caverns (0 = none, 1 = default). */
+    public static double strataScaffolding() {
+        return Math.max(0, Math.min(5, readDouble("strata.scaffolding", 1.0)));
+    }
+
+    /** Mineshaft towers (13x13 core shaft, wrap stairway, chain hoists, station decks, rail incline). */
+    public static boolean shaftTowersEnabled() {
+        return readBoolean("shafts.towers", true);
+    }
+
+    /** Guard squads on shaft tower landings (spawned once, the first time a player reaches a landing). */
+    public static boolean shaftGuardsEnabled() {
+        return readBoolean("shafts.guards", true);
+    }
+
+    /** Hoist Bell travel between cleared landings. */
+    public static boolean shaftHoistBellsEnabled() {
+        return readBoolean("shafts.hoist_bells", true);
+    }
+
     public static boolean abyssalVaultsEnabled() {
         return readBoolean("underlands.abyssal_vaults", true);
     }

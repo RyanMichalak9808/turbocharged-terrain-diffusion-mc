@@ -31,6 +31,7 @@ Turbocharged Terrain Diffusion (TTD) is a Fabric mod built on [Terrain Diffusion
 - **Cave entrances:** sloped tunnels into hillsides, sinkholes and short ravines lead down from the surface into the caves, so you can find them without digging.
 - **The Underlands:** a giant cavern band at the bottom of the world with a floor that follows the land above, islands, arches, lava rivers, lush, dripstone and deep dark grottos, and natural lighting.
 - Vanilla worm caves and canyons are off by default (you can turn them back on).
+- **Mining strata:** a solid Upper Crust shelf between the surface caves and the Underlands, a Mid-Crust shelf splitting tall Underlands into two levels, long tectonic ravines with ore seams in their walls, ledges and grottos on tall cavern walls, and old cliff scaffolding with catwalks and winch cranes. Iron, copper, gold and emerald hide deep inside big mountains.
 
 ### Ore motherlodes
 - Rare 40 to 80 block ore deposits that follow the terrain. Diamonds gather under big mountain ranges, coal and emerald inside mountains, iron and copper higher up.
@@ -47,12 +48,15 @@ Four huge structures of 20 to 40+ pieces each, laid out by a small built-in AI m
 
 Stone foundations reach down to solid rock, so nothing floats. Same seed, same structures.
 
+### Mineshaft towers
+A 13 x 13 shaft from a headframe on the surface down to the deep Underlands floor: a chain elevator in the middle, a wrap-around stairway, station decks at the Upper Caverns, Mid-Crust Shelf and floor, and a switchback freight railway down the shaft wall to an unloader bay at the top. The first time you reach a landing, a squad of guards attacks; beat them to unlock it. Then ring a landing's **Hoist Bell** to ride down (right-click) or up (sneak + right-click) to the next unlocked landing. Works with vanilla clients.
+
 ### Switchback trails
 Every surface mega-structure is linked to the valley below by a **dirt path trail** 150 to 400 blocks long. It is routed along the slope with real hairpin turns, cut into the hillside, walled where it crosses a drop, and stepped with slabs so you never have to jump.
 
 ### Faster travel
 - Walking on **dirt paths is 30% faster**, and the same goes for the horse you ride.
-- **Minecarts with a player reach 24 blocks/s** on long, straight, level track, and slow back down to vanilla speed before curves, slopes and track ends.
+- **Minecarts with a player reach 24 blocks/s** on long, straight track (level or a steady 1:1 slope), and slow back down to vanilla speed before curves and track ends.
 
 ### Terrain explorer
 - Run `/td-explore` to open an interactive map of your world in your web browser: biome map, elevation, temperature and humidity heatmaps, a legend, a hover readout, and a copyable `/tp` command for any spot.
@@ -144,6 +148,7 @@ If the log says `LoadLibrary failed with error 126`, one of the CUDA or cuDNN fi
 | `/locate structure terrain-diffusion-mc:overboost_cliffside_fortress` | Finds the nearest Cliffside Winter Fortress. |
 | `/locate structure terrain-diffusion-mc:overboost_valley_bridge` | Finds the nearest Massive Valley Bridge. |
 | `/locate structure terrain-diffusion-mc:overboost_underlands_ruin` | Finds the nearest Underlands Ruin. |
+| `/locate structure terrain-diffusion-mc:mineshaft_tower` | Finds the nearest mineshaft tower. |
 
 ### Admin and debug tools (operators)
 
@@ -156,6 +161,7 @@ If the log says `LoadLibrary failed with error 126`, one of the CUDA or cuDNN fi
 | `/td-overboost trail <x> <z> <name>` | Plans the site's switchback trail, reports its length, drop and hairpins, and saves it to `ttd-dumps/<name>.trail.json`. |
 | `/td-overboost render <x> <z> <name>` | Generates the site and its trail and saves a top-down picture to `ttd-dumps/<name>.png`. |
 | `/td-overboost dump <x> <z> <name>` | Exports the built structure block by block to `ttd-dumps/<name>.vox` (TTD's own debug format, for the renderers in the source repo). |
+| `/td-shaft info\|reset <x> <z>` | Shows a mineshaft tower's landings and which are cleared, or resets them. `/td-shaft spawn <x> <z> <landing>` spawns a landing's guards, `/td-shaft layer <x> <y> <z>` prints a text map of one layer. |
 | `/td-slice <x\|z> <at> <from> <to>` | Renders a vertical cross-section of the terrain as a PNG in `ttd-slices/`, with ores and lights highlighted. Up to 2048 blocks wide. |
 | `/td-scan <x> <z> <radiusChunks>` | Counts caves, ores, host rock, lights and lava around a point and checks that ocean floors and the bedrock buffer are solid. |
 | `/td-peak <x> <z> <radius>` | Finds the highest ground near a point from the coarse map. |

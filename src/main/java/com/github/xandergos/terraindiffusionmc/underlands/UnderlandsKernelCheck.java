@@ -332,6 +332,138 @@ public final class UnderlandsKernelCheck {
         return bad == 0;
     }
 
+    /**
+     * 3.10.0 mining strata preview (no Minecraft needed): per scale (2, 3, 6) a vertical slice with
+     * the full cave field (Turbine + strata), a top-down ravine map, and seam ore counts per chunk.
+     * Run with {@code ./gradlew underlandsKernelCheck -PuseCpu=true -PkernelMode=strata}.
+     */
+    static void strataPreview(Path dir) throws Exception {
+        Files.createDirectories(dir);
+        for (int scale : new int[]{2, 3, 6}) {
+            UnderlandsLayout layout = UnderlandsLayout.of(scale, UnderlandsLayout.minYForScale(scale));
+            UnderlandsSeed seed = new UnderlandsSeed(12345L, layout, true);
+            final int sc = scale;
+            java.util.function.IntBinaryOperator surf = (x, z) -> hills(x, z, sc);
+            MiningStrata strata = new MiningStrata(12345L, layout, MiningStrata.Options.ALL, surf);
+            System.out.printf("scale %d: underlands %d..%d (%d tall) | upper shelf y %d..%d | mid shelf %s y %.0f..%.0f | ravine floor min %d | peak %d%n",
+                    scale, layout.floorY(), layout.topY(), layout.underlandsHeight(), layout.topY() + 4, layout.seaLevel() - 16,
+                    strata.hasMidShelf() ? "on" : "off", strata.midBottom(), strata.midTop(), layout.topY() + MiningStrata.RAVINE_CLEARANCE, layout.peakY());
+            // Find a ravine to slice across: scan for a column with one.
+            int rz = 31000, rx0 = 20000;
+            outer:
+            for (int z = 20000; z < 40000; z += 16) {
+                for (int x = 20000; x < 22000; x += 4) {
+                    MiningStrata.Ravine r = strata.ravine(x, z, surf.applyAsInt(x, z));
+                    if (r != null && r.dist() < 1 && surf.applyAsInt(x, z) - r.floor() > 40) {
+                        rz = z;
+                        rx0 = x - 600;
+                        break outer;
+                    }
+                }
+            }
+            int width = 1200, top = Math.max(250, 120 + 50 * scale);
+            int height = top - layout.minY();
+            java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(width, height, java.awt.image.BufferedImage.TYPE_INT_RGB);
+            int[] bx = new int[height], bz = new int[height];
+            float[] y = new float[height], sArr = new float[height];
+            for (int px = 0; px < width; px++) {
+                int x = rx0 + px;
+                int su = surf.applyAsInt(x, rz);
+                for (int py = 0; py < height; py++) {
+                    bx[py] = x;
+                    bz[py] = rz;
+                    y[py] = top - py;
+                    sArr[py] = su;
+                }
+                float[] fx = new float[height], fz = new float[height];
+                for (int i = 0; i < height; i++) {
+                    fx[i] = Math.floorMod(x, UnderlandsProgram.WRAP);
+                    fz[i] = Math.floorMod(rz, UnderlandsProgram.WRAP);
+                }
+                float[][] out = new float[4][height];
+                Turbine.evaluateJava(seed, height, fx, y, fz, sArr, out);
+                strata.apply(height, bx, y, bz, sArr, out[0]);
+                for (int py = 0; py < height; py++) {
+                    int by = top - py, rgb;
+                    if (by > su) rgb = by <= layout.seaLevel() ? 0x3060C0 : 0xA8CCEE;
+                    else if (by < layout.minY() + 5) rgb = 0x202020;
+                    else if (out[0][py] < 0) rgb = by <= layout.topY() ? 0x101838 : 0x0A0A0A;
+                    else {
+                        rgb = by >= layout.topY() + 4 && by <= layout.seaLevel() - 16 ? 0x8C8C80
+                                : strata.hasMidShelf() && by <= strata.midTop() && by >= strata.midBottom() ? 0x8A7A70 : 0x808080;
+                    }
+                    img.setRGB(px, py, rgb);
+                }
+            }
+            Path file = dir.resolve("strata_slice_scale" + scale + ".png");
+            javax.imageio.ImageIO.write(img, "png", file.toFile());
+            // Top-down ravine map, 2 blocks per pixel.
+            int map = 1024;
+            java.awt.image.BufferedImage top2 = new java.awt.image.BufferedImage(map, map, java.awt.image.BufferedImage.TYPE_INT_RGB);
+            int ravCols = 0;
+            for (int mz = 0; mz < map; mz++) {
+                for (int mx = 0; mx < map; mx++) {
+                    int x = 20000 + mx * 2, z = 30000 + mz * 2;
+                    int su = surf.applyAsInt(x, z);
+                    MiningStrata.Ravine r = strata.ravine(x, z, su);
+                    int rgb = su < layout.seaLevel() ? 0x3060C0 : 0x608040 + Math.min(60, Math.max(0, (su - 64) / 4)) * 0x010101;
+                    if (r != null && r.wallDepth(su, su) < 0) {
+                        float d = Math.min(1f, (su - r.floor()) / 200f);
+                        int v = (int) (220 * (1 - d));
+                        rgb = (v << 16) | (v / 3 << 8) | (v / 4);
+                        ravCols++;
+                    }
+                    top2.setRGB(mx, mz, rgb);
+                }
+            }
+            Path mapFile = dir.resolve("ravines_top_scale" + scale + ".png");
+            javax.imageio.ImageIO.write(top2, "png", mapFile.toFile());
+            System.out.printf("  slice %s (ravine at z %d) | map %s: %.2f%% of columns in a gorge%n", file, rz, mapFile, 100.0 * ravCols / (map * map));
+            // Ore counts: alpine seams under a tall synthetic peak, ravine seams over the map.
+            int peakSurf = layout.seaLevel() + (int) ((layout.peakY() - layout.seaLevel()) * 0.85f);
+            MiningStrata flatPeak = new MiningStrata(12345L, layout, MiningStrata.Options.ALL, (x, z) -> peakSurf);
+            int[] counts = new int[MiningStrata.SeamOre.values().length];
+            int chunks = 8;
+            for (int x = 0; x < 16 * chunks; x++) {
+                for (int z = 0; z < 16 * chunks; z++) {
+                    int cover = flatPeak.coverSurface(x, z);
+                    for (int yy = layout.seaLevel(); yy < peakSurf; yy++) {
+                        MiningStrata.SeamOre o = flatPeak.alpineOre(50000 + x, yy, 50000 + z, peakSurf, cover);
+                        if (o != null) counts[o.ordinal()]++;
+                    }
+                }
+            }
+            StringBuilder sb = new StringBuilder("  alpine seams under a peak at y " + peakSurf + " (per chunk):");
+            for (MiningStrata.SeamOre o : MiningStrata.SeamOre.values()) sb.append(String.format(" %s %.1f", o, counts[o.ordinal()] / (float) (chunks * chunks)));
+            System.out.println(sb);
+            java.util.Arrays.fill(counts, 0);
+            int ravChunks = 0;
+            for (int cxk = 0; cxk < 64; cxk++) {
+                for (int czk = 0; czk < 64; czk++) {
+                    boolean any = false;
+                    for (int x = cxk * 16; x < cxk * 16 + 16; x += 2) {
+                        for (int z = czk * 16; z < czk * 16 + 16; z += 2) {
+                            int wx = 20000 + x, wz = 30000 + z, su = surf.applyAsInt(wx, wz);
+                            MiningStrata.Ravine r = strata.ravine(wx, wz, su);
+                            if (r == null) continue;
+                            for (int yy = (int) r.floor() - 1; yy < su - 3; yy++) {
+                                MiningStrata.SeamOre o = strata.ravineSeam(r, wx, yy, wz, su);
+                                if (o != null) {
+                                    counts[o.ordinal()] += 4;
+                                    any = true;
+                                }
+                            }
+                        }
+                    }
+                    if (any) ravChunks++;
+                }
+            }
+            sb = new StringBuilder("  ravine wall seams (per chunk that has one, " + ravChunks + " of 4096 chunks):");
+            for (MiningStrata.SeamOre o : MiningStrata.SeamOre.values()) sb.append(String.format(" %s %.1f", o, counts[o.ordinal()] / (float) Math.max(1, ravChunks)));
+            System.out.println(sb);
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         int batch = 32768;
         System.out.println("Underlands kernel: " + Turbine.PROGRAM.nodes().size() + " nodes, "
@@ -344,6 +476,10 @@ public final class UnderlandsKernelCheck {
         }
         if (args.length > 2 && args[1].equals("entrances")) {
             entrancesPreview(Path.of(args[2]));
+            return;
+        }
+        if (args.length > 2 && args[1].equals("strata")) {
+            strataPreview(Path.of(args[2]));
             return;
         }
         if (args.length > 2 && args[1].equals("preview")) {

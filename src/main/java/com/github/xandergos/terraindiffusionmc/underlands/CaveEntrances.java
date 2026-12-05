@@ -203,8 +203,14 @@ public final class CaveEntrances {
 
     /** Upper bound of how far (in blocks) any feature reaches from its own cell. */
     private int reach() {
-        return (int) Math.ceil(maxDepth() * 2.2f + 40);
+        return (int) Math.ceil(Math.max(maxDepth() * 2.2f + 40, SINKHOLE_MAX_DEPTH * 0.4f + 60));
     }
+
+    /**
+     * Deepest a sinkhole may reach when the upper crust shelf ({@link MiningStrata}) has filled the
+     * caves under it: it then drops on through the shelf to the underlands ceiling.
+     */
+    static final float SINKHOLE_MAX_DEPTH = 260;
 
     private float minDepth() {
         return layout.upperDepth() + 12;
@@ -219,6 +225,10 @@ public final class CaveEntrances {
         float[][] out = new float[4][1];
         Turbine.evaluateJava(field, 1, new float[]{Math.floorMod(x, UnderlandsProgram.WRAP)}, new float[]{y},
                 new float[]{Math.floorMod(z, UnderlandsProgram.WRAP)}, new float[]{surface.applyAsInt(x, z)}, out);
+        MiningStrata strata = MiningStrata.current();
+        if (strata != null) {
+            strata.apply(1, new int[]{x}, new float[]{y}, new int[]{z}, new float[]{surface.applyAsInt(x, z)}, out[0]);
+        }
         return out[0][0];
     }
 
@@ -230,7 +240,11 @@ public final class CaveEntrances {
      * @param slopeRun horizontal blocks the end moves per block of depth (0 for a vertical shaft)
      */
     private float aimDepth(float mx, float mz, float anchor, float hx, float hz, float slopeRun, float fallback) {
-        for (float d = minDepth(); d <= maxDepth(); d += 3) {
+        return aimDepth(mx, mz, anchor, hx, hz, slopeRun, fallback, maxDepth());
+    }
+
+    private float aimDepth(float mx, float mz, float anchor, float hx, float hz, float slopeRun, float fallback, float max) {
+        for (float d = minDepth(); d <= max; d += 3) {
             int ex = Math.round(mx + hx * slopeRun * d), ez = Math.round(mz + hz * slopeRun * d);
             if (turbine(ex, anchor - d, ez) < -0.05f) return d + 4;
         }
@@ -292,7 +306,14 @@ public final class CaveEntrances {
         // Reach down to the first real cave below (tunnels along their slope, sinkholes along their lean).
         depth = switch (kind) {
             case TUNNEL -> aimDepth(mx, mz, anchor, hx, hz, 1f / (float) Math.tan(Math.toRadians(slopeDeg)), depth);
-            case SINKHOLE -> aimDepth(mx, mz, anchor, hx, hz, lean, depth);
+            case SINKHOLE -> {
+                MiningStrata strata = MiningStrata.current();
+                float max = maxDepth();
+                if (strata != null && strata.options().upperShelf()) {
+                    max = Math.max(max, Math.min(SINKHOLE_MAX_DEPTH, anchor - (layout.topY() - 6)));
+                }
+                yield aimDepth(mx, mz, anchor, hx, hz, lean, depth, max);
+            }
             case RAVINE -> aimDepth(mx, mz, anchor, hx, hz, 0, depth);
         };
         float wobble = r.next() * 6.283f;

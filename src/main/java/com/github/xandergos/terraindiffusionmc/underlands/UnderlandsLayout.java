@@ -33,6 +33,16 @@ public record UnderlandsLayout(int scale, int minY, int seaLevel, int floorY, in
         return new UnderlandsLayout(s, minY, SEA_LEVEL, floor, floor + height, upper, 14, 4);
     }
 
+    /**
+     * About the tallest peaks this scale produces (used for normalized heights: 0 at sea level, 1
+     * here): y 160 at scale 1, 220 at 2, 330 at 3, 560 at 4, 800 at 5 and 1024 at 6.
+     */
+    public int peakY() {
+        return PEAK_Y[scale - 1];
+    }
+
+    private static final int[] PEAK_Y = {160, 220, 330, 560, 800, 1024};
+
     public int underlandsHeight() {
         return topY - floorY;
     }

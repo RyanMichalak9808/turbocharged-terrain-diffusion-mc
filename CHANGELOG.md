@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.9.2 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.10.0 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,9 +11,33 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer
 
 ## Downloads
-In `releases/3.9.2/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.9.2-cuda-jar.bat` (NVIDIA) or `get-3.9.2-cpu-jar.bat`, or download the single DirectML `-windows` jar (any modern GPU). It downloads the parts, joins them and checks them.
-- Linux/macOS: `join-3.9.2-jars.sh`, then check the jar against `SHA256SUMS-3.9.2.txt`.
+In `releases/3.10.0/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.10.0-cuda-jar.bat` (NVIDIA) or `get-3.10.0-cpu-jar.bat`. It downloads the parts, joins them and checks them.
+- Linux/macOS: `join-3.10.0-jars.sh`, then check the jar against `SHA256SUMS-3.10.0.txt`.
+
+## 3.10.0 – Deep Shafts
+Mining strata in the Turbine v3 cave field, and mineshaft towers that run from the surface down to the deep underlands floor. All server-side: vanilla clients see ordinary blocks and mobs. Everything scales with the world's height, using the normalized depth `u` (0 at the underlands top, 1 at its floor) and the normalized height `h` (0 at sea level, 1 at the scale's peak height). New chunks only; already generated chunks are unchanged.
+
+**Strata (Turbine v3 and the Java CPU fallback give the same blocks)**
+- **Upper Crust shelf:** solid rock from 16 blocks under sea level down to the underlands top, so the band between the surface caves and the underlands is a real crust for branch mining. Surface entrances, ravines and shaft towers still cut through it (sinkholes may now drop all the way to the underlands top).
+- **Mid-Crust shelf:** a solid rock floor across the underlands at `u` 0.42 to 0.56, splitting it into an upper and lower cavern level. Left out when the underlands are under 140 blocks tall (scales 1 and 2).
+- **Alpine core ores:** iron, copper, emerald and deep-core gold inside mountains, where `h` is above 0.30 and the rock is more than 18 blocks thick on every side. Tuned against the 3.8.5 ore nerf: at scale 3, about 73 iron, 52 copper, 7 gold and 1 emerald per chunk deep under a big peak, nothing in thin ridges. Diamonds are unchanged.
+- **Tectonic ravines:** long, winding gorges from warped ridged noise, 5 to 14 blocks wide, with coal, iron and copper seams in the walls (no diamonds or emeralds). Floors stop 12 blocks above the underlands top. They fade out near coasts. About 0.5% of columns at scales 2 and 3.
+- **Overhangs and grottos:** ledges and recesses on cavern walls at `u` 0.18 to 0.34 and 0.66 to 0.82, only where a cavern is more than 38 blocks tall.
+- **Cliff scaffolding:** about 1 chunk in 20 with a tall cavern gets a scaffolding tower against a rock face (found with wall-normal probes 1 to 6 blocks deep), a plank catwalk pinned into the rock with logs, fences and lanterns, and a winch crane with a chain and barrel. Towers are at most `min(96, 0.40 x cavern height)` tall.
+- Settings (Caves category): `strata.upper_shelf`, `strata.mid_shelf`, `strata.overhangs`, `strata.alpine_ores` (on/off), `strata.ravines` (0 to 2.5, default 1) and `strata.scaffolding` (0 to 5, default 1).
+
+**Mineshaft towers (new structure `terrain-diffusion-mc:mineshaft_tower`, at most one per 44 x 44 chunk area, on dry, fairly level ground)**
+- **13 x 13 core shaft** from a headframe on the surface down to the deep underlands floor, standing on a deepslate foundation pier where needed. In the middle, a static **chain elevator**: a 3 x 3 cab in a 5 x 5 void, four iron chain cables and a deepslate/iron counterweight under the headframe beams. No moving entities.
+- **Wrap-around stairway:** 2 wide, around the inner 7 x 7 guardrail ring, 7 blocks per side and 28 blocks per full turn, with flat 2 x 2 corner landings and hanging lanterns.
+- **Landings** every other turn, plus **station decks** at the four stops: Surface Headframe, Upper Caverns, Mid-Crust Shelf (when the world has one) and Deep Underlands Floor. Each landing past the first has a Hoist Bell and a mineshaft loot chest. Landings that open into a cavern get a doorway and a balcony with a ladder down.
+- **Switchback freight railway** pinned to the shaft wall: two 40-block lanes of 1:1 powered-rail trestles zigzagging down between the stations, with a lever-operated stop at each station and a hopper-minecart unloader bay (hopper into a chest) at the surface. The minecart speed boost (24 m/s by default) now also holds on straight 1:1 slopes.
+- **Guards, without lag:** every 20 ticks the server checks only players standing inside a tower. The first time someone reaches a landing, 3 to 5 equipped vanilla guards (zombies, skeletons, pillagers, vindicators named "Shaft Guard") spawn there with a raid horn. When the last one dies the landing **unlocks** with a bell and iron door sound and an action-bar message. Progress is saved with the world. Guards carry the tags `ttd_tower:<id>:floor:<n>` and `ttd_shaft_guard`. On Peaceful, landings unlock straight away.
+- **Hoist Bells:** right-click a landing's bell to ride the hoist down to the next landing, sneak + right-click to go up. It only goes to an unlocked landing (clear its guards first), with chain and piston sounds.
+- Settings (Overboost category): `shafts.towers`, `shafts.guards`, `shafts.hoist_bells` (all on by default).
+- Operator command `/td-shaft`: `info <x> <z>` (landings, stations, which are cleared), `reset <x> <z>`, `spawn <x> <z> <landing>` and `layer <x> <y> <z>` (a text map of one layer). `/locate structure terrain-diffusion-mc:mineshaft_tower` finds the nearest one.
+
+**Tested** on a headless CPU server at scale 3 (seed 12345): a tower at 1800, 1448 runs from y 89 to y -163 with stations at the surface, upper caverns (y -79), mid shelf (y -135) and floor (y -163), two cavern exits, and its incline. A guard squad spawned, and the landing unlocked after the last kill. Cliff scaffolding with catwalks and cranes generated in the underlands. Not yet tested with a real player: the Hoist Bell ride and the slope boost.
 
 ## 3.9.2: Wonder layer on the explorer (operators, with Expeditions)
 - **New operator command `/td-explore-bonus`** (`on` by default, or `off`). It opens the explorer like `/td-explore` and adds a **Wonders** layer: every chunk covered by one of Terrain Diffusion Expeditions' four One-Per-World Wonders (Isle of Berk, Atlas Holding the World, Grand Mountain Archive, Dwarven Kingdom) is outlined in gold on the close-up, with a star and name on both maps. A Wonders panel lists each wonder's coordinates, its chunk range, whether it has been built yet, or how far its site search has got; click a wonder to jump both maps to it and get its `/tp` command.

@@ -104,6 +104,10 @@ public record UnderlandsMaterialRule(DensityFunction lode, DensityFunction kind,
         private int lastX = Integer.MIN_VALUE, lastZ = Integer.MIN_VALUE, surface;
         private float mountain = Float.NaN;
         private final LodeRules.Kind[] kindOut = new LodeRules.Kind[1];
+        // Strata column cache.
+        private int strataX = Integer.MIN_VALUE, strataZ = Integer.MIN_VALUE, cover;
+        private MiningStrata strataOwner;
+        private MiningStrata.Ravine ravine;
 
         Evaluator(UnderlandsMaterialRule rule, MaterialRuleContext ctx, UnderlandsSeed seed) {
             this.rule = rule;
@@ -158,7 +162,38 @@ public record UnderlandsMaterialRule(DensityFunction lode, DensityFunction kind,
                 BlockState face = face(x, y, z, ceiling, floor);
                 if (face != null) return face;
             }
-            if (!lodes || depth < 8) return null;
+            BlockState lodeBlock = lodes && depth >= 8 ? lode(x, y, z, deep) : null;
+            if (lodeBlock != null) return lodeBlock;
+            return strata(x, y, z, deep);
+        }
+
+        /** Ravine wall seams and alpine core seams ({@link MiningStrata}), or null. */
+        private @Nullable BlockState strata(int x, int y, int z, boolean deep) {
+            MiningStrata strata = MiningStrata.current();
+            if (strata == null) return null;
+            if (strataX != x || strataZ != z || strataOwner != strata) {
+                strataX = x;
+                strataZ = z;
+                strataOwner = strata;
+                ravine = strata.ravine(x, z, surface);
+                cover = strata.alpineColumn(surface) ? strata.coverSurface(x, z) : Integer.MIN_VALUE;
+            }
+            MiningStrata.SeamOre ore = ravine != null ? strata.ravineSeam(ravine, x, y, z, surface) : null;
+            if (ore == null && cover != Integer.MIN_VALUE) ore = strata.alpineOre(x, y, z, surface, cover);
+            if (ore == null) return null;
+            Lode type = switch (ore) {
+                case COAL -> Lode.COAL;
+                case IRON -> Lode.IRON;
+                case COPPER -> Lode.COPPER;
+                case GOLD -> Lode.GOLD;
+                case REDSTONE -> Lode.REDSTONE;
+                case LAPIS -> Lode.LAPIS;
+                case EMERALD -> Lode.EMERALD;
+            };
+            return deep ? type.deepOre : type.ore;
+        }
+
+        private @Nullable BlockState lode(int x, int y, int z, boolean deep) {
             float l = lode();
             LodeRules.Tuning t = LodeRules.DEFAULT;
             float mtn = l > LodeRules.earliest(t) ? mountain(x, z) : 0f;
