@@ -73,13 +73,34 @@ public enum Zone {
     BLUE_HOLE(59, "Submerged Karst Blue Hole", TerrainBiomeCatalog.WARM_OCEAN),
     RAZORBACK(60, "Knife-Edge Ridge Razorback", TerrainBiomeCatalog.JAGGED_PEAKS),
     BLOCKFIELD(61, "Periglacial Blockfield", TerrainBiomeCatalog.SNOWY_SLOPES),
-    CUSHION_SCREE(62, "Sub-Nival Cushion-Plant Scree", TerrainBiomeCatalog.MEADOW);
+    CUSHION_SCREE(62, "Sub-Nival Cushion-Plant Scree", TerrainBiomeCatalog.MEADOW),
+    // Baseline zones (3.11.0): plain vanilla-biome land that no specialised zone claims. They carry the
+    // biome and tags but no special palette, so V2 covers every column and V1's rule engine is not needed.
+    BASE_PLAINS(63, "Plains", TerrainBiomeCatalog.PLAINS),
+    BASE_FOREST(64, "Forest", TerrainBiomeCatalog.FOREST),
+    BASE_BIRCH(65, "Birch Forest", TerrainBiomeCatalog.BIRCH_FOREST),
+    BASE_FLOWER_FOREST(66, "Flower Forest", TerrainBiomeCatalog.FLOWER_FOREST),
+    BASE_TAIGA(67, "Taiga", TerrainBiomeCatalog.TAIGA),
+    BASE_SNOWY_TAIGA(68, "Snowy Taiga", TerrainBiomeCatalog.SNOWY_TAIGA),
+    BASE_SNOWY_PLAINS(69, "Snowy Plains", TerrainBiomeCatalog.SNOWY_PLAINS),
+    BASE_DESERT(70, "Desert", TerrainBiomeCatalog.DESERT),
+    BASE_SAVANNA(71, "Savanna", TerrainBiomeCatalog.SAVANNA),
+    BASE_JUNGLE(72, "Jungle", TerrainBiomeCatalog.JUNGLE),
+    BASE_SWAMP(73, "Swamp", TerrainBiomeCatalog.SWAMP),
+    BASE_BADLANDS(74, "Badlands", TerrainBiomeCatalog.BADLANDS),
+    BASE_WINDSWEPT(75, "Windswept Hills", TerrainBiomeCatalog.WINDSWEPT_HILLS),
+    BASE_SNOWY_SLOPES(76, "Snowy Slopes", TerrainBiomeCatalog.SNOWY_SLOPES),
+    BASE_STONY_PEAKS(77, "Stony Peaks", TerrainBiomeCatalog.STONY_PEAKS),
+    ICE_SPIKE_FLATS(78, "Ice Spike Flats", TerrainBiomeCatalog.ICE_SPIKES),
+    MUSHROOM_ISLE(79, "Mushroom Meadow", TerrainBiomeCatalog.MUSHROOM_FIELDS),
+    BASE_OCEAN(80, "Open Ocean", TerrainBiomeCatalog.OCEAN),
+    BASE_BEACH(81, "Beach", TerrainBiomeCatalog.BEACH);
 
     public final int id;
     public final String label;
     private final short biome;
 
-    private static final Zone[] BY_ID = new Zone[63];
+    private static final Zone[] BY_ID = new Zone[96];
     static {
         for (Zone z : values()) BY_ID[z.id] = z;
     }
@@ -110,6 +131,16 @@ public enum Zone {
             return c.lith[i] == Lithology.VOLCANIC_BASALT.ordinal() || c.tempEff[i] > 0.35f
                     ? TerrainBiomeCatalog.STONY_PEAKS : TerrainBiomeCatalog.JAGGED_PEAKS;
         }
+        if (this == BASE_OCEAN) {
+            float t = c.tempEff[i];
+            boolean deep = c.depth[i] > 28f;
+            if (t > 0.5f) return TerrainBiomeCatalog.WARM_OCEAN;
+            if (t > 0.1f) return deep ? TerrainBiomeCatalog.DEEP_LUKEWARM_OCEAN : TerrainBiomeCatalog.LUKEWARM_OCEAN;
+            if (t > -0.2f) return deep ? TerrainBiomeCatalog.DEEP_OCEAN : TerrainBiomeCatalog.OCEAN;
+            if (t > -0.45f) return deep ? TerrainBiomeCatalog.DEEP_COLD_OCEAN : TerrainBiomeCatalog.COLD_OCEAN;
+            return deep ? TerrainBiomeCatalog.DEEP_FROZEN_OCEAN : TerrainBiomeCatalog.FROZEN_OCEAN;
+        }
+        if (this == BASE_BEACH) return c.tempEff[i] < -0.3f ? TerrainBiomeCatalog.SNOWY_BEACH : TerrainBiomeCatalog.BEACH;
         return biome;
     }
 }

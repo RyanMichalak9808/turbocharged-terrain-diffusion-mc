@@ -32,7 +32,10 @@ public final class BiomeClassifierV2 {
 
     /** The zone of one column, 0 when none applies. */
     public static int zoneOf(TerrainContext c, int i) {
-        if (c.depth[i] > 0f) return OceanCoastClassifier.ocean(c, i);
+        if (c.depth[i] > 0f) {
+            int o = OceanCoastClassifier.ocean(c, i);
+            return o != 0 ? o : Zone.BASE_OCEAN.id;
+        }
         int z = OceanCoastClassifier.coast(c, i);
         if (z != 0) return z;
         float h = c.h[i], s = c.slope[i];
@@ -63,9 +66,10 @@ public final class BiomeClassifierV2 {
                 z = LowlandTropicalClassifier.tropical(c, i);
                 if (z != 0) return z;
             }
-            return LowlandTropicalClassifier.temperate(c, i);
+            z = LowlandTropicalClassifier.temperate(c, i);
+            if (z != 0) return z;
         }
-        return 0;
+        return BaselineClassifier.land(c, i);
     }
 
     /** V1 results V2 never overrides. */
@@ -109,7 +113,7 @@ public final class BiomeClassifierV2 {
         if (H < 3 || W < 3) return;
         byte[] src = c.zoneCopy;
         System.arraycopy(zones, 0, src, 0, zones.length);
-        int[] count = new int[64];
+        int[] count = new int[128];
         byte[] touched = new byte[9];
         for (int r = 1; r < H - 1; r++) {
             for (int col = 1; col < W - 1; col++) {
