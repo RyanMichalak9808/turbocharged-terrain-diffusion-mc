@@ -73,7 +73,7 @@ public final class ZoneCommands {
         int cx = IntegerArgumentType.getInteger(c, "x"), cz = IntegerArgumentType.getInteger(c, "z");
         int n = IntegerArgumentType.getInteger(c, "tiles");
         int size = TerrainDiffusionConfig.tileSize();
-        long[] count = new long[63];
+        long[] count = new long[96];
         long total = 0;
         for (int tz = -n / 2; tz <= n / 2; tz++) {
             for (int tx = -n / 2; tx <= n / 2; tx++) {
@@ -86,7 +86,7 @@ public final class ZoneCommands {
             }
         }
         StringBuilder sb = new StringBuilder("Zone shares over ").append(n).append("x").append(n).append(" tiles:");
-        for (int id = 0; id < 63; id++) {
+        for (int id = 0; id < 96; id++) {
             if (count[id] == 0) continue;
             sb.append(String.format(Locale.ROOT, " %s %.1f%%;", id == 0 ? "none" : Zone.byId(id).key(), 100.0 * count[id] / total));
         }

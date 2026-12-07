@@ -190,6 +190,9 @@ public final class BiomeClassifier {
             return out;
         }
 
+        if (useV2) {
+            return classifyV2Only(out, elev, climate, i0, j0, H, W, pixelSizeM, stride, v2, tagsOut, tempArr, precipArr, tStart);
+        }
         float[] slopeRatio = computeSlopeRatio(elevPadded, H, W, pixelSizeM);
         long tSlope = System.nanoTime();
 
@@ -242,17 +245,44 @@ public final class BiomeClassifier {
         smoothIsolatedTransitions(out, H, W);
         smoothOrganicTransitions(out, H, W);
         long tSmooth = System.nanoTime();
-        if (useV2) {
-            var ctx = com.github.xandergos.terraindiffusionmc.biomev2.TerrainContext.build(
-                    new com.github.xandergos.terraindiffusionmc.biomev2.TerrainContext.Input(H, W, i0, j0, stride,
-                            pixelSizeM, elev, v2 == null ? null : v2.halo(), v2 == null ? 0 : v2.pad(),
-                            tempArr, precipArr, v2 == null ? null : v2.rain(), v2 != null && v2.coarse()));
-            var tags = com.github.xandergos.terraindiffusionmc.biomev2.BiomeClassifierV2.apply(ctx, out);
-            if (tagsOut != null && tagsOut.length > 0) tagsOut[0] = tags;
-        }
         LOG.debug("BiomeClassifier.classify {}x{} phases (ms): slope={} noiseAndRules={} smoothing={} total={}",
                 H, W, millis(tStart, tSlope), millis(tSlope, tRules),
                 millis(tRules, tSmooth), millis(tStart, tSmooth));
+        return out;
+    }
+
+    /**
+     * Biome Classifier V2 worlds: the data-driven rule engine is not evaluated at all. Only the climate
+     * (jittered temperature, precipitation with province shifts) is derived per pixel, then V2 classifies
+     * every column from it. Per-pixel cost drops to a few noise samples.
+     */
+    private static short[] classifyV2Only(short[] out, float[] elev, float[] climate, int i0, int j0, int H, int W,
+                                          float pixelSizeM, int stride, V2Input v2,
+                                          com.github.xandergos.terraindiffusionmc.biomev2.TerrainTags[] tagsOut,
+                                          float[] tempArr, float[] precipArr, long tStart) {
+        final float k = noiseCoordinateScale();
+        final boolean provinces = TerrainDiffusionConfig.provincesEnabled();
+        HydrologyParallel.forEachRow(0, H, W, r -> {
+            BiomeRuleEngine.Scratch scratch = new BiomeRuleEngine.Scratch();
+            RegionRow region = provinces ? new RegionRow(i0 + r * stride, k, stride) : null;
+            for (int c = 0; c < W; c++) {
+                int idx = r * W + c;
+                float nx = (j0 + c * stride) * k, ny = (i0 + r * stride) * k;
+                if (region != null) region.provinceAt(j0 + c * stride, scratch);
+                float tempNoise = TEMP_JITTER_COARSE * TEMP_NOISE.GetNoise(nx, ny)
+                        + TEMP_JITTER_FINE * TEMP_NOISE_FINE.GetNoise(nx, ny);
+                float precipNoiseFactor = 1.0f + 0.2f * PRECIP_NOISE.GetNoise(nx, ny);
+                tempArr[idx] = climate[idx] + tempNoise + provinceTempOffset(scratch);
+                precipArr[idx] = Math.max(0f, climate[2 * H * W + idx]) * precipNoiseFactor * provincePrecipFactor(scratch);
+            }
+        });
+        var ctx = com.github.xandergos.terraindiffusionmc.biomev2.TerrainContext.build(
+                new com.github.xandergos.terraindiffusionmc.biomev2.TerrainContext.Input(H, W, i0, j0, stride,
+                        pixelSizeM, elev, v2 == null ? null : v2.halo(), v2 == null ? 0 : v2.pad(),
+                        tempArr, precipArr, v2 == null ? null : v2.rain(), v2 != null && v2.coarse()));
+        var tags = com.github.xandergos.terraindiffusionmc.biomev2.BiomeClassifierV2.apply(ctx, out);
+        if (tagsOut != null && tagsOut.length > 0) tagsOut[0] = tags;
+        LOG.debug("BiomeClassifier.classify (V2 only) {}x{} total={} ms", H, W, millis(tStart, System.nanoTime()));
         return out;
     }
 

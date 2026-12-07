@@ -15,11 +15,14 @@ In `releases/3.10.0/` on master. Each jar is split into parts because of GitHub'
 - Windows: run `get-3.10.0-cuda-jar.bat` (NVIDIA) or `get-3.10.0-cpu-jar.bat`. It downloads the parts, joins them and checks them.
 - Linux/macOS: `join-3.10.0-jars.sh`, then check the jar against `SHA256SUMS-3.10.0.txt`.
 
-## 3.12.0 – Many Biomes (source only, jars not rebuilt yet)
+## 3.11.0 – Many Biomes (source only, jars not rebuilt yet)
+**Follow-up (same version):** V1 is folded into V2. On V2 worlds the old rule engine no longer runs at all. A baseline layer of 19 zones (plains, forests, taiga, desert, savanna, jungle, swamp, badlands, windswept hills, snowy slopes, stony peaks, ice spike flats, mushroom meadow, beach, open ocean) now gives every column a zone, so V2 covers the whole world and the "no zone" gap is gone. Worlds created before this version keep the old classifier. New surface scatter: obsidian spires on lava flows and geothermal ground. Not done: multi-arm saguaro (vanilla cacti pop next to solid blocks), glow lichen, and the surface pass on structure chunks (they bypass Turbine).
+
+
 Biome Classifier V2 and 3D mountain erosion. Both are server-side, every block is vanilla and every zone sits on a vanilla base biome, so an unmodded client sees ordinary biomes, tints, weather and mobs. **New worlds only:** worlds made before 3.12.0 keep their biomes and terrain (their stored setting is off), so there is no seam in land nobody has explored yet. Setting `worldgen.biome_classifier_v2` (default on) is read when a world is created.
 
 **Biome Classifier V2 (62 zones)**
-- Runs after the existing data-driven rules and keeps them as the fallback: rivers, mushroom islands, ice spikes and anything no zone claims stay as before. A zone picks the vanilla base biome and rides along as a per-column tag (7 bytes per column on the tile).
+- Originally layered over the existing data-driven rules; see the follow-up above (V1 now runs only on pre-3.11.0 worlds). A zone picks the vanilla base biome and rides along as a per-column tag (7 bytes per column on the tile).
 - Strict priority: underwater (11 zones: trench, abyssal plain, seamount, drop-off, shelf, reef, kelp, polar ice, kelp cathedral, brine pool, blue hole), coast (8: sea cliffs, fjord walls, mudflats, dune spit, black-sand beach, mangrove coast, tidepools, basalt coast), closed depressions (salt pan, oasis, geothermal terraces, peat bog), high peaks and arêtes, montane band, then the climate, rain-shadow and lithology matrix (arid 14, temperate 14, tropical 5, montane and alpine 10).
 - Signals per column: height `h`, depth, slope, `tpi16`, `tpi64`, shore distance and aspect read real world coordinates (so zones hug real cliffs and coasts); temperature, rain shadow, lithology and variant go through the biome scrunch, like the other biome noise. TPI and shore distance use a 98-block halo of real neighbouring terrain, so tiles agree at their seams.
 - Rain shadow: highest terrain 0.5, 0.75 and 1.0 reaches upwind on the coarse planetary grid (fixed west-to-east wind), up to 0.6. Lithology: five provinces (granite and andesite, karst limestone, red sandstone, volcanic basalt, slate and deepslate) in 2,500 to 4,500 block patches. Rainfall is normalised as precipitation over 2,000 mm, temperature as (T - 10) / 20.

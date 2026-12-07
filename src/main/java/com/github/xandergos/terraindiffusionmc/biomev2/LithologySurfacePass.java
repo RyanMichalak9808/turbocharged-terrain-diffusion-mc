@@ -287,6 +287,9 @@ public final class LithologySurfacePass {
                         if (tg.tpi16[i] > 5) tor(cells, minX, minZ, wx, sy, wz, hs);
                         else if (roll < 90) termiteMound(cells, tile, minX, minZ, wx, wz, hs);
                     }
+                    case LAVA_FLOW, GEOTHERMAL -> {
+                        if (roll < 36) obsidianSpire(cells, tile, minX, minZ, wx, wz, hs);
+                    }
                     case SAGUARO_SCRUB -> {
                         if (roll < 140) cactus(cells, tile, minX, minZ, wx, wz, hs);
                     }
@@ -379,6 +382,22 @@ public final class LithologySurfacePass {
                 for (int z = cz - r; z <= cz + r; z++) {
                     if ((x - cx) * (x - cx) + (z - cz) * (z - cz) > r * r + 1) continue;
                     Block b = (hash(x, l, z, 14) & 3) == 0 ? Blocks.TERRACOTTA : Blocks.PACKED_MUD;
+                    put(cells, minX, minZ, x, sy + l, z, b, false);
+                }
+            }
+        }
+    }
+
+    /** 5-11 block tapering spire of obsidian with a blackstone foot and the odd magma block at its base. */
+    private static void obsidianSpire(Cells cells, TileView tile, int minX, int minZ, int cx, int cz, int hs) {
+        int h = 5 + (hs >>> 3 & 7) % 7;
+        int sy = tile.surface(cx, cz);
+        for (int l = 0; l < h; l++) {
+            int r = l < 2 ? 2 : l < h * 2 / 3 ? 1 : 0;
+            for (int x = cx - r; x <= cx + r; x++) {
+                for (int z = cz - r; z <= cz + r; z++) {
+                    if (r == 2 && Math.abs(x - cx) == 2 && Math.abs(z - cz) == 2) continue;
+                    Block b = l < 2 ? ((hash(x, l, z, 15) & 3) == 0 ? Blocks.MAGMA_BLOCK : Blocks.BLACKSTONE) : Blocks.OBSIDIAN;
                     put(cells, minX, minZ, x, sy + l, z, b, false);
                 }
             }
