@@ -6,6 +6,8 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.MultifaceBlock;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.EnumMap;
@@ -111,6 +113,24 @@ public final class LithologySurfacePass {
             MAP.put(Zone.TUNDRA_FELLFIELD, pal(2, Blocks.GRAVEL, Blocks.GRAVEL, 25, Blocks.COBBLESTONE, 15, Blocks.MOSS_BLOCK, 15, Blocks.STONE, 10));
             MAP.put(Zone.GLACIAL_CIRQUE, pal(3, Blocks.PACKED_ICE, Blocks.BLUE_ICE, 25, Blocks.PACKED_ICE, 35, Blocks.SNOW_BLOCK, 25, Blocks.POWDER_SNOW, 8));
             MAP.put(Zone.BLOCKFIELD, pal(2, Blocks.COBBLESTONE, Blocks.COBBLESTONE, 30, Blocks.ANDESITE, 20, Blocks.TUFF, 20, Blocks.SNOW_BLOCK, 15));
+            MAP.put(Zone.SHINGLE_BEACH, pal(3, Blocks.GRAVEL, Blocks.GRAVEL, 40, Blocks.COBBLESTONE, 25, Blocks.ANDESITE, 15, Blocks.STONE, 10));
+            MAP.put(Zone.COASTAL_STRAND, pal(3, Blocks.SANDSTONE, Blocks.SAND, 80, Blocks.COARSE_DIRT, 8, Blocks.SMOOTH_SANDSTONE, 4));
+            MAP.put(Zone.SHELTERED_COVE, pal(3, Blocks.SANDSTONE, Blocks.SAND, 55, Blocks.GRAVEL, 25, Blocks.MOSSY_COBBLESTONE, 5, Blocks.COBBLESTONE, 5));
+            MAP.put(Zone.SUBPOLAR_SHOAL, pal(2, Blocks.CLAY, Blocks.GRAVEL, 40, Blocks.CLAY, 25, Blocks.DIORITE, 15, Blocks.COBBLESTONE, 10));
+            MAP.put(Zone.TWILIGHT_SLOPE, pal(3, Blocks.CLAY, Blocks.CLAY, 35, Blocks.TUFF, 30, Blocks.DEEPSLATE, 15, Blocks.MUD, 10));
+            MAP.put(Zone.TEMPERATE_RAINFOREST, pal(1, Blocks.DIRT, Blocks.PODZOL, 45, Blocks.MOSS_BLOCK, 25));
+            MAP.put(Zone.SHADED_FOOTHILL_WOODS, pal(1, Blocks.DIRT, Blocks.PODZOL, 40, Blocks.MOSS_BLOCK, 10, Blocks.MOSSY_COBBLESTONE, 4));
+            MAP.put(Zone.SUNLIT_OAK_HILLS, pal(1, Blocks.DIRT, Blocks.COARSE_DIRT, 8, Blocks.GRANITE, 5, Blocks.CALCITE, 4));
+            MAP.put(Zone.CHAPARRAL, pal(1, Blocks.DIRT, Blocks.COARSE_DIRT, 40, Blocks.ROOTED_DIRT, 20, Blocks.STONE, 10));
+            MAP.put(Zone.BRACKEN_UPLAND, pal(1, Blocks.DIRT, Blocks.MOSS_BLOCK, 25, Blocks.COARSE_DIRT, 25, Blocks.GRANITE, 12));
+            MAP.put(Zone.PIEDMONT_BENCH, pal(1, Blocks.DIRT, Blocks.ROOTED_DIRT, 20, Blocks.ANDESITE, 8, Blocks.GRAVEL, 6));
+            MAP.put(Zone.LICHEN_TAIGA_ECOTONE, pal(1, Blocks.DIRT, Blocks.MOSS_BLOCK, 30, Blocks.GRAVEL, 15, Blocks.PODZOL, 15, Blocks.SNOW_BLOCK, 8));
+            MAP.put(Zone.CRYIC_STEPPE, pal(1, Blocks.GRAVEL, Blocks.GRAVEL, 30, Blocks.COARSE_DIRT, 25, Blocks.PACKED_ICE, 6, Blocks.SNOW_BLOCK, 15));
+            MAP.put(Zone.BOREAL_CARR, pal(2, Blocks.MUD, Blocks.MOSS_BLOCK, 40, Blocks.MUD, 20, Blocks.PODZOL, 15));
+            MAP.put(Zone.THORNBUSH_FLATS, pal(1, Blocks.DIRT, Blocks.PACKED_MUD, 25, Blocks.COARSE_DIRT, 30, Blocks.TERRACOTTA, 12));
+            MAP.put(Zone.MONTANE_SAVANNA, pal(1, Blocks.DIRT, Blocks.COARSE_DIRT, 20, Blocks.STONE, 6, Blocks.TERRACOTTA, 4));
+            MAP.put(Zone.MONSOON_DECIDUOUS, pal(1, Blocks.DIRT, Blocks.ROOTED_DIRT, 25, Blocks.PODZOL, 15, Blocks.COARSE_DIRT, 15));
+            MAP.put(Zone.DESERT_PAVEMENT, pal(3, Blocks.SANDSTONE, Blocks.GRAVEL, 40, Blocks.SMOOTH_SANDSTONE, 25, Blocks.TUFF, 10, Blocks.TERRACOTTA, 12));
             MAP.put(Zone.CUSHION_SCREE, pal(1, Blocks.DIRT, Blocks.MOSS_BLOCK, 45));
         }
     }
@@ -291,7 +311,25 @@ public final class LithologySurfacePass {
                         if (roll < 36) obsidianSpire(cells, tile, minX, minZ, wx, wz, hs);
                     }
                     case SAGUARO_SCRUB -> {
-                        if (roll < 140) cactus(cells, tile, minX, minZ, wx, wz, hs);
+                        if (roll < 140) {
+                            if (roll % 4 == 0) cactus(cells, tile, minX, minZ, wx, wz, hs);
+                            else saguaro(cells, tile, minX, minZ, wx, wz, hs);
+                        }
+                    }
+                    case KELP_CATHEDRAL, ABYSSAL_PLAIN, BRINE_POOL, BLUE_HOLE, TWILIGHT_SLOPE -> {
+                        if (roll < 90) glowLichen(cells, minX, minZ, wx, wz, hs);
+                    }
+                    case TEMPERATE_RAINFOREST, SHADED_FOOTHILL_WOODS, BOREAL_CARR, SHINGLE_BEACH -> {
+                        if (roll < 62) nurseLog(cells, tile, minX, minZ, wx, wz, hs, zn);
+                    }
+                    case CHAPARRAL, BRACKEN_UPLAND, PIEDMONT_BENCH, SUNLIT_OAK_HILLS -> {
+                        if (roll < 40 && (zn != Zone.SUNLIT_OAK_HILLS || tg.tpi16[i] > 1)) tor(cells, minX, minZ, wx, sy, wz, hs);
+                    }
+                    case THORNBUSH_FLATS, MONTANE_SAVANNA -> {
+                        if (roll < 50) termiteMound(cells, tile, minX, minZ, wx, wz, hs);
+                    }
+                    case CRYIC_STEPPE, LICHEN_TAIGA_ECOTONE -> {
+                        if (roll < 60) polygon(cells, tile, minX, minZ, wx, wz, hs);
                     }
                     default -> {
                     }
@@ -339,7 +377,8 @@ public final class LithologySurfacePass {
         boolean alongX = (hs & 1) == 0;
         int len = 5 + (hs >>> 1 & 3) * 4 / 3 + (hs >>> 3 & 1);
         Block log = zone == Zone.BOREAL_TAIGA || zone == Zone.GIANT_CONIFER_BASIN || zone == Zone.COASTAL_RAINFOREST
-                ? Blocks.STRIPPED_SPRUCE_LOG : zone == Zone.BIRCH_UPLANDS || zone == Zone.LARCH_ASPEN
+                || zone == Zone.TEMPERATE_RAINFOREST ? Blocks.STRIPPED_SPRUCE_LOG
+                : zone == Zone.SHINGLE_BEACH ? Blocks.STRIPPED_OAK_LOG : zone == Zone.BIRCH_UPLANDS || zone == Zone.LARCH_ASPEN || zone == Zone.BOREAL_CARR
                 ? Blocks.STRIPPED_BIRCH_LOG : zone == Zone.DARKWOOD_RAVINE ? Blocks.STRIPPED_DARK_OAK_LOG : Blocks.STRIPPED_OAK_LOG;
         BlockState state = log.defaultBlockState().setValue(RotatedPillarBlock.AXIS, alongX ? Direction.Axis.X : Direction.Axis.Z);
         for (int k = 0; k < len; k++) {
@@ -423,5 +462,77 @@ public final class LithologySurfacePass {
             if (!cells.get(col, y + k).isAir()) return;
             cells.set(col, y + k, Blocks.CACTUS.defaultBlockState());
         }
+    }
+
+    /**
+     * Multi-arm saguaro. A vanilla cactus breaks when anything solid touches its side, so the trunk, elbows and arms
+     * are green terracotta and only the tips are real cactus (air on all four sides). All in world coordinates and
+     * clipped per chunk, so neighbouring chunks agree; extent is at most 4 blocks from the base (inside the scatter margin).
+     */
+    private static void saguaro(Cells cells, TileView tile, int minX, int minZ, int cx, int cz, int hs) {
+        int y = tile.surface(cx, cz);
+        if (!tile.inside(cx, cz) || !inChunkSafe(cells, y)) return;
+        int h = 5 + ((hs >>> 5) & 3) * 2 / 2 + ((hs >>> 8) & 1);
+        int arms = (hs >>> 9) & 3;
+        if (arms == 3) arms = 2;
+        Block trunk = Palettes.dyed(DyeColor.GREEN);
+        // ground check (only when the base column lies in this chunk)
+        if (inChunk(minX, minZ, cx, cz)) {
+            int col = ((cz - minZ) << 4) | (cx - minX);
+            Block ground = cells.get(col, y - 1).getBlock();
+            if (ground != Blocks.SAND && ground != Blocks.RED_SAND && ground != Blocks.TERRACOTTA && ground != Blocks.COARSE_DIRT) return;
+        }
+        for (int k = 0; k < h; k++) put(cells, minX, minZ, cx, y + k, cz, trunk, false);
+        put(cells, minX, minZ, cx, y + h, cz, Blocks.CACTUS, true);
+        if (((hs >>> 11) & 1) == 0) put(cells, minX, minZ, cx, y + h + 1, cz, Blocks.CACTUS, true);
+        int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        int d0 = (hs >>> 12) & 3;
+        for (int a = 0; a < arms; a++) {
+            int[] d = dirs[(d0 + a * 2 + (a > 0 ? 0 : 0)) & 3];
+            if (a == 1) d = dirs[(d0 + 1) & 3] ; // second arm on a different side
+            int run = 1 + ((hs >>> (14 + a * 3)) & 1);
+            int ay = y + 2 + ((hs >>> (15 + a * 3)) & 1) + a;
+            if (ay > y + h - 2) ay = y + h - 2;
+            int up = 2 + ((hs >>> (16 + a * 3)) & 1);
+            int ex = cx + d[0] * run, ez = cz + d[1] * run;
+            for (int r = 1; r <= run; r++) put(cells, minX, minZ, cx + d[0] * r, ay, cz + d[1] * r, trunk, false);
+            for (int k = 1; k <= up; k++) put(cells, minX, minZ, ex, ay + k, ez, trunk, false);
+            put(cells, minX, minZ, ex, ay + up + 1, ez, Blocks.CACTUS, true);
+        }
+    }
+
+    /**
+     * Glow lichen patch on the sea floor: a face state per touched direction (MultifaceBlock), waterlogged. Each lichen
+     * block clings to the floor (DOWN) and to any solid block beside it at its own height.
+     */
+    private static void glowLichen(Cells cells, int minX, int minZ, int cx, int cz, int hs) {
+        int n = 3 + (hs & 3);
+        for (int k = 0; k < n; k++) {
+            int x = cx + ((hs >>> (4 + k * 3)) & 3) - 1, z = cz + ((hs >>> (6 + k * 3)) & 3) - 1;
+            if (!inChunk(minX, minZ, x, z)) continue;
+            int col = ((z - minZ) << 4) | (x - minX);
+            int y = Math.min(cells.top(col), cells.limit()) - 1;
+            while (y >= cells.base() && (cells.get(col, y).isAir() || !cells.get(col, y).getFluidState().isEmpty())) y--;
+            if (y < cells.base() + 1 || y + 2 >= cells.limit()) continue;
+            Block floor = cells.get(col, y).getBlock();
+            if (floor == Blocks.GLOW_LICHEN) continue;
+            if (cells.get(col, y + 1).getBlock() != Blocks.WATER) continue;
+            BlockState st = Blocks.GLOW_LICHEN.defaultBlockState()
+                    .setValue(BlockStateProperties.WATERLOGGED, true)
+                    .setValue(MultifaceBlock.getFaceProperty(Direction.DOWN), true);
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                int nx = x + d.getStepX(), nz = z + d.getStepZ();
+                if (!inChunk(minX, minZ, nx, nz)) continue;
+                BlockState nb = cells.get(((nz - minZ) << 4) | (nx - minX), y + 1);
+                if (!nb.isAir() && nb.getFluidState().isEmpty() && nb.isSolid()) {
+                    st = st.setValue(MultifaceBlock.getFaceProperty(d), true);
+                }
+            }
+            cells.set(col, y + 1, st);
+        }
+    }
+
+    private static boolean inChunkSafe(Cells cells, int y) {
+        return y >= cells.base() + 1 && y + 14 < cells.limit();
     }
 }

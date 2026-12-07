@@ -40,7 +40,10 @@ public abstract class TurbineV3FillMixin {
                 BeardifierAccessor a = (BeardifierAccessor) beard;
                 ok = beard == Beardifier.EMPTY || (a.ttd$pieces().isEmpty() && a.ttd$junctions().isEmpty());
             }
-            if (!ok) TurbineV3.countVanillaFallback();
+            if (!ok) {
+                TurbineV3.countVanillaFallback();
+                com.github.xandergos.terraindiffusionmc.biomev2.StructureChunkSurface.mark(chunk, structureManager);
+            }
         }
         TTD_ELIGIBLE.set(ok);
     }

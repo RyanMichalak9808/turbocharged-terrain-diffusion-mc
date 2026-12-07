@@ -34,6 +34,8 @@ public final class BiomeClassifierV2 {
     public static int zoneOf(TerrainContext c, int i) {
         if (c.depth[i] > 0f) {
             int o = OceanCoastClassifier.ocean(c, i);
+            if (o != 0) return o;
+            o = GapZoneClassifier.ocean(c, i);
             return o != 0 ? o : Zone.BASE_OCEAN.id;
         }
         int z = OceanCoastClassifier.coast(c, i);
@@ -69,6 +71,8 @@ public final class BiomeClassifierV2 {
             z = LowlandTropicalClassifier.temperate(c, i);
             if (z != 0) return z;
         }
+        z = GapZoneClassifier.land(c, i);
+        if (z != 0) return z;
         return BaselineClassifier.land(c, i);
     }
 

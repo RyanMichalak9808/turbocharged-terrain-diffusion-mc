@@ -3,7 +3,7 @@ package com.github.xandergos.terraindiffusionmc.biomev2;
 import com.github.xandergos.terraindiffusionmc.biome.TerrainBiomeCatalog;
 
 /**
- * The 62 ecological and geological zones of Biome Classifier V2.
+ * The 62 specialised (+18 gap-filling, 19 baseline) ecological and geological zones of Biome Classifier V2.
  *
  * <p>A zone is not a Minecraft biome: every zone maps to one vanilla base biome ({@link #biome}),
  * which is what the client, mob spawning, weather, tints and structures see. The zone itself rides
@@ -94,13 +94,32 @@ public enum Zone {
     ICE_SPIKE_FLATS(78, "Ice Spike Flats", TerrainBiomeCatalog.ICE_SPIKES),
     MUSHROOM_ISLE(79, "Mushroom Meadow", TerrainBiomeCatalog.MUSHROOM_FIELDS),
     BASE_OCEAN(80, "Open Ocean", TerrainBiomeCatalog.OCEAN),
-    BASE_BEACH(81, "Beach", TerrainBiomeCatalog.BEACH);
+    BASE_BEACH(81, "Beach", TerrainBiomeCatalog.BEACH),
+    // Domain H: 18 gap-filling zones (Ryan's #63-#80 list), evaluated right before the baseline layer. Ids 82-99 because 63-81 are baseline zones.
+    SHINGLE_BEACH(82, "Shingle & Cobble Storm Beach", TerrainBiomeCatalog.STONY_SHORE),
+    COASTAL_STRAND(83, "Coastal Strand & Sea-Oat Flats", TerrainBiomeCatalog.BEACH),
+    SHELTERED_COVE(84, "Sheltered Cove & Gravel Bar", TerrainBiomeCatalog.BEACH),
+    SUBPOLAR_SHOAL(85, "Sub-Polar Pebbled Shoal", TerrainBiomeCatalog.COLD_OCEAN),
+    TWILIGHT_SLOPE(86, "Twilight Pelagic Slope", TerrainBiomeCatalog.DEEP_OCEAN),
+    TEMPERATE_RAINFOREST(87, "Temperate Moss & Fern Rainforest", TerrainBiomeCatalog.OLD_GROWTH_PINE_TAIGA),
+    SHADED_FOOTHILL_WOODS(88, "Shaded Pole-Facing Foothill Woods", TerrainBiomeCatalog.DARK_FOREST),
+    SUNLIT_OAK_HILLS(89, "Sunlit Terraced Oak & Meadow Hills", TerrainBiomeCatalog.MEADOW),
+    CHAPARRAL(90, "Chaparral & Maquis Scrub Hills", TerrainBiomeCatalog.WINDSWEPT_SAVANNA),
+    BRACKEN_UPLAND(91, "Bracken & Gorse Upland Slopes", TerrainBiomeCatalog.WINDSWEPT_HILLS),
+    PIEDMONT_BENCH(92, "Alluvial Piedmont Bench", TerrainBiomeCatalog.PLAINS),
+    LICHEN_TAIGA_ECOTONE(93, "Lichen-Tundra Taiga Ecotone", TerrainBiomeCatalog.SNOWY_TAIGA),
+    CRYIC_STEPPE(94, "Cryic Steppe & Permafrost Barrens", TerrainBiomeCatalog.SNOWY_PLAINS),
+    BOREAL_CARR(95, "Sub-Boreal Birch & Willow Carr", TerrainBiomeCatalog.TAIGA),
+    THORNBUSH_FLATS(96, "Semi-Arid Thornbush & Mesquite Flats", TerrainBiomeCatalog.SAVANNA),
+    MONTANE_SAVANNA(97, "Tropical Montane Savanna Plateau", TerrainBiomeCatalog.SAVANNA_PLATEAU),
+    MONSOON_DECIDUOUS(98, "Monsoon Dry Deciduous Woodland", TerrainBiomeCatalog.SPARSE_JUNGLE),
+    DESERT_PAVEMENT(99, "Caliche & Desert Pavement Flats", TerrainBiomeCatalog.DESERT);
 
     public final int id;
     public final String label;
     private final short biome;
 
-    private static final Zone[] BY_ID = new Zone[96];
+    private static final Zone[] BY_ID = new Zone[128];
     static {
         for (Zone z : values()) BY_ID[z.id] = z;
     }

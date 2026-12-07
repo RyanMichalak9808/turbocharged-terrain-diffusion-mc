@@ -64,5 +64,6 @@ public abstract class MaterialSystemMixin implements TurbineV3Materials.Extensio
                                                        ChunkAccess protoChunk, NoiseChunk noiseChunk, MaterialRule ruleSource,
                                                        @Nullable Set<Holder<Biome>> possibleBiomes, CallbackInfo ci) {
         TurbineV3Materials.verifyAfterVanilla(protoChunk);
+        com.github.xandergos.terraindiffusionmc.biomev2.StructureChunkSurface.run(protoChunk);
     }
 }
