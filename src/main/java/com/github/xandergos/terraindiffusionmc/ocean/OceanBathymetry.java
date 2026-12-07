@@ -71,7 +71,8 @@ public final class OceanBathymetry {
                           FastNoiseLite ridge, FastNoiseLite ridgeMask, FastNoiseLite chain, FastNoiseLite warp,
                           FastNoiseLite barrier, FastNoiseLite inlet, FastNoiseLite braid, FastNoiseLite braid2,
                           FastNoiseLite marsh, FastNoiseLite gyre, FastNoiseLite volcanic, FastNoiseLite dune,
-                          FastNoiseLite detail) {
+                          FastNoiseLite detail, FastNoiseLite fjordMask, FastNoiseLite fjordLine,
+                          FastNoiseLite fjordWarp, FastNoiseLite fjordDepth) {
     }
 
     private static FastNoiseLite fnl(long seed, int salt, float freq, int octaves) {
@@ -106,7 +107,11 @@ public final class OceanBathymetry {
                 fnl(seed, 0x6E2E5A, 1f / 2400f, 2),
                 fnl(seed, 0x701CA0, 1f / 5000f, 2),
                 fnl(seed, 0xD00E5E, 1f / 24f, 2),
-                fnl(seed, 0xDE7A11, 1f / 11f, 1));
+                fnl(seed, 0xDE7A11, 1f / 11f, 1),
+                fnl(seed, 0xF10D01, 1f / 5200f, 1),
+                fnl(seed, 0xF10D02, 1f / 1500f, 1),
+                fnl(seed, 0xF10D03, 1f / 600f, 2),
+                fnl(seed, 0xF10D04, 1f / 350f, 2));
         noises = n;
         return n;
     }
@@ -181,10 +186,11 @@ public final class OceanBathymetry {
         // Quick out: nothing at or below a low coast in this tile.
         float lowest = Float.MAX_VALUE;
         for (float v : model) lowest = Math.min(lowest, v);
-        if (yOf(lowest, res) > SEA + 6f) return;
+        Flags f = Flags.current();
+        final float reach = f.fjords ? FJORD_REACH : 6f;
+        if (yOf(lowest, res) > SEA + reach) return;
 
         Noises nz = noises(seed);
-        Flags f = Flags.current();
         int trenchFloor = Math.max(-45, UnderlandsLayout.current().floorY() + 28);
         // Macro features follow the terrain (sampled at reference scale 2, like the biome noise).
         float macro = 2f / Math.max(1, horizontal);
@@ -198,7 +204,7 @@ public final class OceanBathymetry {
                 int idx = r * W + c;
                 int x = j1 + c;
                 float y0 = yOf(model[idx], res);
-                if (y0 > SEA + 6f) continue; // well inland: untouched
+                if (y0 > SEA + reach) continue; // well inland: untouched
                 float yDetail = yOf(elev[idx], res);
                 float temp = climate != null ? climate[idx] : 12f;
                 float precip = climate != null ? climate[2 * plane + idx] : 600f;
@@ -223,6 +229,16 @@ public final class OceanBathymetry {
                 float y = yDetail;
 
                 if (y0 >= SEA) {
+                    if (f.fjords && y0 <= SEA + FJORD_REACH) {
+                        float fy = fjord(nz, x, z, mx, mz, y0, temp, y);
+                        if (fy < y) {
+                            y = fy;
+                            if (tags != null) tags[idx] = (byte) ((y < SEA ? OceanTags.FJORD : OceanTags.COAST) | climateBits);
+                            elev[idx] = mOf(y, res);
+                            continue;
+                        }
+                    }
+                    if (y0 > SEA + 6f) continue;
                     // Low land: salt marshes and mudflats on flat, wet, temperate coasts.
                     if (f.marshes && y0 <= SEA + 3f && grad < 0.06f && temp > 4f && temp < 25f && precip > 650f
                             && nz.marsh.GetNoise(mx, mz) > 0.15f) {
@@ -335,6 +351,15 @@ public final class OceanBathymetry {
                                 feature = OceanTags.BARRIER;
                             }
                         }
+                    }
+                }
+
+                // 6b. Drowned glacial valleys continue across the shelf.
+                if (f.fjords && d0 <= 24f) {
+                    float fy = fjord(nz, x, z, mx, mz, y0, temp, y);
+                    if (fy < y - 0.75f) {
+                        y = fy;
+                        feature = OceanTags.FJORD;
                     }
                 }
 
@@ -558,15 +583,46 @@ public final class OceanBathymetry {
         return best;
     }
 
+    /** Land this far above sea level (blocks) is never carved by a fjord: they are cut only through the coastal band. */
+    static final float FJORD_REACH = 120f;
+
+    /**
+     * Drowned glacial valley (fjord). Cold coasts only, inside rare regions. Pointwise: a fjord is a warped
+     * ridged-noise line carved to a U-section below sea level wherever the model's land is low enough to
+     * reach (within {@link #FJORD_REACH} blocks of sea level). Tapering the floor up with the land height gives
+     * each fjord a natural head; the walls are whatever terrain stands beside the line. No search, so it
+     * costs one noise lookup per coastal column and agrees across tiles, halos and the coarse grid.
+     *
+     * @return the carved surface Y, or {@code y} when the column is not in a fjord
+     */
+    static float fjord(Noises nz, int x, int z, float mx, float mz, float y0, float temp, float y) {
+        if (temp > 13f) return y;
+        float mask = nz.fjordMask.GetNoise(mx, mz);
+        if (mask < 0.12f) return y;
+        float region = smooth(0.12f, 0.3f, mask);
+        float wx = mx + 260f * nz.fjordWarp.GetNoise(mx, mz);
+        float wz = mz + 260f * nz.fjordWarp.GetNoise(mz + 311f, mx - 97f);
+        float n = Math.abs(nz.fjordLine.GetNoise(wx, wz));
+        if (n > 0.12f) return y;
+        float rise = y0 - SEA;
+        float depth = 34f + 16f * (0.5f + 0.5f * nz.fjordDepth.GetNoise(mx, mz)) * region;
+        float floor = SEA - depth + Math.max(0f, rise - 25f) * 1.2f;
+        float wall = floor + 220f * smooth(0.035f, 0.1f, n);
+        float taper = 1f - smooth(80f, FJORD_REACH, rise);
+        float target = lerp(y, Math.min(y, wall), taper * (region > 0.5f ? 1f : region * 2f));
+        return target;
+    }
+
     /** Feature switches, read once per tile. */
     record Flags(boolean shelves, boolean trenches, boolean ridges, boolean seamounts, boolean atolls,
-                 boolean seaStacks, boolean barrierIslands, boolean marshes, boolean kelpGyres, boolean volcanic) {
+                 boolean seaStacks, boolean barrierIslands, boolean marshes, boolean kelpGyres, boolean volcanic, boolean fjords) {
         static Flags current() {
             return new Flags(TerrainDiffusionConfig.oceanShelves(), TerrainDiffusionConfig.oceanTrenches(),
                     TerrainDiffusionConfig.oceanRidges(), TerrainDiffusionConfig.oceanSeamounts(),
                     TerrainDiffusionConfig.oceanAtolls(), TerrainDiffusionConfig.oceanSeaStacks(),
                     TerrainDiffusionConfig.oceanBarrierIslands(), TerrainDiffusionConfig.oceanMarshes(),
-                    TerrainDiffusionConfig.oceanKelpGyres(), TerrainDiffusionConfig.oceanVolcanicCoasts());
+                    TerrainDiffusionConfig.oceanKelpGyres(), TerrainDiffusionConfig.oceanVolcanicCoasts(),
+                    TerrainDiffusionConfig.oceanFjords());
         }
     }
 }

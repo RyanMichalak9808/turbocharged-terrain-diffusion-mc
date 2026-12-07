@@ -90,7 +90,7 @@ public final class OceanDecorator {
             int t = tags[i], f = OceanTags.feature(t);
             anyCold |= OceanTags.has(t, OceanTags.COLD) && floor[i] < SEA - 1;
             anyDeep |= f == OceanTags.DEEP || f == OceanTags.ABYSS || f == OceanTags.TRENCH || f == OceanTags.RIDGE;
-            anyCoast |= f == OceanTags.COAST || f == OceanTags.NONE && floor[i] >= SEA;
+            anyCoast |= f == OceanTags.COAST || f == OceanTags.FJORD || f == OceanTags.NONE && floor[i] >= SEA;
             anyStack |= f == OceanTags.STACK;
         }
 

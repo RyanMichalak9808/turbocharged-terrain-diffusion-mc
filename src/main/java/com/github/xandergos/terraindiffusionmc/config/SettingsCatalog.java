@@ -214,6 +214,8 @@ public final class SettingsCatalog {
                 "Chains of drowned volcanoes rising to 3-11 blocks under the surface, never breaking it.");
         bool("oceans.atolls", OCEANS, "Atolls", Applies.NEW_CHUNKS,
                 "Warm water: a reef rim at sea level round a calm lagoon, with one channel to the open sea.");
+        bool("oceans.fjords", OCEANS, "Fjords (drowned valleys)", Applies.NEW_CHUNKS,
+                "Cold coasts get steep-walled valleys carved 34-50 blocks below sea level, running inland until the land climbs about 100 blocks above the sea.");
         bool("oceans.sea_stacks", OCEANS, "Sea stack archipelagos", Applies.NEW_CHUNKS,
                 "Clusters of narrow rock pillars in shallow water, some with sea arches and tidal caves.");
         bool("oceans.barrier_islands", OCEANS, "Barrier islands", Applies.NEW_CHUNKS,

@@ -25,6 +25,8 @@ public final class OceanTags {
     public static final int GYRE = 13;
     /** Low land within a few blocks of sea level (beaches, coastal cliffs' feet). */
     public static final int COAST = 14;
+    /** A drowned glacial valley (3.13.0). */
+    public static final int FJORD = 15;
 
     public static final int FEATURE_MASK = 0x0F;
     public static final int WARM = 0x10;
@@ -40,7 +42,7 @@ public final class OceanTags {
     }
 
     static final String[] NAMES = {"none", "shelf", "dropoff", "deep", "abyss", "trench", "ridge", "seamount",
-            "atoll_rim", "atoll_lagoon", "stack", "barrier", "marsh", "gyre", "coast", "?"};
+            "atoll_rim", "atoll_lagoon", "stack", "barrier", "marsh", "gyre", "coast", "fjord"};
 
     public static String name(int tag) {
         String s = NAMES[feature(tag)];
