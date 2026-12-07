@@ -29,8 +29,12 @@ public final class PassPlanner {
     static final int MIN_ALTITUDE = 40;
     /** Search window half-size around the start chunk centre (blocks); everything built stays within 128. */
     static final int WINDOW = 64;
-    static final int MAX_HALF_WIDTH = 40;
+    /** Grid cell size in chunks (the structure set spacing); a saddle belongs to the cell it lies in, so two start chunks never pick the same pass. */
+    static final int CELL_CHUNKS = 8;
+    static final int MAX_HALF_WIDTH = 56;
     static final int ROAD = 28;
+    /** Distance along and across the ridge at which the fall and the climb are measured. */
+    static final int SPAN = 64;
 
     /** routeAlongX: the route (and gate passage) runs along X, the wall along Z. */
     public record Site(int x, int y, int z, boolean routeAlongX, int halfWidth) {
@@ -84,9 +88,11 @@ public final class PassPlanner {
     public static @Nullable Site find(Ground g, int bx, int bz) {
         Site best = null;
         float bestScore = Float.NEGATIVE_INFINITY;
+        int cellX = Math.floorDiv(Math.floorDiv(bx, 16), CELL_CHUNKS), cellZ = Math.floorDiv(Math.floorDiv(bz, 16), CELL_CHUNKS);
         for (int ox = -WINDOW; ox <= WINDOW; ox += 8) {
             for (int oz = -WINDOW; oz <= WINDOW; oz += 8) {
                 int x = bx + ox, z = bz + oz;
+                if (Math.floorDiv(x, CELL_CHUNKS * 16) != cellX || Math.floorDiv(z, CELL_CHUNKS * 16) != cellZ) continue;
                 int h = g.surface(x, z);
                 if (h < SEA + MIN_ALTITUDE || h > 300) continue;
                 for (int a = 0; a < 2; a++) {
@@ -116,23 +122,32 @@ public final class PassPlanner {
     static float test(Ground g, int x, int z, int h, boolean alongX) {
         int cx = cx(alongX), cz = cz(alongX), rx = cz, rz = cx;
         // Local maximum along the route, falling away on both sides.
-        if (g.surface(x + 8 * cx, z + 8 * cz) > h + 1 || g.surface(x - 8 * cx, z - 8 * cz) > h + 1) return Float.NEGATIVE_INFINITY;
-        int dropP = h - g.surface(x + 40 * cx, z + 40 * cz), dropM = h - g.surface(x - 40 * cx, z - 40 * cz);
+        if (g.surface(x + 8 * cx, z + 8 * cz) > h + 2 || g.surface(x - 8 * cx, z - 8 * cz) > h + 2) return Float.NEGATIVE_INFINITY;
+        int hs = Math.max(1, com.github.xandergos.terraindiffusionmc.world.WorldScaleManager.getHorizontalScale());
+        // Terrain is stretched by the horizontal scale, so the same pass is gentler at scale 3 than at scale 1.
+        int needDrop = Math.max(3, Math.min(14, Math.round(10f / hs))), needRise = Math.max(5, Math.min(20, Math.round(18f / hs)));
+        int dropP = h - g.surface(x + SPAN * cx, z + SPAN * cz), dropM = h - g.surface(x - SPAN * cx, z - SPAN * cz);
         int drop = Math.min(dropP, dropM);
-        if (drop < 14) return Float.NEGATIVE_INFINITY;
+        if (drop < needDrop) return Float.NEGATIVE_INFINITY;
         // Local minimum along the ridge, climbing on both sides.
         for (int k = 1; k <= 3; k++) {
-            if (g.surface(x + 8 * k * rx, z + 8 * k * rz) < h - 1 || g.surface(x - 8 * k * rx, z - 8 * k * rz) < h - 1) {
+            if (g.surface(x + 8 * k * rx, z + 8 * k * rz) < h - 3 || g.surface(x - 8 * k * rx, z - 8 * k * rz) < h - 3) {
                 return Float.NEGATIVE_INFINITY;
             }
         }
-        int riseP = g.surface(x + 40 * rx, z + 40 * rz) - h, riseM = g.surface(x - 40 * rx, z - 40 * rz) - h;
+        int riseP = g.surface(x + SPAN * rx, z + SPAN * rz) - h, riseM = g.surface(x - SPAN * rx, z - SPAN * rz) - h;
         int rise = Math.min(riseP, riseM);
-        if (rise < 16) return Float.NEGATIVE_INFINITY;
+        if (rise < needRise) return Float.NEGATIVE_INFINITY;
         if (width(g, x, z, h, alongX) > MAX_HALF_WIDTH) return Float.NEGATIVE_INFINITY;
         // The gate floor and the road each side must be dry.
         if (g.surface(x + ROAD * cx, z + ROAD * cz) < SEA || g.surface(x - ROAD * cx, z - ROAD * cz) < SEA) return Float.NEGATIVE_INFINITY;
         return drop + rise;
+    }
+
+    /** How much higher than the pass the ground must be to count as the end of the notch (lower on stretched terrain). */
+    static int wallRise(Ground g) {
+        int hs = Math.max(1, com.github.xandergos.terraindiffusionmc.world.WorldScaleManager.getHorizontalScale());
+        return Math.max(4, Math.min(7, Math.round(18f / hs) - 1));
     }
 
     /** Half width of the notch: distance along the ridge to ground 8 higher than the pass, on the wider side (+2); beyond MAX when none. */
@@ -142,7 +157,7 @@ public final class PassPlanner {
         for (int s = -1; s <= 1; s += 2) {
             int found = MAX_HALF_WIDTH + 1;
             for (int k = 4; k <= MAX_HALF_WIDTH; k += 4) {
-                if (g.surface(x + s * k * rx, z + s * k * rz) >= h + 8) {
+                if (g.surface(x + s * k * rx, z + s * k * rz) >= h + wallRise(g)) {
                     found = k;
                     break;
                 }

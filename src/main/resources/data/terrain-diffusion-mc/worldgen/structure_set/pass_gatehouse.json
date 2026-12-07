@@ -2,8 +2,8 @@
   "placement": {
     "type": "minecraft:random_spread",
     "salt": 1593851077,
-    "separation": 8,
-    "spacing": 24
+    "separation": 2,
+    "spacing": 8
   },
   "structures": [
     { "structure": "terrain-diffusion-mc:pass_gatehouse", "weight": 1 }
