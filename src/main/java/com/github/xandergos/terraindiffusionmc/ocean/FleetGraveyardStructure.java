@@ -44,10 +44,10 @@ public class FleetGraveyardStructure extends Structure {
         int cx = context.chunkPos().getMinBlockX() + 8, cz = context.chunkPos().getMinBlockZ() + 8;
         if (com.github.xandergos.terraindiffusionmc.pipeline.LocalTerrainProvider.inFarLookup()) {
             // /locate: coarse screen first, then the real test (see HarborPlanner.exact).
-            int approx = TerrainColumns.surfaceY(cx, cz);
-            if (approx < 36 || approx > 66) return Optional.empty();
             if (System.nanoTime() - com.github.xandergos.terraindiffusionmc.pipeline.LocalTerrainProvider.farLookupOpenedNanos()
                     > com.github.xandergos.terraindiffusionmc.ocean.harbor.HarborPlanner.LOCATE_BUDGET_NANOS) return Optional.empty();
+            int approx = TerrainColumns.surfaceY(cx, cz);
+            if (approx < 36 || approx > 66) return Optional.empty();
         }
         boolean ok = com.github.xandergos.terraindiffusionmc.ocean.harbor.HarborPlanner.exact(() -> {
             TerrainColumns.Cursor c = new TerrainColumns.Cursor();

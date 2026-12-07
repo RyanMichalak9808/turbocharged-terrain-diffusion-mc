@@ -117,11 +117,12 @@ public final class HarborPlanner {
             // so /locate never runs for minutes.
             HarborSites.Entry e = HarborSites.ready(chunkX, chunkZ);
             if (e != null) return e.site();
+            // Past the budget even the coarse screen stops (on a CPU it can cost seconds per site).
+            if (System.nanoTime() - LocalTerrainProvider.farLookupOpenedNanos() > LOCATE_BUDGET_NANOS) return null;
             if (!coastal(terrain(), bx, bz)) {
                 CACHE.put(key, NONE);
                 return null;
             }
-            if (System.nanoTime() - LocalTerrainProvider.farLookupOpenedNanos() > LOCATE_BUDGET_NANOS) return null;
             s = exact(() -> find(terrain(), bx, bz));
         } else {
             s = find(terrain(), bx, bz);
