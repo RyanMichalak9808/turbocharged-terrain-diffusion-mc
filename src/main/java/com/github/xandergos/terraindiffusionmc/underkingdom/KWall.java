@@ -201,6 +201,8 @@ final class KWall {
                         boolean level = h == G1 + 1 || h == G1 + 2 || h == G2 + 1 || h == G2 + 2 || h == 1 || h == 2;
                         boolean slit = (h % 7 == 4 || h % 7 == 5) && Math.abs(ang * 4 / Math.PI - Math.rint(ang * 4 / Math.PI)) < 0.25;
                         if ((doorSide && level) || slit) c.air(x, y, z);
+                        else if (h % 8 == 0) c.set(x, y, z, "chiseled_tuff_bricks");
+                        else if (h % 8 == 7 && r > R - 0.6) c.set(x, y, z, "polished_tuff");
                         else c.set(x, y, z, g.masonry(h, x, z));
                     } else {
                         c.air(x, y, z);
@@ -225,6 +227,12 @@ final class KWall {
                     c.set(px + u, F + h, pz + v, ((u + v) & 1) == 0 ? "polished_tuff" : "deepslate_tiles");
                 }
             }
+        }
+        // corbelled gallery below the roof, with a lantern at each quarter
+        for (int u = -R - 1; u <= R + 1; u++) for (int v = -R - 1; v <= R + 1; v++) {
+            double r = Math.hypot(u, v);
+            if (r > R + 1.2 && r <= R + 1.9) c.set(px + u, F + top, pz + v, "deepslate_tile_slab[type=top]");
+            if (r > R + 0.5 && r <= R + 1.3 && (Math.abs(u) <= 0 || Math.abs(v) <= 0)) c.set(px + u, F + top - 1, pz + v, P.lantern(true));
         }
         // newel
         for (int h = 1; h <= top; h++) for (int u = -1; u <= 0; u++) for (int v = -1; v <= 0; v++) c.set(px + u, F + h, pz + v, "polished_blackstone_bricks");

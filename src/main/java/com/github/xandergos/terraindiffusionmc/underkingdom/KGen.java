@@ -73,6 +73,7 @@ public final class KGen {
         new KBridge(this).run();
         KCity city = new KCity(this);
         city.run();
+        new KFarm(this, city).run();
         new KHouses(this, city).run();
         new KPalace(this).run();
     }

@@ -30,6 +30,11 @@ final class KCity {
         if (i >= 0 && j >= 0 && i < side && j < side) occ[j * side + i] = true;
     }
 
+    /** Keeps houses out of the farm wedge. */
+    void markWedge(KFarm f) {
+        for (int u = -g.Rc - 10; u <= g.Rc + 10; u++) for (int v = -g.Rc - 10; v <= g.Rc + 10; v++) if (f.inWedge(u, v)) mark(cx + u, cz + v);
+    }
+
     void markDisc(double r) {
         for (int u = -(int) r - 1; u <= r + 1; u++) for (int v = -(int) r - 1; v <= r + 1; v++) if (Math.hypot(u, v) <= r) mark(cx + u, cz + v);
     }
