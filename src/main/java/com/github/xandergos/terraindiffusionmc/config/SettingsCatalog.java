@@ -203,6 +203,20 @@ public final class SettingsCatalog {
         // Biomes & spawn
         bool("worldgen.provinces", WORLD, "Provinces", Applies.NEW_CHUNKS,
                 "Three large regions (Wildwood, Heartland, Highlands) with their own climate and favourite biomes.");
+        bool("worldgen.biome_classifier_v2", WORLD, "Biome Classifier V2", Applies.NEW_WORLDS,
+                "62 ecological and geological zones (reefs, trenches, sea cliffs, salt pans, cloud forests, arêtes ...) on vanilla base biomes, "
+                        + "with strata, talus and surface scatter. Existing worlds keep their own setting (older ones are off).");
+        bool("erosion.enabled", WORLD, "3D mountain erosion", Applies.NEW_CHUNKS,
+                "Overhangs, couloirs, arches, honeycomb weathering and karst dolines on steep mountains. Flat chunks skip it. "
+                        + "Only in worlds that use Biome Classifier V2.");
+        doubleSetting("erosion.overhang_strength", WORLD, "Overhang strength", Applies.NEW_CHUNKS, 0, 2,
+                "How deep soft rock bands erode under hard caprock (1 = default, 0 = none).");
+        bool("erosion.arches", WORLD, "Natural arches", Applies.NEW_CHUNKS,
+                "Punch windows and arches through thin rock fins on high ridges.");
+        doubleSetting("erosion.couloirs", WORLD, "Couloirs", Applies.NEW_CHUNKS, 0, 2,
+                "Depth of steep avalanche gullies on high mountain faces (1 = default, 0 = none).");
+        doubleSetting("erosion.karst_dolines", WORLD, "Karst dolines", Applies.NEW_CHUNKS, 0, 2,
+                "Share and size of collapse sinkholes on limestone plateaus (1 = default, 0 = none).");
         bool("worldgen.scale_aware_biomes", WORLD, "Scale-aware biomes", Applies.NEW_CHUNKS,
                 "Biome patterns grow with the world scale.");
         bool("worldgen.compress_world", WORLD, "Compress world", Applies.NEW_WORLDS,

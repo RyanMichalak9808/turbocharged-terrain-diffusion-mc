@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.10.0 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.12.0 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -14,6 +14,35 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 In `releases/3.10.0/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
 - Windows: run `get-3.10.0-cuda-jar.bat` (NVIDIA) or `get-3.10.0-cpu-jar.bat`. It downloads the parts, joins them and checks them.
 - Linux/macOS: `join-3.10.0-jars.sh`, then check the jar against `SHA256SUMS-3.10.0.txt`.
+
+## 3.12.0 – Many Biomes (source only, jars not rebuilt yet)
+Biome Classifier V2 and 3D mountain erosion. Both are server-side, every block is vanilla and every zone sits on a vanilla base biome, so an unmodded client sees ordinary biomes, tints, weather and mobs. **New worlds only:** worlds made before 3.12.0 keep their biomes and terrain (their stored setting is off), so there is no seam in land nobody has explored yet. Setting `worldgen.biome_classifier_v2` (default on) is read when a world is created.
+
+**Biome Classifier V2 (62 zones)**
+- Runs after the existing data-driven rules and keeps them as the fallback: rivers, mushroom islands, ice spikes and anything no zone claims stay as before. A zone picks the vanilla base biome and rides along as a per-column tag (7 bytes per column on the tile).
+- Strict priority: underwater (11 zones: trench, abyssal plain, seamount, drop-off, shelf, reef, kelp, polar ice, kelp cathedral, brine pool, blue hole), coast (8: sea cliffs, fjord walls, mudflats, dune spit, black-sand beach, mangrove coast, tidepools, basalt coast), closed depressions (salt pan, oasis, geothermal terraces, peat bog), high peaks and arêtes, montane band, then the climate, rain-shadow and lithology matrix (arid 14, temperate 14, tropical 5, montane and alpine 10).
+- Signals per column: height `h`, depth, slope, `tpi16`, `tpi64`, shore distance and aspect read real world coordinates (so zones hug real cliffs and coasts); temperature, rain shadow, lithology and variant go through the biome scrunch, like the other biome noise. TPI and shore distance use a 98-block halo of real neighbouring terrain, so tiles agree at their seams.
+- Rain shadow: highest terrain 0.5, 0.75 and 1.0 reaches upwind on the coarse planetary grid (fixed west-to-east wind), up to 0.6. Lithology: five provinces (granite and andesite, karst limestone, red sandstone, volcanic basalt, slate and deepslate) in 2,500 to 4,500 block patches. Rainfall is normalised as precipitation over 2,000 mm, temperature as (T - 10) / 20.
+- Aspect shifts the snowline 25 to 40 blocks (pole-facing down, sun-facing up) by nudging the effective temperature of snow zones.
+- `/locate biome` and the spawn search work at base-biome level, as before. They run on the coarse grid, which has no slope, TPI or shore data, so zones that need those (arêtes, blue holes, cliffs) only show up once a tile is really generated. `/td-explore` classifies with V2 too (without the halo, so zones near the edge of an explorer view can differ slightly from the world).
+- `/td-zone here | list | stats <x> <z> <tiles> | find <zone> [tiles]` (operators) shows the zone and the signals behind it, zone shares over a block of tiles, or the nearest column of a zone.
+
+**Surface pass (after the material pass, before decoration)**
+- Zone palettes on the top layers (black sand, salt crust, mudflat, podzol, moss, scree, blue ice and so on), chosen in 3 to 6 block patches.
+- Stratified cliffs: above 40 degrees (32 for drop-offs, 20 for bare peaks) the soil, grass and snow are replaced by horizontal bands of the province's rock, tilted by simplex wobble. The same band function gives each block a hardness (caprock 0.85 to 1.0, medium 0.50 to 0.75, soft 0.20 to 0.45) that the erosion reads.
+- Talus aprons below cliffs, and meso-scatter on flat ground: granite tors and erratics, fallen nurse logs with moss and ferns, frost-heaved stone polygons in tundra, termite mounds and kopje boulders in dry savanna, extra single cacti in saguaro scrub. Placed on a 16-block jittered grid and clipped per chunk, so features cross chunk borders cleanly.
+- Not done: multi-arm saguaros (a vanilla cactus breaks next to another cactus), obsidian spires, glow lichen, vents and bubble columns, coral and kelp placement (the ocean features belong to the ocean work), and the geometry of blue holes and sea stacks. A blue hole is classified where a deep shallow-water sinkhole already exists.
+
+**3D mountain erosion (inside Turbine v3)**
+- Runs on the block array the kernel produces, so the GPU graph and the Java kernel give the same chunk. Never carves below the underlands top + 12, only stone, only in `[surface - 28, surface + 8]`.
+- Gate: the first thing it does is read the chunk's 256 tag bytes. `chunkMaxH <= 0.18` or (`maxSlope <= 28` and `maxTpi16 <= 5`) returns at once, before any noise, with no allocation. Measured on a steep scale 3 tile: a gated chunk costs about 50 microseconds, an eroded one about 0.4 ms.
+- Six mechanics: differential undercutting (hard caprock overhangs, 2 to 5 blocks), couloirs (V-shaped gullies 4 to 10 deep down the fall line), natural arches through thin ridge fins, tafoni honeycomb weathering on sandstone, limestone and coasts, frost wedging of rock corners in the freeze-thaw band, and karst dolines (collapse pits 10 to 24 wide, 15 to 40 deep) on limestone plateaus.
+- Needs only world coordinates, the tile's surface heights and the tags, so features line up across chunk borders. Lookups outside the tile clamp to its edge instead of building the next tile.
+- Settings: `erosion.enabled`, `erosion.overhang_strength` (0 to 2), `erosion.arches`, `erosion.couloirs` (0 to 2), `erosion.karst_dolines` (0 to 2).
+- Chunks that use the vanilla fill (villages and other structures that reshape the terrain) get neither the erosion nor the surface pass.
+
+**Cost**
+- V2 adds about 0.1 s or less to a tile on top of the existing build (tile build is dominated by the diffusion windows). No new model and no extra engine: Turbine stays one engine plus the Java fallback. The terrain context reuses per-thread scratch arrays tile after tile; nothing is allocated per column.
 
 ## Unreleased – Trailhead Camps (source only, jars not rebuilt yet)
 - Fortress trails now ask Vast Structures (1.1.0+, by reflection) to place its explorer camp at the trailhead. No-op without it. Setting `twinscroll.overboost.trailhead_camps` (Overboost category, on by default). Works from the trail that is already planned, so no extra world-loading cost.

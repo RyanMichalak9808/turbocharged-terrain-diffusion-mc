@@ -108,6 +108,7 @@ public class TerrainDiffusionMc implements ModInitializer {
                         .executes(TerrainDiffusionMc::executeReload));
                 com.github.xandergos.terraindiffusionmc.underlands.UnderlandsDebugCommands.register(dispatcher);
                 com.github.xandergos.terraindiffusionmc.regions.RegionDebugCommands.register(dispatcher);
+                com.github.xandergos.terraindiffusionmc.biomev2.ZoneCommands.register(dispatcher);
                 com.github.xandergos.terraindiffusionmc.travel.TravelTestCommands.register(dispatcher);
                 com.github.xandergos.terraindiffusionmc.overboost.OverboostCommands.register(dispatcher);
                 com.github.xandergos.terraindiffusionmc.config.ConfigCommand.register(dispatcher);

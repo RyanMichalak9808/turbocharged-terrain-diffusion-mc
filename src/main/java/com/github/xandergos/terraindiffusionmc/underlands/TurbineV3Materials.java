@@ -100,7 +100,7 @@ public final class TurbineV3Materials {
     }
 
     /** Per-thread state of one fused pass. */
-    private static final class Work implements BlockColumn {
+    private static final class Work implements BlockColumn, com.github.xandergos.terraindiffusionmc.biomev2.LithologySurfacePass.Cells {
         BlockState[] states = new BlockState[0];
         boolean[] dirty = new boolean[0];
         final int[] surfaceTop = new int[256];
@@ -168,6 +168,38 @@ public final class TurbineV3Materials {
             }
         }
 
+        // ---- LithologySurfacePass.Cells: direct access by column, no outside-array writes ----
+        @Override
+        public BlockState get(int col, int y) {
+            if (y < base || y >= limit) return FILL_STATES[0];
+            int r = y - base;
+            return states[((r >> 4) << 12) | ((r & 15) << 8) | col];
+        }
+
+        @Override
+        public void set(int col, int y, BlockState state) {
+            if (y < base || y >= limit) return;
+            int r = y - base;
+            states[((r >> 4) << 12) | ((r & 15) << 8) | col] = state;
+            dirty[r >> 4] = true;
+            if (!state.isAir() && y + 1 > surfaceTop[col]) surfaceTop[col] = y + 1;
+        }
+
+        @Override
+        public int top(int col) {
+            return surfaceTop[col];
+        }
+
+        @Override
+        public int base() {
+            return base;
+        }
+
+        @Override
+        public int limit() {
+            return limit;
+        }
+
         @Override
         public String toString() {
             return "TurbineV3Column " + chunk.getPos();
@@ -191,6 +223,16 @@ public final class TurbineV3Materials {
         Work w = WORK.get();
         w.load(protoChunk, p.column, p.minY, verify);
         run(w, ext, system, randomState, biomeManager, generationContext, protoChunk, noiseChunk, ruleSource, possibleBiomes);
+
+        if (!verify && com.github.xandergos.terraindiffusionmc.biomev2.BiomeClassifierV2.enabled()) {
+            // Biome Classifier V2 surface pass: zone palettes, strata, talus, scatter. Before packing, so each section is written once.
+            var tile = com.github.xandergos.terraindiffusionmc.biomev2.TileView.at(
+                    protoChunk.getPos().getMinBlockX(), protoChunk.getPos().getMinBlockZ());
+            if (tile != null) {
+                com.github.xandergos.terraindiffusionmc.biomev2.LithologySurfacePass.apply(w, tile,
+                        protoChunk.getPos().getMinBlockX(), protoChunk.getPos().getMinBlockZ());
+            }
+        }
 
         if (verify) {
             // Leave the chunk alone; vanilla's pass runs next and verifyAfterVanilla compares.

@@ -207,6 +207,12 @@ public final class TurbineV3 {
             }
         }
         if (!done) TurbineV3Kernel.run(corners, surface, minY, sections, sea, lavaLevel, column);
+        // 3D mountain erosion (Biome Classifier V2 worlds): a post-pass over the block array, so the GPU graph and the
+        // Java kernel give the same chunk. Flat chunks leave at the first 256 tag reads.
+        if (com.github.xandergos.terraindiffusionmc.biomev2.BiomeClassifierV2.enabled()) {
+            com.github.xandergos.terraindiffusionmc.biomev2.MountainErosion3D.apply(
+                    com.github.xandergos.terraindiffusionmc.biomev2.TileView.at(minX, minZ), minX, minZ, surface, minY, sections, column);
+        }
         ChunkColumnWriter.Stats st = ChunkColumnWriter.write(chunk, column, minY);
         TurbineV3Materials.offer(chunk, column, minY);
         sectionsUniform.addAndGet(st.uniform());

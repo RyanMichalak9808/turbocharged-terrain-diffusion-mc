@@ -25,6 +25,12 @@ Turbocharged Terrain Diffusion (TTD) is a Fabric mod built on [Terrain Diffusion
 - **Compress World** (new in 3.9.1): keep the mountain heights of your world scale but squeeze the terrain sideways, for steeper mountains and everything closer together.
 - **Compress Biomes** (new in 3.9.0): on the Customize screen, shrink biomes by a scrunch factor (recommended: 3 at scale 2) so you meet several biomes without exploring thousands of blocks. Mountains and slopes stay exactly the same.
 
+### 62 biome zones and eroded mountains (new in 3.12.0)
+- **Biome Classifier V2** adds 62 ecological and geological zones on top of the vanilla biomes: ocean trenches, seamounts, reefs and kelp forests; sea cliffs, fjord walls, mudflats and black-sand beaches; salt pans, oases, steppe in the rain shadow of mountains, badlands and geothermal terraces; cloud forests, heathland, peat bogs and giant conifer basins; glacial cirques, razor-back arêtes, blockfields and alpine meadows. Every zone sits on a vanilla base biome, so vanilla clients see normal biomes, tints and mobs.
+- Five rock provinces (granite, limestone, red sandstone, volcanic basalt, slate) paint horizontal strata on cliffs, with talus aprons below them, tors and erratics, fallen logs, frost polygons and termite mounds on flat ground.
+- **3D mountain erosion** (inside Turbine v3) carves overhangs under hard caprock, avalanche couloirs, natural arches, honeycomb cliff weathering, frost-wedged ridges and limestone sinkholes. Flat and rolling chunks skip it entirely.
+- New worlds only: worlds made before 3.12.0 keep their biomes. Settings `worldgen.biome_classifier_v2` and `erosion.*`; `/td-zone here|list|stats|find` shows what a spot is.
+
 ### The Underlands and caves
 - **Deeper worlds:** the bottom of the world is Y -64 at scale 1, -144 at scale 2, -304 at scale 4 and -464 at scale 6.
 - **Caves sized by the rock above them:** none right under the surface, then small, medium and large caves the deeper you go. Some regions have rounded caverns, others stacked horizontal galleries, and some stay solid, so caves come in clusters.
@@ -155,6 +161,7 @@ If the log says `LoadLibrary failed with error 126`, one of the CUDA or cuDNN fi
 | Command | What it does |
 |---|---|
 | `/td-config` | Settings menu in chat: click a category, then click a value to change it. `/td-config set <key> <value>`, `/td-config reset <key>` or `reset all`, `/td-config preset <name>` (`pregen`, `gameplay`, `showcase`, `server-live`, `server-pregen`, `server-cpu`, or `auto` to detect). The Escape-menu **TTD Settings** screen does the same with buttons. |
+| `/td-zone here`, `list`, `stats <x> <z> <tiles>`, `find <zone> [tiles]` | Biome Classifier V2: the zone at your position and the signals behind it, all zone keys, zone shares over a block of tiles, or the nearest column of a zone. |
 | `/td-overboost status` | Shows whether the mega-structure model is loaded, where it runs and how far apart sites are. |
 | `/td-overboost find <theme> <x> <z> <radius>` | Lists mega-structure sites around a point. Theme is `mountain_temple`, `cliffside_fortress`, `valley_bridge`, `underlands_ruin` or `any`. |
 | `/td-overboost site <x> <z>` | Shows what the nearest site builds: theme, position, module count, gatehouse and why. |

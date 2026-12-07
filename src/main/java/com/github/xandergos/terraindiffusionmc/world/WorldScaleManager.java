@@ -70,6 +70,13 @@ public final class WorldScaleManager {
             WorldScaleSelectionState.consumePendingBiomes();
         }
         BiomeCompression.set(worldScaleSettingsState.compressBiomes(), worldScaleSettingsState.biomeScrunch());
+
+        // Biome Classifier V2: new worlds follow the config, worlds made before it existed stay off.
+        BiomeV2State v2 = serverWorld.getDataStorage().computeIfAbsent(BiomeV2State.TYPE);
+        if (!v2.decided()) {
+            v2.decide(newWorld && com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.biomeClassifierV2());
+        }
+        com.github.xandergos.terraindiffusionmc.biomev2.BiomeClassifierV2.setEnabled(v2.enabled());
     }
 
     /**

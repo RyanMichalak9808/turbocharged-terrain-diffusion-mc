@@ -154,7 +154,31 @@ public final class BiomeClassifier {
      */
     public static short[] classify(float[] elev, float[] climate, int i0, int j0,
                                     float[] elevPadded, int H, int W, float pixelSizeM, int coordStride) {
+        return classify(elev, climate, i0, j0, elevPadded, H, W, pixelSizeM, coordStride, null, null);
+    }
+
+    /**
+     * What Biome Classifier V2 needs beyond the arrays {@code classify} already gets: an optional
+     * block-resolution elevation halo (metres, {@code pad} columns on every side of the tile) so
+     * topographic position and shore distance agree across tile seams, the coarse-grid rain shadow,
+     * and whether each pixel is a whole coarse cell (no sub-cell geometry exists then).
+     */
+    public record V2Input(float[] halo, int pad, com.github.xandergos.terraindiffusionmc.biomev2.RainShadowField rain,
+                          boolean coarse) {
+    }
+
+    /**
+     * {@link #classify(float[], float[], int, int, float[], int, int, float, int)} plus V2 inputs.
+     *
+     * @param tagsOut when non-null, receives V2's per-column tags in element 0
+     */
+    public static short[] classify(float[] elev, float[] climate, int i0, int j0,
+                                    float[] elevPadded, int H, int W, float pixelSizeM, int coordStride,
+                                    V2Input v2, com.github.xandergos.terraindiffusionmc.biomev2.TerrainTags[] tagsOut) {
         long tStart = System.nanoTime();
+        final boolean useV2 = com.github.xandergos.terraindiffusionmc.biomev2.BiomeClassifierV2.enabled();
+        final float[] tempArr = useV2 ? new float[H * W] : null;
+        final float[] precipArr = useV2 ? new float[H * W] : null;
         final int stride = Math.max(1, coordStride);
         final float k = noiseCoordinateScale();
         final boolean provinces = TerrainDiffusionConfig.provincesEnabled();
@@ -211,13 +235,21 @@ public final class BiomeClassifier {
                 out[idx] = classifyPixel(elev[idx], climate, H, W, idx, tempNoise,
                         precipNoiseFactor, snowNoise, variantNoise, regionNoise,
                         slopeRatio[idx], coastline,
-                        nx, ny, scratch, zones);
+                        nx, ny, scratch, zones, tempArr, precipArr);
             }
         });
         long tRules = System.nanoTime();
         smoothIsolatedTransitions(out, H, W);
         smoothOrganicTransitions(out, H, W);
         long tSmooth = System.nanoTime();
+        if (useV2) {
+            var ctx = com.github.xandergos.terraindiffusionmc.biomev2.TerrainContext.build(
+                    new com.github.xandergos.terraindiffusionmc.biomev2.TerrainContext.Input(H, W, i0, j0, stride,
+                            pixelSizeM, elev, v2 == null ? null : v2.halo(), v2 == null ? 0 : v2.pad(),
+                            tempArr, precipArr, v2 == null ? null : v2.rain(), v2 != null && v2.coarse()));
+            var tags = com.github.xandergos.terraindiffusionmc.biomev2.BiomeClassifierV2.apply(ctx, out);
+            if (tagsOut != null && tagsOut.length > 0) tagsOut[0] = tags;
+        }
         LOG.debug("BiomeClassifier.classify {}x{} phases (ms): slope={} noiseAndRules={} smoothing={} total={}",
                 H, W, millis(tStart, tSlope), millis(tSlope, tRules),
                 millis(tRules, tSmooth), millis(tStart, tSmooth));
@@ -399,10 +431,15 @@ public final class BiomeClassifier {
                                         float variantNoise, float regionNoise,
                                         float slope, boolean coastline,
                                         float worldX, float worldZ,
-                                        BiomeRuleEngine.Scratch scratch, ZoneIds zones) {
+                                        BiomeRuleEngine.Scratch scratch, ZoneIds zones,
+                                        float[] tempOut, float[] precipOut) {
         float temp = climate[idx] + tempNoise + provinceTempOffset(scratch);
         float tSeason = climate[H * W + idx];
         float precip = Math.max(0f, climate[2 * H * W + idx]) * precipNoiseFactor * provincePrecipFactor(scratch);
+        if (tempOut != null) {
+            tempOut[idx] = temp;
+            precipOut[idx] = precip;
+        }
         float pCV = climate[3 * H * W + idx];
 
         TerrainClimateSample sample = deriveSample(elevation, temp, tSeason, precip, pCV,

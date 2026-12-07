@@ -694,6 +694,31 @@ public final class TerrainDiffusionConfig {
         return clampDouble(readDouble("underlands.abyssal_vault_rate", 0.07), 0.0, 20.0);
     }
 
+    /** Biome Classifier V2 for worlds created from now on (older worlds keep what they were made with). */
+    public static boolean biomeClassifierV2() {
+        return readBoolean("worldgen.biome_classifier_v2", true);
+    }
+
+    public static boolean erosionEnabled() {
+        return readBoolean("erosion.enabled", true);
+    }
+
+    public static float erosionOverhangStrength() {
+        return (float) Math.max(0.0, Math.min(2.0, readDouble("erosion.overhang_strength", 1.0)));
+    }
+
+    public static boolean erosionArches() {
+        return readBoolean("erosion.arches", true);
+    }
+
+    public static float erosionCouloirs() {
+        return (float) Math.max(0.0, Math.min(2.0, readDouble("erosion.couloirs", 1.0)));
+    }
+
+    public static float erosionKarstDolines() {
+        return (float) Math.max(0.0, Math.min(2.0, readDouble("erosion.karst_dolines", 1.0)));
+    }
+
     /**
      * Scale biome noise with the world scale, so biome patches keep the same size relative to the
      * terrain at every scale (tuned at scale 2). Off = the noise is fixed in blocks, as before 3.2.

@@ -51,6 +51,8 @@ public final class LocalTerrainProvider {
         public final short[][] biomeIds;
         public final int width;
         public final int height;
+        /** Biome Classifier V2 zone and terrain tags for this tile; null for far-lookup tiles and worlds without V2. */
+        public volatile com.github.xandergos.terraindiffusionmc.biomev2.TerrainTags tags;
 
         public HeightmapData(short[][] heightmap, short[][] biomeIds, int width, int height) {
             this.heightmap = heightmap;
@@ -295,6 +297,18 @@ public final class LocalTerrainProvider {
         float pixelSizeM = NATIVE_RESOLUTION * COARSE_CELL_NATIVE_PX * horizontal / scale;
         float[] elevationM = new float[plane];
         short[] cellBiome = new short[plane];
+        com.github.xandergos.terraindiffusionmc.biomev2.RainShadowField coarseRain = null;
+        if (com.github.xandergos.terraindiffusionmc.biomev2.BiomeClassifierV2.enabled()) {
+            float[] coarseElev = new float[plane];
+            for (int idx = 0; idx < plane; idx++) {
+                float w = slice.data[6 * plane + idx];
+                float raw = w > 1e-6f ? slice.data[idx] / w : 0f;
+                coarseElev[idx] = Math.signum(raw) * raw * raw;
+            }
+            coarseRain = new com.github.xandergos.terraindiffusionmc.biomev2.RainShadowField(
+                    coarseElev, ci0, cj0, cH, cW, cellBlocks);
+        }
+        BiomeClassifier.V2Input coarseV2 = new BiomeClassifier.V2Input(null, 0, coarseRain, true);
         for (int idx = 0; idx < plane; idx++) {
             float w = slice.data[6 * plane + idx];
             float inv = w > 1e-6f ? 1f / w : 0f;
@@ -313,7 +327,7 @@ public final class LocalTerrainProvider {
             int ci = ci0 + idx / cW, cj = cj0 + idx % cW;
             cellBiome[idx] = BiomeClassifier.classify(new float[]{elev}, climate,
                     ci * cellBlocks + cellBlocks / 2, cj * cellBlocks + cellBlocks / 2,
-                    padded, 1, 1, pixelSizeM)[0];
+                    padded, 1, 1, pixelSizeM, 1, coarseV2, null)[0];
         }
         int H = i2 - i1, W = j2 - j1;
         short[][] heightmap = new short[H][W];
@@ -532,13 +546,27 @@ public final class LocalTerrainProvider {
     private HeightmapData handle1x(int i1, int j1, int i2, int j2) {
         int H = i2 - i1, W = j2 - j1;
 
-        float[] elevPadded = pipeline.get(i1 - 1, j1 - 1, i2 + 1, j2 + 1, false)[0];
+        boolean v2 = com.github.xandergos.terraindiffusionmc.biomev2.BiomeClassifierV2.enabled();
+        float[] halo = null;
+        int P = com.github.xandergos.terraindiffusionmc.biomev2.BiomeClassifierV2.HALO;
+        float[] elevPadded;
+        if (v2) {
+            // One wider read gives both the 1-pixel slope border and V2's halo.
+            halo = pipeline.get(i1 - P, j1 - P, i2 + P, j2 + P, false)[0];
+            elevPadded = cropFlat(to2D(halo, H + 2 * P, W + 2 * P), P - 1, P - 1, H + 2, W + 2, H + 2 * P, W + 2 * P);
+        } else {
+            elevPadded = pipeline.get(i1 - 1, j1 - 1, i2 + 1, j2 + 1, false)[0];
+        }
         float[][] out = pipeline.get(i1, j1, i2, j2, true);
         float[] elevFlat = out[0];
         float[] climate  = out[1];
 
-        short[] biomeFlat = BiomeClassifier.classify(elevFlat, climate, i1, j1, elevPadded, H, W, NATIVE_RESOLUTION);
-        return buildHeightmapData(elevFlat, biomeFlat, H, W);
+        var tags = new com.github.xandergos.terraindiffusionmc.biomev2.TerrainTags[1];
+        BiomeClassifier.V2Input v2in = v2 ? new BiomeClassifier.V2Input(halo, P, rainFor(i1, j1, i2, j2), false) : null;
+        short[] biomeFlat = BiomeClassifier.classify(elevFlat, climate, i1, j1, elevPadded, H, W, NATIVE_RESOLUTION, 1, v2in, tags);
+        HeightmapData data = buildHeightmapData(elevFlat, biomeFlat, H, W);
+        data.tags = tags[0];
+        return data;
     }
 
     // =========================================================================
@@ -570,10 +598,6 @@ public final class LocalTerrainProvider {
         float[] elevNativeFlat    = out[0];
         float[] climateNativeFlat = out[1];
 
-        // Bilinear upsample elevation: (nH, nW) → (nH*scale, nW*scale)
-        float[][] elevNative2D = to2D(elevNativeFlat, nH, nW);
-        float[][] elevUp = LaplacianUtils.bilinearResize(elevNative2D, nH * scale, nW * scale);
-
         // Crop offsets in the upsampled array
         int padUp   = 2 * scale;
         int offsetI = i1 - i1n * scale;
@@ -581,21 +605,73 @@ public final class LocalTerrainProvider {
         int cropI1  = padUp + offsetI;
         int cropJ1  = padUp + offsetJ;
 
-        float[] elevSmooth = cropFlat(elevUp, cropI1,     cropJ1,     H,   W,   nH * scale, nW * scale);
-        float[] elevPadded = cropFlat(elevUp, cropI1 - 1, cropJ1 - 1, H+2, W+2, nH * scale, nW * scale);
+        boolean v2 = com.github.xandergos.terraindiffusionmc.biomev2.BiomeClassifierV2.enabled();
+        float[] elevSmooth, elevPadded;
+        BiomeClassifier.V2Input v2in = null;
+        if (v2) {
+            // Biome Classifier V2 needs ~100 blocks of real neighbours for topographic position and shore
+            // distance, so the elevation is upsampled once over tile + halo and everything is cropped from it.
+            // (bilinearResize is translation invariant for whole-number scales, so this equals the plain path.)
+            int P = com.github.xandergos.terraindiffusionmc.biomev2.BiomeClassifierV2.HALO;
+            int padN = -Math.floorDiv(-P, scale) + 2;
+            int i1h = i1n - padN, j1h = j1n - padN, i2h = i2n + padN, j2h = j2n + padN;
+            int hH = i2h - i1h, hW = j2h - j1h;
+            float[] haloNative = pipeline.get(i1h, j1h, i2h, j2h, false)[0];
+            float[][] up = LaplacianUtils.bilinearResize(to2D(haloNative, hH, hW), hH * scale, hW * scale);
+            int oi = i1 - i1h * scale, oj = j1 - j1h * scale;
+            float[] halo = cropFlat(up, oi - P, oj - P, H + 2 * P, W + 2 * P, hH * scale, hW * scale);
+            elevSmooth = cropFlat(up, oi, oj, H, W, hH * scale, hW * scale);
+            elevPadded = cropFlat(up, oi - 1, oj - 1, H + 2, W + 2, hH * scale, hW * scale);
+            v2in = new BiomeClassifier.V2Input(halo, P, rainFor(i1, j1, i2, j2), false);
+        } else {
+            // Bilinear upsample elevation: (nH, nW) → (nH*scale, nW*scale)
+            float[][] elevNative2D = to2D(elevNativeFlat, nH, nW);
+            float[][] elevUp = LaplacianUtils.bilinearResize(elevNative2D, nH * scale, nW * scale);
+            elevSmooth = cropFlat(elevUp, cropI1,     cropJ1,     H,   W,   nH * scale, nW * scale);
+            elevPadded = cropFlat(elevUp, cropI1 - 1, cropJ1 - 1, H+2, W+2, nH * scale, nW * scale);
+        }
 
         // Upsample climate (4, nH, nW) → (4, H, W)
         float[] climate = upsampleClimate(climateNativeFlat, nH, nW, cropI1, cropJ1, H, W, scale, nH * scale, nW * scale);
 
         float[] elevOut = addElevationNoise(elevSmooth, elevPadded, i1, j1, H, W, pixelSizeM);
 
-        short[] biomeFlat = BiomeClassifier.classify(elevSmooth, climate, i1, j1, elevPadded, H, W, pixelSizeM);
-        return buildHeightmapData(elevOut, biomeFlat, H, W);
+        var tags = new com.github.xandergos.terraindiffusionmc.biomev2.TerrainTags[1];
+        short[] biomeFlat = BiomeClassifier.classify(elevSmooth, climate, i1, j1, elevPadded, H, W, pixelSizeM, 1, v2in, tags);
+        HeightmapData data = buildHeightmapData(elevOut, biomeFlat, H, W);
+        data.tags = tags[0];
+        return data;
     }
 
     // =========================================================================
     // Helpers
     // =========================================================================
+
+    /**
+     * V2's rain shadow for a tile, from the coarse planetary grid. Upwind is west and a little north, so the
+     * slice reaches back {@code max(256, cell) + cell} blocks on that side. Null if the coarse map cannot be read.
+     */
+    private com.github.xandergos.terraindiffusionmc.biomev2.RainShadowField rainFor(int i1, int j1, int i2, int j2) {
+        try {
+            int horizontal = Math.max(1, WorldScaleManager.getHorizontalScale());
+            int cellBlocks = COARSE_CELL_NATIVE_PX * horizontal;
+            int reach = Math.max(256, cellBlocks) + cellBlocks;
+            int ci0 = Math.floorDiv(i1 - reach, cellBlocks), cj0 = Math.floorDiv(j1 - reach, cellBlocks);
+            int ci1 = Math.floorDiv(i2 - 1, cellBlocks) + 2, cj1 = Math.floorDiv(j2 - 1, cellBlocks) + 2;
+            int cH = ci1 - ci0, cW = cj1 - cj0, plane = cH * cW;
+            FloatTensor slice = pipeline.getCoarseSlice(ci0, cj0, ci1, cj1);
+            float[] elev = new float[plane];
+            for (int idx = 0; idx < plane; idx++) {
+                float w = slice.data[6 * plane + idx];
+                float raw = w > 1e-6f ? slice.data[idx] / w : 0f;
+                elev[idx] = Math.signum(raw) * raw * raw;
+            }
+            return new com.github.xandergos.terraindiffusionmc.biomev2.RainShadowField(elev, ci0, cj0, cH, cW, cellBlocks);
+        } catch (Exception e) {
+            LOG.debug("Rain shadow unavailable for tile ({}, {}): {}", j1, i1, e.toString());
+            return null;
+        }
+    }
 
     private float[] addElevationNoise(float[] elevSmooth, float[] elevPadded,
                                        int i1, int j1, int H, int W, float pixelSizeM) {
