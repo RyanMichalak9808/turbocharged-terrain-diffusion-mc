@@ -33,10 +33,11 @@ Files are in [`3.12.0/`](3.12.0/): the CUDA and CPU builds each have their own s
 |-------|--------|-------|
 | **CUDA** (NVIDIA, GTX 1070 / 10-series OK) | [`get-3.12.0-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.12.0/cuda/get-3.12.0-cuda-jar.bat) (4 parts, 374 MB) | CUDA 12.x + **cuDNN 8.9.7** on PATH, see [`CUDA_INSTALL.md`](../CUDA_INSTALL.md) |
 | **CPU** (any machine, slower) | [`get-3.12.0-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.12.0/cpu/get-3.12.0-cpu-jar.bat) (2 parts, 102 MB) | Nothing |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.12.0-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.12.0/terrain-diffusion-mc-3.12.0-windows%2B26.3.jar) (single file, 14 MB, no script needed) | Nothing |
 
 **Linux/macOS, or if you cloned the repo:** run `3.12.0/join-3.12.0-jars.sh`. It joins whichever parts are present and checks them against [`SHA256SUMS-3.12.0.txt`](3.12.0/SHA256SUMS-3.12.0.txt).
 
-3.12.0 – Deep Water: mining strata in the cave field (Upper Crust and Mid-Crust shelves, alpine core ores, tectonic ravines, cavern overhangs, cliff scaffolding) and mineshaft towers from the surface to the deep underlands floor, with guarded landings, Hoist Bells and a switchback freight railway. New chunks only. See [`CHANGELOG.md`](../CHANGELOG.md).
+3.12.0 – Deep Water: shaped sea floors and coasts (shelves and drop-offs, trenches, ridges, seamounts, atolls, sea stacks, barrier islands, marshes, kelp gyres), vents, icebergs and sea caves, fleet graveyards, and fortified harbors (Bastion Harbor, Sea-Gate Citadel). These jars also include 3.11.0 – Many Biomes. New worlds only. See [`CHANGELOG.md`](../CHANGELOG.md).
 
 
 ## 3.10.0 – Deep Shafts, for Minecraft 26.3
