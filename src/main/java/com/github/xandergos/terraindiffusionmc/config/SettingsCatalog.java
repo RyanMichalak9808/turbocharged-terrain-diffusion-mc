@@ -242,6 +242,10 @@ public final class SettingsCatalog {
                 "Where steep slopes meet the sea, sand and gravel give way to diorite and andesite cliffs.");
         bool("oceans.fleet_graveyards", OCEANS, "Fleet graveyards", Applies.NEW_CHUNKS,
                 "3-5 wrecks tangled together on a shallow sandbar. /locate structure terrain-diffusion-mc:fleet_graveyard finds one.");
+        bool("passes.enabled", OCEANS, "Mountain pass gatehouses", Applies.NEW_CHUNKS,
+                "A fortified gate with two towers and a curtain wall across mountain saddles, found with /locate structure terrain-diffusion-mc:pass_gatehouse.");
+        intSetting("passes.min_distance", OCEANS, "Gatehouse distance from spawn", Applies.NEW_CHUNKS, 0, 100000,
+                "No gatehouse within this many blocks of 0,0, so a new world loads as quickly as before.");
         bool("harbors.enabled", OCEANS, "Fortified harbors", Applies.NEW_CHUNKS, "Master switch for the two harbor structures below.");
         bool("harbors.bastion", OCEANS, "Bastion Harbors", Applies.NEW_CHUNKS,
                 "Walled port towns round a natural cove: seawall, breakwaters, quays, piers, a lighthouse and a hillside town. "

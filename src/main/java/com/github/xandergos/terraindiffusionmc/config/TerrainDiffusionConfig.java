@@ -717,6 +717,15 @@ public final class TerrainDiffusionConfig {
         return readBoolean("oceans.fleet_graveyards", true);
     }
 
+    public static boolean passesEnabled() {
+        return readBoolean("passes.enabled", true);
+    }
+
+    /** No pass gatehouse starts closer than this to 0,0 (blocks). */
+    public static int passMinDistance() {
+        return Math.max(0, Math.min(100000, readInt("passes.min_distance", 600)));
+    }
+
     public static boolean harborsEnabled() {
         return readBoolean("harbors.enabled", true);
     }

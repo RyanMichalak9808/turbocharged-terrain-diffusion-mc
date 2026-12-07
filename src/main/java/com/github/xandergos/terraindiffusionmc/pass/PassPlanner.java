@@ -1,0 +1,154 @@
+package com.github.xandergos.terraindiffusionmc.pass;
+
+import com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig;
+import com.github.xandergos.terraindiffusionmc.ocean.harbor.HarborPlanner;
+import com.github.xandergos.terraindiffusionmc.ocean.harbor.HarborPlanner.Ground;
+import com.github.xandergos.terraindiffusionmc.pipeline.LocalTerrainProvider;
+import org.jspecify.annotations.Nullable;
+
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Mountain Pass Gatehouses (3.13.0): finds a saddle on the terrain and describes the gatehouse that closes it.
+ *
+ * <p>A pass is a point P where the ground is the <em>highest</em> point of the route that crosses a ridge (it
+ * falls away on both sides along the route axis) and the <em>lowest</em> point along the ridge (it climbs on
+ * both sides along the ridge axis). The gatehouse is a curtain wall along the ridge axis, from cliff to cliff,
+ * with a gate for the route and a tower either side. Only the two cardinal axes are tried, so the walls rasterise
+ * cleanly. Every test is a handful of surface reads on an 8 block grid, so a site costs a few thousand reads
+ * and runs on the background index worker ({@link PassSites}); {@code /locate} uses the coarse approximation
+ * to pre-screen and stops after {@link HarborPlanner#LOCATE_BUDGET_NANOS}.</p>
+ */
+public final class PassPlanner {
+    private PassPlanner() {
+    }
+
+    public static final int SEA = 63;
+    /** The pass sits at least this far above sea level. */
+    static final int MIN_ALTITUDE = 40;
+    /** Search window half-size around the start chunk centre (blocks); everything built stays within 128. */
+    static final int WINDOW = 64;
+    static final int MAX_HALF_WIDTH = 40;
+    static final int ROAD = 28;
+
+    /** routeAlongX: the route (and gate passage) runs along X, the wall along Z. */
+    public record Site(int x, int y, int z, boolean routeAlongX, int halfWidth) {
+    }
+
+    private static final Map<Long, Object> CACHE = new ConcurrentHashMap<>();
+    private static final Object NONE = new Object();
+    private static volatile long cacheSeed;
+
+    public static @Nullable Site site(long seed, int chunkX, int chunkZ) {
+        if (!TerrainDiffusionConfig.passesEnabled()) return null;
+        int bx = chunkX * 16 + 8, bz = chunkZ * 16 + 8;
+        int min = TerrainDiffusionConfig.passMinDistance();
+        if ((long) bx * bx + (long) bz * bz < (long) min * min) return null;
+        long key = ((long) chunkX << 32) ^ (chunkZ & 0xFFFFFFFFL);
+        if (seed != cacheSeed) {
+            CACHE.clear();
+            cacheSeed = seed;
+        }
+        Object c = CACHE.get(key);
+        if (c != null) return c == NONE ? null : (Site) c;
+        Site s;
+        if (LocalTerrainProvider.inFarLookup()) {
+            PassSites.Entry e = PassSites.ready(chunkX, chunkZ);
+            if (e != null) return e.site();
+            if (System.nanoTime() - LocalTerrainProvider.farLookupOpenedNanos() > HarborPlanner.LOCATE_BUDGET_NANOS) return null;
+            if (!highGround(HarborPlanner.terrain(), bx, bz)) {
+                CACHE.put(key, NONE);
+                return null;
+            }
+            s = HarborPlanner.exact(() -> find(HarborPlanner.terrain(), bx, bz));
+        } else {
+            s = find(HarborPlanner.terrain(), bx, bz);
+        }
+        if (CACHE.size() > 2048) CACHE.clear();
+        CACHE.put(key, s == null ? NONE : s);
+        return s;
+    }
+
+    /** Coarse prescreen: mountains (well above the pass altitude) must be in the window. */
+    static boolean highGround(Ground g, int bx, int bz) {
+        for (int dx = -WINDOW; dx <= WINDOW; dx += 32) {
+            for (int dz = -WINDOW; dz <= WINDOW; dz += 32) {
+                if (g.surface(bx + dx, bz + dz) >= SEA + MIN_ALTITUDE) return true;
+            }
+        }
+        return false;
+    }
+
+    /** The site test. Public for the debug command. */
+    public static @Nullable Site find(Ground g, int bx, int bz) {
+        Site best = null;
+        float bestScore = Float.NEGATIVE_INFINITY;
+        for (int ox = -WINDOW; ox <= WINDOW; ox += 8) {
+            for (int oz = -WINDOW; oz <= WINDOW; oz += 8) {
+                int x = bx + ox, z = bz + oz;
+                int h = g.surface(x, z);
+                if (h < SEA + MIN_ALTITUDE || h > 300) continue;
+                for (int a = 0; a < 2; a++) {
+                    boolean alongX = a == 0;
+                    float s = test(g, x, z, h, alongX);
+                    if (s == Float.NEGATIVE_INFINITY) continue;
+                    s -= 0.15f * (float) Math.hypot(ox, oz);
+                    if (s > bestScore) {
+                        bestScore = s;
+                        best = new Site(x, h, z, alongX, width(g, x, z, h, alongX));
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
+    private static int cx(boolean alongX) {
+        return alongX ? 1 : 0;
+    }
+
+    private static int cz(boolean alongX) {
+        return alongX ? 0 : 1;
+    }
+
+    /** Score of a saddle at (x, z) with the route along the given axis, or -inf when it is not one. */
+    static float test(Ground g, int x, int z, int h, boolean alongX) {
+        int cx = cx(alongX), cz = cz(alongX), rx = cz, rz = cx;
+        // Local maximum along the route, falling away on both sides.
+        if (g.surface(x + 8 * cx, z + 8 * cz) > h + 1 || g.surface(x - 8 * cx, z - 8 * cz) > h + 1) return Float.NEGATIVE_INFINITY;
+        int dropP = h - g.surface(x + 40 * cx, z + 40 * cz), dropM = h - g.surface(x - 40 * cx, z - 40 * cz);
+        int drop = Math.min(dropP, dropM);
+        if (drop < 14) return Float.NEGATIVE_INFINITY;
+        // Local minimum along the ridge, climbing on both sides.
+        for (int k = 1; k <= 3; k++) {
+            if (g.surface(x + 8 * k * rx, z + 8 * k * rz) < h - 1 || g.surface(x - 8 * k * rx, z - 8 * k * rz) < h - 1) {
+                return Float.NEGATIVE_INFINITY;
+            }
+        }
+        int riseP = g.surface(x + 40 * rx, z + 40 * rz) - h, riseM = g.surface(x - 40 * rx, z - 40 * rz) - h;
+        int rise = Math.min(riseP, riseM);
+        if (rise < 16) return Float.NEGATIVE_INFINITY;
+        if (width(g, x, z, h, alongX) > MAX_HALF_WIDTH) return Float.NEGATIVE_INFINITY;
+        // The gate floor and the road each side must be dry.
+        if (g.surface(x + ROAD * cx, z + ROAD * cz) < SEA || g.surface(x - ROAD * cx, z - ROAD * cz) < SEA) return Float.NEGATIVE_INFINITY;
+        return drop + rise;
+    }
+
+    /** Half width of the notch: distance along the ridge to ground 8 higher than the pass, on the wider side (+2); beyond MAX when none. */
+    static int width(Ground g, int x, int z, int h, boolean alongX) {
+        int rx = cz(alongX), rz = cx(alongX);
+        int w = 0;
+        for (int s = -1; s <= 1; s += 2) {
+            int found = MAX_HALF_WIDTH + 1;
+            for (int k = 4; k <= MAX_HALF_WIDTH; k += 4) {
+                if (g.surface(x + s * k * rx, z + s * k * rz) >= h + 8) {
+                    found = k;
+                    break;
+                }
+            }
+            w = Math.max(w, found);
+        }
+        return Math.max(12, w + 2);
+    }
+}

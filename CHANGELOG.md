@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.12.0 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.13.0 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,10 +11,29 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer
 
 ## Downloads
-In `releases/3.12.0/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.12.0-cuda-jar.bat` (NVIDIA) or `get-3.12.0-cpu-jar.bat`. It downloads the parts, joins them and checks them.
-- Linux/macOS: `join-3.12.0-jars.sh`, then check the jar against `SHA256SUMS-3.12.0.txt`.
-- The 3.12.0 jars also include 3.11.0 – Many Biomes and the Trailhead Camps hook below (their first jars).
+In `releases/3.13.0/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.13.0-cuda-jar.bat` (NVIDIA) or `get-3.13.0-cpu-jar.bat`. It downloads the parts, joins them and checks them.
+- Linux/macOS: `join-3.13.0-jars.sh`, then check the jar against `SHA256SUMS-3.13.0.txt`.
+- The 3.13.0 jars also include 3.12.0 – Deep Water, 3.11.0 – Many Biomes and the Trailhead Camps hook. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+
+## 3.13.0 – Fjords and Passes
+Closes out the leftover Many Biomes items and adds two new landforms. All server-side, vanilla blocks only. **New worlds only.**
+
+**Fjords (drowned glacial valleys)** (`oceans.fjords`)
+- Cold coasts (under about 13 C) inside rare regions get long steep-walled valleys carved 34 to 50 blocks below sea level, with the floor shallowing toward the head. They continue across the shelf as a trough.
+- How it works without a big search: a fjord is a warped ridged-noise line, carved wherever the model's land is within 120 blocks of sea level. No neighbour scan, one noise lookup per coastal column, so tiles, halos, Distant Horizons and the coarse `/locate` map all agree. The head is where the land climbs past about 100 blocks (the floor rises with it). The walls are whatever terrain stands beside the line, so they are as high as the mountains there. Tradeoff: a fjord is only as long as the low coastal band along its line, and on flat cold coasts it becomes a long inlet with low banks rather than a deep gorge.
+- Tag `fjord` in `/td-ocean`; cliff faces (diorite and andesite) apply to fjord walls.
+
+**Mountain Pass Gatehouses** (`terrain-diffusion-mc:pass_gatehouse`, `passes.enabled`, `passes.min_distance` 600)
+- A saddle is the highest point of a route across a ridge and the lowest point along it. Each site on a 24-chunk grid (8 separation) searches 129 x 129 blocks on an 8 block grid for the best saddle at least 40 blocks above the sea (falls 14+ both ways along the route, climbs 16+ both ways along the ridge, notch no wider than 80 blocks).
+- The gatehouse: a 5-thick curtain wall across the notch from cliff to cliff (crest 7 above the pass floor, folding into the cliffs), a 3 x 4 gate with a chiselled lintel and iron-bar portcullis, two hollow towers with ladders, lanterns and a door on the road side, and a cobblestone road with lantern posts 28 blocks each way.
+- **Never holds up the world.** The saddle search runs on a background worker (`TTD-Pass-Index`, like the harbor index and the 3.8.6 trail planner) for every site ahead of the players, at low priority behind real chunk reads. A chunk only computes it itself if it gets there first, with the same answer. `/locate structure terrain-diffusion-mc:pass_gatehouse` uses the index when ready, pre-screens on the coarse map (mountains must be in the window) and has the same 60 second budget as harbors.
+
+**Biome Classifier V2 follow-ups**
+- **18 gap-filling zones** (ids 82 to 99, Domain H) that run after the 62 specialised rules and before the baseline layer, so no existing zone changes: Shingle & Cobble Storm Beach, Coastal Strand & Sea-Oat Flats, Sheltered Cove & Gravel Bar, Sub-Polar Pebbled Shoal, Twilight Pelagic Slope, Temperate Moss & Fern Rainforest, Shaded Pole-Facing Foothill Woods, Sunlit Terraced Oak & Meadow Hills, Chaparral & Maquis Scrub Hills, Bracken & Gorse Upland Slopes, Alluvial Piedmont Bench, Lichen-Tundra Taiga Ecotone, Cryic Steppe & Permafrost Barrens, Sub-Boreal Birch & Willow Carr, Semi-Arid Thornbush & Mesquite Flats, Tropical Montane Savanna Plateau, Monsoon Dry Deciduous Woodland, Caliche & Desert Pavement Flats. Each has a palette (and nurse logs, boulders, termite mounds or frost polygons where it fits). Ids 63 to 81 were already the baseline zones, so these start at 82; the conditions are exactly the ones in the spec. The Monsoon zone is named "Dry Deciduous" to keep it distinct from the existing "Monsoon Open Woodland".
+- **Multi-arm saguaros**: green terracotta trunks and elbows with real cactus only as the tips (vanilla cactus breaks next to solid blocks), 0 to 2 arms, in Saguaro Scrub.
+- **Glow lichen** on sea floors of the Kelp Cathedral, Abyssal Plain, Brine Pool, Blue Hole and Twilight Slope: waterlogged, with real multiface states (floor plus any solid neighbour).
+- **Surface pass on structure chunks**: chunks next to a structure (vanilla fill) now get the regional palettes, strata and scatter too, except columns inside any structure's bounding box.
 
 ## 3.12.0 – Deep Water
 Oceans and coasts with real shape, plus two fortified harbor structures. All server-side (vanilla clients see ordinary blocks). The sea floor is reshaped from the terrain model's own depths while each tile is built, so Distant Horizons, Voxy, `/td-explore` and the coarse `/locate` approximation all see the same oceans. **New worlds only:** worlds made before 3.12.0 keep their old sea floor (an operator can switch it on with `/td-ocean geography on`; already generated chunks never change).
