@@ -545,6 +545,10 @@ public final class TerrainDiffusionConfig {
     }
 
     /** A* switchback trails from each surface mega-structure's gatehouse to a valley trailhead. */
+    public static boolean overboostTrailheadCamps() {
+        return readBoolean("twinscroll.overboost.trailhead_camps", true);
+    }
+
     public static boolean overboostTrails() {
         return readBoolean("twinscroll.overboost.trails", true);
     }

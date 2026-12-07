@@ -15,6 +15,9 @@ In `releases/3.10.0/` on master. Each jar is split into parts because of GitHub'
 - Windows: run `get-3.10.0-cuda-jar.bat` (NVIDIA) or `get-3.10.0-cpu-jar.bat`. It downloads the parts, joins them and checks them.
 - Linux/macOS: `join-3.10.0-jars.sh`, then check the jar against `SHA256SUMS-3.10.0.txt`.
 
+## Unreleased – Trailhead Camps (source only, jars not rebuilt yet)
+- Fortress trails now ask Vast Structures (1.1.0+, by reflection) to place its explorer camp at the trailhead. No-op without it. Setting `twinscroll.overboost.trailhead_camps` (Overboost category, on by default). Works from the trail that is already planned, so no extra world-loading cost.
+
 ## 3.10.0 – Deep Shafts
 Mining strata in the Turbine v3 cave field, and mineshaft towers that run from the surface down to the deep underlands floor. All server-side: vanilla clients see ordinary blocks and mobs. Everything scales with the world's height, using the normalized depth `u` (0 at the underlands top, 1 at its floor) and the normalized height `h` (0 at sea level, 1 at the scale's peak height). New chunks only; already generated chunks are unchanged.
 

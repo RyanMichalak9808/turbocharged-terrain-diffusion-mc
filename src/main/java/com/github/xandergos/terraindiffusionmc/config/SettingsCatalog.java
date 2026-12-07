@@ -240,6 +240,8 @@ public final class SettingsCatalog {
                 "Height change over 8 blocks needed for a cliff fortress.");
         bool("twinscroll.overboost.trails", OVERBOOST, "Switchback trails", Applies.NEW_CHUNKS,
                 "A* dirt-path trails from the valley to each surface structure.");
+        bool("twinscroll.overboost.trailhead_camps", OVERBOOST, "Trailhead explorer camps", Applies.NEW_CHUNKS,
+                "Vast Structures places its explorer camp at the start of each fortress trail (needs td-vanilla-structures 1.1.0+).");
         intSetting("twinscroll.overboost.trail_min_radius", OVERBOOST, "Trailhead min distance", Applies.NEW_CHUNKS, 32, 1024,
                 "Closest trailhead, in blocks from the structure.");
         intSetting("twinscroll.overboost.trail_max_radius", OVERBOOST, "Trailhead max distance", Applies.NEW_CHUNKS, 32, 1024,

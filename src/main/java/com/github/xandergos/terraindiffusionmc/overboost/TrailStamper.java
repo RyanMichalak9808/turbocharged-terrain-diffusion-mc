@@ -45,7 +45,10 @@ public final class TrailStamper {
                 Trail trail = Trails.get(plan);
                 if (trail == null) continue;
                 int[] idx = trail.samplesIn(cp.x(), cp.z());
-                if (idx != null) stampChunk(level, cp, trail, idx, afterFeatures);
+                if (idx != null) {
+                    stampChunk(level, cp, trail, idx, afterFeatures);
+                    if (afterFeatures && plan.theme() == OverboostTheme.CLIFFSIDE_FORTRESS) TrailheadCamps.place(level, cp, trail);
+                }
             } catch (Throwable t) {
                 LOG.warn("Overboost trail stamp failed in chunk {}: {}", cp, t.toString());
             }
