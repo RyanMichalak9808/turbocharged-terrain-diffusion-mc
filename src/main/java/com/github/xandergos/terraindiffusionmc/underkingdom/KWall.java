@@ -1,0 +1,246 @@
+package com.github.xandergos.terraindiffusionmc.underkingdom;
+
+/**
+ * The ring wall: the city's perimeter, built as a hollow three-story gallery building (arcaded ground story and two
+ * galleries at the palace's floor levels) that is carved into the cavern rock wherever rock is behind it. Eight round
+ * stair towers with copper cones, four great gates on the axes, a pitched copper roof, and a battered back face.
+ */
+final class KWall {
+    final KGen g;
+    final KCanvas c;
+    final int F, cx, cz, S, G1, G2, G3, wallIn, wallT;
+
+    KWall(KGen g) {
+        this.g = g;
+        this.c = g.c;
+        F = g.F;
+        cx = g.cx;
+        cz = g.cz;
+        S = g.S;
+        G1 = g.G1;
+        G2 = g.G2;
+        G3 = g.G3;
+        wallIn = g.wallIn;
+        wallT = g.wallT;
+    }
+
+    /** Angular half-width of a cliff district around each axis (degrees); heights step down toward its ends. */
+    static final double DISTRICT = 38.0;
+
+    boolean gate(int u, int v) {
+        return (Math.abs(v) <= 4 && Math.abs(u) > 0) || (Math.abs(u) <= 4 && Math.abs(v) > 0);
+    }
+
+    /** Degrees from the nearest axis. */
+    static double alpha(int u, int v) {
+        double th = Math.toDegrees(Math.atan2(v, u));
+        double a = Math.abs(((th % 90) + 90) % 90);
+        return Math.min(a, 90 - a);
+    }
+
+    /** Roof level (G1, G2 or G3) of the district at this angle, or 0 outside every district. */
+    int topAt(double alpha) {
+        if (alpha <= 22) return G3;
+        if (alpha <= 31) return G2;
+        if (alpha <= DISTRICT) return G1;
+        return 0;
+    }
+
+    void run() {
+        int R = g.Rc + 9;
+        int bays = Math.max(8, (int) Math.round(2 * Math.PI * wallIn / 7.0));
+        bays = (bays / 8) * 8;
+        for (int u = -R; u <= R; u++) {
+            for (int v = -R; v <= R; v++) {
+                double r = Math.hypot(u, v);
+                if (r < wallIn - 3.5 || r > R) continue;
+                double al = alpha(u, v);
+                int T = topAt(al);
+                if (T == 0) continue;
+                int x = cx + u, z = cz + v;
+                int d = (int) Math.floor(r - wallIn);
+                double th = Math.atan2(v, u);
+                if (th < 0) th += 2 * Math.PI;
+                double bp = th / (2 * Math.PI) * bays;
+                int bayIdx = (int) Math.floor(bp);
+                double bwE = 2 * Math.PI * wallIn / bays;
+                double tpos = (bp - bayIdx) * bwE;
+                boolean isGate = gate(u, v) && r >= wallIn - 1 && d >= 0 && al < 6;
+                column(x, z, u, v, d, tpos, bwE, bayIdx, T, isGate, r);
+            }
+        }
+        towers();
+    }
+
+    void column(int x, int z, int u, int v, int d, double tpos, double bwE, int bayIdx, int T, boolean isGate, double r) {
+        if (d < 0) {
+            if (d == -1) c.set(x, F + 1, z, "polished_tuff_slab[type=bottom]");
+            return;
+        }
+        boolean balcony = bayIdx % 2 == 0;
+        boolean door = bayIdx % 2 == 1;
+        boolean pierBay = tpos < 3.0;
+        // rear skirt: battered rubble-masonry mass with buttresses, from the back wall outward
+        int back0 = wallT - 3;
+        int skirt = 0;
+        for (int h = 1; h <= T; h++) {
+            int y = F + h;
+            int lim = back0 + (int) Math.round(5.0 * (1.0 - h / (double) T)) + (pierBay ? 3 : 0);
+            if (d >= back0) {
+                if (d <= lim + 2) {
+                    boolean solidMass = d <= lim || (d <= lim + 2 && g.h3(x, h, z, 33) < 0.5);
+                    if (solidMass) c.set(x, y, z, rubble(h, x, z));
+                    else if (d <= back0 + 2) c.set(x, y, z, g.masonry(h, x, z));
+                    else c.air(x, y, z);
+                }
+                continue;
+            }
+            if (d > wallT + 9) continue;
+            String mat;
+            if (d <= 4) {
+                if (isGate) mat = gateBlock(u, v, d, h);
+                else if (h < G1) mat = KFacade.arcade(g, d, tpos, bwE, false, door, h, G1, h, x, z);
+                else if (h < G2) mat = KFacade.story(g, d, tpos, bwE, false, balcony, h - G1, S, h, x, z);
+                else if (h < G3) mat = KFacade.story(g, d, tpos, bwE, false, balcony, h - G2, S, h, x, z);
+                else mat = null;
+                if (h == T) mat = d <= 1 ? "tuff_brick_slab[type=top]" : "polished_tuff";
+                if (mat == null) c.air(x, y, z);
+                else c.set(x, y, z, mat);
+                continue;
+            }
+            if (h == G1 || h == G2 || h == G3) {
+                c.set(x, y, z, ((x + z) & 1) == 0 ? "deepslate_tiles" : "polished_tuff");
+            } else if (isGate && h < G1 - 3) {
+                c.air(x, y, z);
+            } else if (partition(u, v, d, h)) {
+                c.set(x, y, z, "deepslate_bricks");
+            } else {
+                c.air(x, y, z);
+            }
+        }
+        if (d >= 6 && d < back0 && !isGate && ((int) Math.floor(r) + x + z) % 5 == 0) {
+            for (int lv : new int[]{G1, G2, G3}) if (lv <= T) c.set(x, F + lv - 1, z, P.lantern(true));
+        }
+        terrace(x, z, d, T, bayIdx, tpos, back0);
+    }
+
+    String rubble(int h, int x, int z) {
+        float r = g.h3(x, h, z, 34);
+        if (h < 10) return r < 0.4 ? "cobbled_deepslate" : r < 0.7 ? "deepslate_bricks" : "cracked_deepslate_bricks";
+        return r < 0.35 ? "tuff_bricks" : r < 0.6 ? "deepslate_bricks" : r < 0.8 ? "polished_tuff" : "tuff";
+    }
+
+    boolean partition(int u, int v, int d, int h) {
+        double th = Math.atan2(v, u);
+        double a = (th + Math.PI) / (2 * Math.PI) * 48;
+        boolean wall = Math.abs(a - Math.rint(a)) < 0.05 && Math.rint(a) % 3 == 0;
+        if (!wall) return false;
+        int hl = h < G1 ? h : h < G2 ? h - G1 : h - G2;
+        return hl > 4 || (d % 4 == 0);
+    }
+
+    String gateBlock(int u, int v, int d, int h) {
+        int lat = Math.abs(u) > Math.abs(v) ? Math.abs(v) : Math.abs(u);
+        if (h < G1) {
+            boolean open = h <= 7 ? lat <= 4 : KFacade.arch(lat, h - 7, 9);
+            if (open) return null;
+            return (lat <= 5 || h > 12) ? "polished_tuff" : g.masonry(h, 0, 0);
+        }
+        int hl = h < G2 ? h - G1 : h - G2;
+        boolean portal = hl >= 1 && (hl <= 6 ? lat <= 4 : KFacade.arch(lat, hl - 6, 9)) && hl < S - 1;
+        if (portal) return null;
+        if (hl == 0 || hl == S - 1) return "polished_tuff";
+        return lat <= 5 ? "polished_tuff" : g.masonry(h, 0, 0);
+    }
+
+    /** Flat terrace roof with crenellations at the front and back edges. */
+    void terrace(int x, int z, int d, int T, int bayIdx, double tpos, int back0) {
+        if (d < 0 || d > back0 + 2) return;
+        boolean edge = d <= 1 || d >= back0 - 1;
+        c.set(x, F + T, z, d <= 1 ? "tuff_brick_slab[type=top]" : ((x + z) & 1) == 0 ? "deepslate_tiles" : "polished_tuff");
+        if (d == 0 || d == back0 + 1) {
+            boolean merlon = ((int) Math.floor(tpos * 1.0)) % 2 == 0;
+            c.set(x, F + T + 1, z, merlon ? "polished_blackstone_bricks" : "polished_blackstone_brick_wall");
+        }
+        // a lantern post every other bay on the terrace
+        if (d == 3 && tpos >= 3.0 && tpos < 4.0 && bayIdx % 2 == 0) {
+            c.set(x, F + T + 1, z, "polished_blackstone_brick_wall");
+            c.set(x, F + T + 2, z, "polished_blackstone_brick_wall");
+            c.set(x, F + T + 3, z, P.lantern(false));
+        }
+    }
+
+    /** Eight round stair towers (a helical ramp inside, doors at each gallery) with copper cones. */
+    void towers() {
+        for (int q = 0; q < 4; q++) {
+            for (int sgn = -1; sgn <= 1; sgn += 2) {
+                double th = Math.toRadians(q * 90 + sgn * (DISTRICT + 2.5));
+                int px = cx + (int) Math.round(Math.cos(th) * (wallIn + 1.0)), pz = cz + (int) Math.round(Math.sin(th) * (wallIn + 1.0));
+                tower(px, pz, th);
+            }
+        }
+    }
+
+    void tower(int px, int pz, double th) {
+        int R = 5;
+        int top = G3 + 3;
+        for (int u = -R - 1; u <= R + 1; u++) {
+            for (int v = -R - 1; v <= R + 1; v++) {
+                double r = Math.hypot(u, v);
+                if (r > R + 0.4) continue;
+                boolean shell = r > R - 1.2;
+                for (int h = 1; h <= top; h++) {
+                    int y = F + h;
+                    int x = px + u, z = pz + v;
+                    if (shell) {
+                        // arrow slits and a door facing the city at gallery levels
+                        double ang = Math.atan2(v, u);
+                        double toCentre = Math.atan2(cz - pz, cx - px);
+                        double dd = Math.abs(Math.atan2(Math.sin(ang - toCentre), Math.cos(ang - toCentre)));
+                        boolean doorSide = dd < 0.32;
+                        boolean level = h == G1 + 1 || h == G1 + 2 || h == G2 + 1 || h == G2 + 2 || h == 1 || h == 2;
+                        boolean slit = (h % 7 == 4 || h % 7 == 5) && Math.abs(ang * 4 / Math.PI - Math.rint(ang * 4 / Math.PI)) < 0.25;
+                        if ((doorSide && level) || slit) c.air(x, y, z);
+                        else c.set(x, y, z, g.masonry(h, x, z));
+                    } else {
+                        c.air(x, y, z);
+                    }
+                }
+                if (shell) {
+                    c.set(px + u, F + top + 1, pz + v, "chiseled_tuff_bricks");
+                }
+            }
+        }
+        // helical ramp
+        double turnH = 20;
+        for (int u = -R; u <= R; u++) {
+            for (int v = -R; v <= R; v++) {
+                double r = Math.hypot(u, v);
+                if (r < 1.6 || r > R - 1.3) continue;
+                double a = Math.atan2(v, u);
+                if (a < 0) a += 2 * Math.PI;
+                for (int t = 0; t < 4; t++) {
+                    int h = 1 + (int) Math.floor((a / (2 * Math.PI) + t) * turnH);
+                    if (h > G3) continue;
+                    c.set(px + u, F + h, pz + v, ((u + v) & 1) == 0 ? "polished_tuff" : "deepslate_tiles");
+                }
+            }
+        }
+        // newel
+        for (int h = 1; h <= top; h++) for (int u = -1; u <= 0; u++) for (int v = -1; v <= 0; v++) c.set(px + u, F + h, pz + v, "polished_blackstone_bricks");
+        // conical copper roof
+        for (int j = 0; j <= R + 2; j++) {
+            double rr = R + 0.6 - j * 0.85;
+            if (rr < 0.4) {
+                c.set(px, F + top + 2 + j, pz, "lightning_rod");
+                break;
+            }
+            for (int u = -R - 1; u <= R + 1; u++) {
+                for (int v = -R - 1; v <= R + 1; v++) {
+                    double r = Math.hypot(u, v);
+                    if (r <= rr && r > rr - 1.15) c.set(px + u, F + top + 2 + j, pz + v, j < 3 ? "waxed_oxidized_cut_copper" : "waxed_weathered_cut_copper");
+                }
+            }
+        }
+    }
+}

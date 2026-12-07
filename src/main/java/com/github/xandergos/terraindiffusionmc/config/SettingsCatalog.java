@@ -242,6 +242,11 @@ public final class SettingsCatalog {
                 "Where steep slopes meet the sea, sand and gravel give way to diorite and andesite cliffs.");
         bool("oceans.fleet_graveyards", OCEANS, "Fleet graveyards", Applies.NEW_CHUNKS,
                 "3-5 wrecks tangled together on a shallow sandbar. /locate structure terrain-diffusion-mc:fleet_graveyard finds one.");
+        bool("kingdoms.enabled", CAVES, "Underkingdoms", Applies.NEW_CHUNKS,
+                "A walled city with a hanging palace, causeways, canals and cliff galleries inside the biggest underlands caverns. "
+                        + "/locate structure terrain-diffusion-mc:underkingdom finds one.");
+        intSetting("kingdoms.min_distance", CAVES, "Underkingdom distance from spawn", Applies.NEW_CHUNKS, 0, 100000,
+                "No Underkingdom within this many blocks of 0,0, so a new world loads as quickly as before.");
         bool("passes.enabled", OCEANS, "Mountain pass gatehouses", Applies.NEW_CHUNKS,
                 "A fortified gate with two towers and a curtain wall across mountain saddles, found with /locate structure terrain-diffusion-mc:pass_gatehouse.");
         intSetting("passes.min_distance", OCEANS, "Gatehouse distance from spawn", Applies.NEW_CHUNKS, 0, 100000,

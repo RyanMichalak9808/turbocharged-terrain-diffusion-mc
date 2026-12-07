@@ -153,6 +153,31 @@ public final class UnderlandsFields {
         cache.seed = seed;
     }
 
+    /**
+     * The full cave channel (Turbine, then mining strata, then surface entrances) for scattered points, as the chunk
+     * generator would carve it: {@code out[i] < 0} is air. Block coordinates in {@code x} and {@code z}; for planners that
+     * need the real cavern shape (Underkingdoms) rather than a column-by-column volume.
+     */
+    public static void caveBatch(int n, int[] bx, float[] y, int[] bz, float[] s, float[] out) {
+        UnderlandsSeed seed = Turbine.seed();
+        if (seed == null) {
+            java.util.Arrays.fill(out, 0, n, 1.5f);
+            return;
+        }
+        float[] fx = new float[n], fz = new float[n];
+        for (int i = 0; i < n; i++) {
+            fx[i] = Math.floorMod(bx[i], UnderlandsProgram.WRAP);
+            fz[i] = Math.floorMod(bz[i], UnderlandsProgram.WRAP);
+        }
+        float[][] o = new float[4][n];
+        Turbine.evaluate(n, fx, y, fz, s, o);
+        MiningStrata strata = MiningStrata.current();
+        if (strata != null) strata.apply(n, bx, y, bz, s, o[0]);
+        CaveEntrances entrances = CaveEntrances.current();
+        if (entrances != null) entrances.carve(n, bx, y, bz, s, o[0], null);
+        System.arraycopy(o[0], 0, out, 0, n);
+    }
+
     /** Single point, for code outside the volume path (vault placement, debug). Java only. */
     public static float[] samplePoint(int x, int y, int z, int surface) {
         UnderlandsSeed seed = Turbine.seed();

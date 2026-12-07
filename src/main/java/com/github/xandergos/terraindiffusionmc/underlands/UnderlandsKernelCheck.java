@@ -486,6 +486,10 @@ public final class UnderlandsKernelCheck {
             preview(Path.of(args[2]));
             return;
         }
+        if (args.length > 1 && args[1].equals("kingdom")) {
+            UnderkingdomScan.run();
+            return;
+        }
         if (args.length > 1 && args[1].equals("ores")) {
             ores();
             return;

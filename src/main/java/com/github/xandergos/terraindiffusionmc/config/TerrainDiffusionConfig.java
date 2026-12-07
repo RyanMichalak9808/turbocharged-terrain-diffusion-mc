@@ -717,6 +717,16 @@ public final class TerrainDiffusionConfig {
         return readBoolean("oceans.fleet_graveyards", true);
     }
 
+    /** Underkingdoms (3.14.0): a walled city with a hanging palace in a big underlands cavern. */
+    public static boolean kingdomsEnabled() {
+        return readBoolean("kingdoms.enabled", true);
+    }
+
+    /** No Underkingdom starts closer than this to 0,0 (blocks). */
+    public static int kingdomMinDistance() {
+        return Math.max(0, Math.min(100000, readInt("kingdoms.min_distance", 800)));
+    }
+
     public static boolean passesEnabled() {
         return readBoolean("passes.enabled", true);
     }

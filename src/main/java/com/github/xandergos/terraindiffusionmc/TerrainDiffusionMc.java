@@ -68,6 +68,8 @@ public class TerrainDiffusionMc implements ModInitializer {
         com.github.xandergos.terraindiffusionmc.ocean.harbor.HarborSites.register();
         com.github.xandergos.terraindiffusionmc.pass.PassRegistry.register();
         com.github.xandergos.terraindiffusionmc.pass.PassSites.register();
+        com.github.xandergos.terraindiffusionmc.underkingdom.KRegistry.register();
+        com.github.xandergos.terraindiffusionmc.underkingdom.KSites.register();
 
         ModelAssetManager.ensureAssetsReady();
         PipelineModels.load();
@@ -93,6 +95,7 @@ public class TerrainDiffusionMc implements ModInitializer {
                 com.github.xandergos.terraindiffusionmc.overboost.OverboostSites.bind(world);
                 com.github.xandergos.terraindiffusionmc.ocean.harbor.HarborSites.bind(world);
                 com.github.xandergos.terraindiffusionmc.pass.PassSites.bind(world);
+                com.github.xandergos.terraindiffusionmc.underkingdom.KSites.bind(world);
             }
         });
 

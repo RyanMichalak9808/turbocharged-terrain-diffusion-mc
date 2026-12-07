@@ -1,0 +1,11 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 1731045219,
+    "separation": 30,
+    "spacing": 64
+  },
+  "structures": [
+    { "structure": "terrain-diffusion-mc:underkingdom", "weight": 1 }
+  ]
+}
