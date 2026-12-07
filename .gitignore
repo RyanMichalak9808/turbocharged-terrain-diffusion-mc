@@ -24,6 +24,8 @@ atlassian-ide-plugin.xml
 
 # Package Files #
 *.jar
+# Release jars are meant to be committed.
+!releases/**/*.jar
 *.war
 *.nar
 *.ear
