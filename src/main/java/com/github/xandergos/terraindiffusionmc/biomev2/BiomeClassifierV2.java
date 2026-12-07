@@ -21,7 +21,7 @@ public final class BiomeClassifierV2 {
 
     private static volatile boolean worldEnabled = true;
 
-    /** Per world: new worlds on, worlds created before 3.12.0 off so their unexplored land does not seam. */
+    /** Per world: new worlds on, worlds created before 3.11.0 off so their unexplored land does not seam. */
     public static boolean enabled() {
         return worldEnabled;
     }

@@ -101,11 +101,12 @@ public final class SettingsCatalog {
     public static final Category CAVES = new Category("caves", "Caves, Underlands & Ores");
     public static final Category WORLD = new Category("world", "Biomes & Spawn");
     public static final Category OVERBOOST = new Category("overboost", "Overboost Structures");
+    public static final Category OCEANS = new Category("oceans", "Oceans & Harbors");
     public static final Category LOD = new Category("lod", "Distant Horizons & Voxy");
     public static final Category TRAVEL = new Category("travel", "Travel");
     public static final Category TELEMETRY = new Category("telemetry", "Logging & Tools");
 
-    public static final List<Category> CATEGORIES = List.of(PERFORMANCE, TURBINE, CAVES, WORLD, OVERBOOST, LOD, TRAVEL, TELEMETRY);
+    public static final List<Category> CATEGORIES = List.of(PERFORMANCE, TURBINE, CAVES, WORLD, OVERBOOST, OCEANS, LOD, TRAVEL, TELEMETRY);
 
     private static final Map<String, Setting> BY_KEY = new LinkedHashMap<>();
 
@@ -199,6 +200,55 @@ public final class SettingsCatalog {
                 "3-5 guards spawn once on each landing the first time a player reaches it. Clearing them unlocks the landing.");
         bool("shafts.hoist_bells", OVERBOOST, "Hoist Bell travel", Applies.NOW,
                 "Right-click a landing's bell to ride down to the next cleared landing, sneak + right-click to ride up.");
+
+        // Oceans & harbors (3.12.0)
+        bool("oceans.geography", OCEANS, "Ocean geography (new worlds)", Applies.NEW_WORLDS,
+                "Shelves and drop-offs, trenches, ridges, seamounts, atolls, sea stacks, barrier islands and salt marshes. "
+                        + "Changes the sea floor, so existing worlds keep theirs; an operator can switch one with /td-ocean geography on|off.");
+        bool("oceans.shelves", OCEANS, "Shelves and drop-offs", Applies.NEW_CHUNKS,
+                "Shallow sunlit shelves (y 48-60) that end at a sheer drop into deep water.");
+        bool("oceans.trenches", OCEANS, "Abyssal trenches", Applies.NEW_CHUNKS,
+                "Rare rifts in deep basins, down to y -45 (higher on scale 1), with magma vents and basalt pillars.");
+        bool("oceans.ridges", OCEANS, "Mid-ocean ridges", Applies.NEW_CHUNKS, "Long raised ridges with a rift valley along deep basins.");
+        bool("oceans.seamounts", OCEANS, "Seamount chains", Applies.NEW_CHUNKS,
+                "Chains of drowned volcanoes rising to 3-11 blocks under the surface, never breaking it.");
+        bool("oceans.atolls", OCEANS, "Atolls", Applies.NEW_CHUNKS,
+                "Warm water: a reef rim at sea level round a calm lagoon, with one channel to the open sea.");
+        bool("oceans.sea_stacks", OCEANS, "Sea stack archipelagos", Applies.NEW_CHUNKS,
+                "Clusters of narrow rock pillars in shallow water, some with sea arches and tidal caves.");
+        bool("oceans.barrier_islands", OCEANS, "Barrier islands", Applies.NEW_CHUNKS,
+                "Long sandy dunes along wide shelves with tidal inlets, enclosing calm sounds.");
+        bool("oceans.marshes", OCEANS, "Salt marshes", Applies.NEW_CHUNKS,
+                "Flat, wet, temperate coasts become mudflats cut by braided channels, with seagrass tussocks and driftwood.");
+        bool("oceans.kelp_gyres", OCEANS, "Kelp gyres", Applies.NEW_CHUNKS,
+                "Dense kelp forests to the surface with floating mats of lily pads, moss and driftwood.");
+        bool("oceans.volcanic_coasts", OCEANS, "Volcanic coasts", Applies.NEW_CHUNKS,
+                "Black sand beaches of basalt, blackstone and tuff with magma cracks, and pillow lava on the sea floor.");
+        bool("oceans.decoration", OCEANS, "Ocean decoration", Applies.NEW_CHUNKS,
+                "Master switch for the decoration pass below (materials, plants, vents, icebergs, sea caves).");
+        bool("oceans.vents", OCEANS, "Hydrothermal vents and brine pools", Applies.NEW_CHUNKS,
+                "Basalt chimneys, magma, bubble columns and glow lichen on deep floors, with a few ores.");
+        bool("oceans.abyssal_glow", OCEANS, "Bioluminescent abyss", Applies.NEW_CHUNKS,
+                "Sea pickles, glow lichen, sculk veins and glowing stalks on flat floors below y 20.");
+        bool("oceans.icebergs", OCEANS, "Icebergs and pack ice", Applies.NEW_CHUNKS,
+                "Cold seas: tiered packed and blue ice bergs with keels 30+ blocks deep, and pressure ridges.");
+        bool("oceans.sea_caves", OCEANS, "Sea caves and blowholes", Applies.NEW_CHUNKS,
+                "Wave-level caves in coastal cliffs with air pockets and dripstone, some with a blowhole to the top.");
+        bool("oceans.coral_walls", OCEANS, "Coral canyon walls", Applies.NEW_CHUNKS,
+                "Warm water: coral fans and sea pickles down drop-offs and trench walls.");
+        bool("oceans.fjord_cliffs", OCEANS, "Fjord cliffs", Applies.NEW_CHUNKS,
+                "Where steep slopes meet the sea, sand and gravel give way to diorite and andesite cliffs.");
+        bool("oceans.fleet_graveyards", OCEANS, "Fleet graveyards", Applies.NEW_CHUNKS,
+                "3-5 wrecks tangled together on a shallow sandbar. /locate structure terrain-diffusion-mc:fleet_graveyard finds one.");
+        bool("harbors.enabled", OCEANS, "Fortified harbors", Applies.NEW_CHUNKS, "Master switch for the two harbor structures below.");
+        bool("harbors.bastion", OCEANS, "Bastion Harbors", Applies.NEW_CHUNKS,
+                "Walled port towns round a natural cove: seawall, breakwaters, quays, piers, a lighthouse and a hillside town. "
+                        + "/locate structure terrain-diffusion-mc:bastion_harbor finds one.");
+        bool("harbors.citadel", OCEANS, "Sea-Gate Citadels", Applies.NEW_CHUNKS,
+                "Military harbors on rocky headlands: curtain wall, chain-gate bastions, drydocks and a beacon brazier. "
+                        + "/locate structure terrain-diffusion-mc:sea_gate_citadel finds one.");
+        intSetting("harbors.min_distance", OCEANS, "Harbor distance from spawn", Applies.NEW_CHUNKS, 0, 100000,
+                "No harbor within this many blocks of 0,0, so a new world loads as quickly as before.");
 
         // Biomes & spawn
         bool("worldgen.provinces", WORLD, "Provinces", Applies.NEW_CHUNKS,

@@ -63,6 +63,9 @@ public class TerrainDiffusionMc implements ModInitializer {
         Registry.register(BuiltInRegistries.MATERIAL_RULE_TYPE, Identifier.fromNamespaceAndPath(MOD_ID, "underlands"), UnderlandsMaterialRule.CODEC);
         com.github.xandergos.terraindiffusionmc.overboost.OverboostRegistry.register();
         com.github.xandergos.terraindiffusionmc.shaft.ShaftRegistry.register();
+        com.github.xandergos.terraindiffusionmc.ocean.OceanRegistry.register();
+        com.github.xandergos.terraindiffusionmc.ocean.harbor.HarborRegistry.register();
+        com.github.xandergos.terraindiffusionmc.ocean.harbor.HarborSites.register();
 
         ModelAssetManager.ensureAssetsReady();
         PipelineModels.load();
@@ -86,6 +89,7 @@ public class TerrainDiffusionMc implements ModInitializer {
                 ScaledCarvers.bindWorld(world);
                 configureUnderlands(world);
                 com.github.xandergos.terraindiffusionmc.overboost.OverboostSites.bind(world);
+                com.github.xandergos.terraindiffusionmc.ocean.harbor.HarborSites.bind(world);
             }
         });
 
@@ -113,6 +117,7 @@ public class TerrainDiffusionMc implements ModInitializer {
                 com.github.xandergos.terraindiffusionmc.overboost.OverboostCommands.register(dispatcher);
                 com.github.xandergos.terraindiffusionmc.config.ConfigCommand.register(dispatcher);
                 com.github.xandergos.terraindiffusionmc.overboost.vault.VaultCommands.register(dispatcher);
+                com.github.xandergos.terraindiffusionmc.ocean.OceanCommands.register(dispatcher);
         });
     }
 

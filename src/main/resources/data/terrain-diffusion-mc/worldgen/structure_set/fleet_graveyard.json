@@ -1,0 +1,11 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 1468237055,
+    "separation": 12,
+    "spacing": 36
+  },
+  "structures": [
+    { "structure": "terrain-diffusion-mc:fleet_graveyard", "weight": 1 }
+  ]
+}

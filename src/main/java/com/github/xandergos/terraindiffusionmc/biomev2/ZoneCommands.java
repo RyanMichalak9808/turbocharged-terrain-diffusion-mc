@@ -52,7 +52,7 @@ public final class ZoneCommands {
         Vec3 p = c.getSource().getPosition();
         int x = (int) Math.floor(p.x), z = (int) Math.floor(p.z);
         TileView t = TileView.at(x, z);
-        if (t == null) return say(c, "This world does not use Biome Classifier V2 (it was made before 3.12.0, or worldgen.biome_classifier_v2 was off).");
+        if (t == null) return say(c, "This world does not use Biome Classifier V2 (it was made before 3.11.0, or worldgen.biome_classifier_v2 was off).");
         TerrainTags g = t.tags;
         int i = t.index(x, z);
         Zone zone = Zone.byId(g.zone[i]);

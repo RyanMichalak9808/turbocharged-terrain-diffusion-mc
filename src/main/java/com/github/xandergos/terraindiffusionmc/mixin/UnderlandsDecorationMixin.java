@@ -21,6 +21,9 @@ public abstract class UnderlandsDecorationMixin {
 
     @Inject(method = "applyBiomeDecoration", at = @At("RETURN"))
     private void terrainDiffusion$decorateUnderlands(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager, CallbackInfo ci) {
-        if (getBiomeSource() instanceof TerrainDiffusionBiomeSource) UnderlandsDecorator.decorate(level, chunk);
+        if (getBiomeSource() instanceof TerrainDiffusionBiomeSource) {
+            UnderlandsDecorator.decorate(level, chunk);
+            com.github.xandergos.terraindiffusionmc.ocean.OceanDecorator.decorate(level, chunk);
+        }
     }
 }

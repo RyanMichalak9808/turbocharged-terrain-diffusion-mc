@@ -633,6 +633,103 @@ public final class TerrainDiffusionConfig {
         return readBoolean("telemetry.log_structures", true);
     }
 
+    // ---- 3.12.0 Ocean geography ----
+
+    /** Default ocean geography for worlds created from now on (existing worlds keep their own, see /td-ocean geography). */
+    public static boolean newWorldOceanGeography() {
+        return readBoolean("oceans.geography", true);
+    }
+
+    public static boolean oceanShelves() {
+        return readBoolean("oceans.shelves", true);
+    }
+
+    public static boolean oceanTrenches() {
+        return readBoolean("oceans.trenches", true);
+    }
+
+    public static boolean oceanRidges() {
+        return readBoolean("oceans.ridges", true);
+    }
+
+    public static boolean oceanSeamounts() {
+        return readBoolean("oceans.seamounts", true);
+    }
+
+    public static boolean oceanAtolls() {
+        return readBoolean("oceans.atolls", true);
+    }
+
+    public static boolean oceanSeaStacks() {
+        return readBoolean("oceans.sea_stacks", true);
+    }
+
+    public static boolean oceanBarrierIslands() {
+        return readBoolean("oceans.barrier_islands", true);
+    }
+
+    public static boolean oceanMarshes() {
+        return readBoolean("oceans.marshes", true);
+    }
+
+    public static boolean oceanKelpGyres() {
+        return readBoolean("oceans.kelp_gyres", true);
+    }
+
+    public static boolean oceanVolcanicCoasts() {
+        return readBoolean("oceans.volcanic_coasts", true);
+    }
+
+    /** The ocean decoration pass as a whole (materials, plants, vents, icebergs, sea caves). */
+    public static boolean oceanDecoration() {
+        return readBoolean("oceans.decoration", true);
+    }
+
+    public static boolean oceanVents() {
+        return readBoolean("oceans.vents", true);
+    }
+
+    public static boolean oceanAbyssalGlow() {
+        return readBoolean("oceans.abyssal_glow", true);
+    }
+
+    public static boolean oceanIcebergs() {
+        return readBoolean("oceans.icebergs", true);
+    }
+
+    public static boolean oceanSeaCaves() {
+        return readBoolean("oceans.sea_caves", true);
+    }
+
+    public static boolean oceanCoralWalls() {
+        return readBoolean("oceans.coral_walls", true);
+    }
+
+    public static boolean oceanFjordCliffs() {
+        return readBoolean("oceans.fjord_cliffs", true);
+    }
+
+    public static boolean fleetGraveyards() {
+        return readBoolean("oceans.fleet_graveyards", true);
+    }
+
+    public static boolean harborsEnabled() {
+        return readBoolean("harbors.enabled", true);
+    }
+
+    public static boolean bastionHarbors() {
+        return readBoolean("harbors.bastion", true);
+    }
+
+    public static boolean seaGateCitadels() {
+        return readBoolean("harbors.citadel", true);
+    }
+
+    /** No harbor starts closer than this to 0,0 (blocks), so a new world's spawn loads as fast as before. */
+    public static int harborMinDistance() {
+        return Math.max(0, Math.min(100000, readInt("harbors.min_distance", 1024)));
+    }
+
     /** Modular Abyssal Vaults on underlands cavern floors (see overboost.vault.VaultPlanner). */
     // ---- 3.10.0 Deep Shafts: mining strata, mineshaft towers ----
 

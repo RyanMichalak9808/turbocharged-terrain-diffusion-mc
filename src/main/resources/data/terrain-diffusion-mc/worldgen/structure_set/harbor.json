@@ -1,0 +1,12 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 1593851023,
+    "separation": 10,
+    "spacing": 28
+  },
+  "structures": [
+    { "structure": "terrain-diffusion-mc:bastion_harbor", "weight": 3 },
+    { "structure": "terrain-diffusion-mc:sea_gate_citadel", "weight": 2 }
+  ]
+}

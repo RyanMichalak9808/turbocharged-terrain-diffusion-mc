@@ -53,12 +53,24 @@ public final class LocalTerrainProvider {
         public final int height;
         /** Biome Classifier V2 zone and terrain tags for this tile; null for far-lookup tiles and worlds without V2. */
         public volatile com.github.xandergos.terraindiffusionmc.biomev2.TerrainTags tags;
+        /** Ocean geography tags per column ({@link com.github.xandergos.terraindiffusionmc.ocean.OceanTags}), or null. */
+        public final byte[] oceanTags;
 
         public HeightmapData(short[][] heightmap, short[][] biomeIds, int width, int height) {
+            this(heightmap, biomeIds, width, height, null);
+        }
+
+        public HeightmapData(short[][] heightmap, short[][] biomeIds, int width, int height, byte[] oceanTags) {
             this.heightmap = heightmap;
             this.biomeIds  = biomeIds;
             this.width     = width;
             this.height    = height;
+            this.oceanTags = oceanTags;
+        }
+
+        /** Ocean tag at a local column, 0 when there are none. */
+        public int oceanTag(int localZ, int localX) {
+            return oceanTags == null ? 0 : oceanTags[localZ * width + localX] & 0xFF;
         }
     }
 
@@ -218,6 +230,9 @@ public final class LocalTerrainProvider {
      */
     private static final ThreadLocal<int[]> FAR_LOOKUP_DEPTH = ThreadLocal.withInitial(() -> new int[1]);
     private static final ThreadLocal<long[]> FAR_LOOKUP_OPENED = ThreadLocal.withInitial(() -> new long[1]);
+    /** When the current search began; unlike the stale clock, exact checks never restart it. */
+    private static final ThreadLocal<long[]> FAR_LOOKUP_SEARCH_START = ThreadLocal.withInitial(() -> new long[1]);
+    private static final ThreadLocal<int[]> FAR_LOOKUP_SUSPENDED = ThreadLocal.withInitial(() -> new int[1]);
     /** A scope left open by an exception in the search stops answering approximately after this. */
     private static final long FAR_LOOKUP_STALE_NANOS = java.util.concurrent.TimeUnit.SECONDS.toNanos(120);
 
@@ -230,7 +245,10 @@ public final class LocalTerrainProvider {
         int[] depth = FAR_LOOKUP_DEPTH.get();
         if (depth[0] <= 0) {
             depth[0] = 0;
-            FAR_LOOKUP_OPENED.get()[0] = System.nanoTime();
+            // Inside a suspended search (an exact check) the search's clock keeps running.
+            long now = System.nanoTime();
+            FAR_LOOKUP_OPENED.get()[0] = now;
+            if (FAR_LOOKUP_SUSPENDED.get()[0] <= 0) FAR_LOOKUP_SEARCH_START.get()[0] = now;
         }
         depth[0]++;
     }
@@ -241,15 +259,53 @@ public final class LocalTerrainProvider {
         depth[0] = Math.max(0, depth[0] - 1);
     }
 
+    /**
+     * Leaves every far-lookup scope on this thread for a moment (a search's exact check), returning
+     * the depth to hand back to {@link #resumeFarLookup}; the scope's opening time is kept.
+     */
+    public static int suspendFarLookup() {
+        FAR_LOOKUP_SUSPENDED.get()[0]++;
+        int[] depth = FAR_LOOKUP_DEPTH.get();
+        int d = depth[0];
+        depth[0] = 0;
+        return d;
+    }
+
+    /** Re-enters the scopes {@link #suspendFarLookup} left, without restarting their clock. */
+    public static void resumeFarLookup(int d) {
+        FAR_LOOKUP_DEPTH.get()[0] = d;
+        // The exact check may have taken a while: that is not a leaked scope, so restart the stale clock.
+        FAR_LOOKUP_OPENED.get()[0] = System.nanoTime();
+        FAR_LOOKUP_SUSPENDED.get()[0] = Math.max(0, FAR_LOOKUP_SUSPENDED.get()[0] - 1);
+    }
+
+    /** When the current thread's outermost far-lookup scope opened ({@link System#nanoTime}). */
+    public static long farLookupOpenedNanos() {
+        return FAR_LOOKUP_SEARCH_START.get()[0];
+    }
+
     /** Whether the current thread is inside a live far-lookup scope. */
     public static boolean inFarLookup() {
         int[] depth = FAR_LOOKUP_DEPTH.get();
         if (depth[0] <= 0) return false;
         if (System.nanoTime() - FAR_LOOKUP_OPENED.get()[0] > FAR_LOOKUP_STALE_NANOS) {
+            // A long search (a /locate on a CPU can run for minutes) is not a leaked scope: only drop
+            // the scope when no search method is still on this thread's stack.
+            if (searchOnStack()) {
+                FAR_LOOKUP_OPENED.get()[0] = System.nanoTime();
+                return true;
+            }
             depth[0] = 0;
             return false;
         }
         return true;
+    }
+
+    private static final java.util.Set<String> SEARCH_METHODS = java.util.Set.of(
+            "findNearestMapStructure", "findBiomeHorizontal", "findClosestBiome3d");
+
+    private static boolean searchOnStack() {
+        return StackWalker.getInstance().walk(fr -> fr.anyMatch(f -> SEARCH_METHODS.contains(f.getMethodName())));
     }
 
     /** Native pixels per coarse map cell (same conversion WorldPipeline#computeClimate uses). */
@@ -332,6 +388,7 @@ public final class LocalTerrainProvider {
         int H = i2 - i1, W = j2 - j1;
         short[][] heightmap = new short[H][W];
         short[][] biomes = new short[H][W];
+        float[] approxElev = new float[H * W];
         for (int r = 0; r < H; r++) {
             float gz = (i1 + r + 0.5f) / cellBlocks - 0.5f - ci0;
             int rz = (int) Math.floor(gz);
@@ -344,10 +401,17 @@ public final class LocalTerrainProvider {
                 float e00 = elevationM[rz * cW + rx], e01 = elevationM[rz * cW + rx + 1];
                 float e10 = elevationM[(rz + 1) * cW + rx], e11 = elevationM[(rz + 1) * cW + rx + 1];
                 float e = (e00 * (1 - tx) + e01 * tx) * (1 - tz) + (e10 * (1 - tx) + e11 * tx) * tz;
-                heightmap[r][c] = (short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, Math.round(e)));
+                approxElev[r * W + c] = e;
                 biomes[r][c] = cellBiome[cellRow * cW + Math.floorDiv(j1 + c, cellBlocks) - cj0];
             }
         }
+        // Same ocean geography as real tiles (no climate here: warm/cold features are left out).
+        float[] shapedElev = approxElev.clone();
+        com.github.xandergos.terraindiffusionmc.ocean.OceanBathymetry.apply(shapedElev, approxElev, null, null, null,
+                i1, j1, H, W, instanceSeed, scale, horizontal);
+        for (int r = 0; r < H; r++)
+            for (int c = 0; c < W; c++)
+                heightmap[r][c] = (short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, Math.round(shapedElev[r * W + c])));
         HeightmapData data = new HeightmapData(heightmap, biomes, W, H);
         synchronized (APPROXIMATE_CACHE) {
             APPROXIMATE_CACHE.put(key, data);
@@ -561,10 +625,17 @@ public final class LocalTerrainProvider {
         float[] elevFlat = out[0];
         float[] climate  = out[1];
 
+        // Ocean geography reshapes the field the classifier sees too (V2's halo included), so biomes
+        // and zones follow the new sea floor.
+        byte[] oceanTags = new byte[H * W];
+        elevPadded = com.github.xandergos.terraindiffusionmc.ocean.OceanBathymetry.reshape(elevFlat, elevPadded, climate, oceanTags,
+                i1, j1, H, W, instanceSeed, 1, 1);
+        if (v2) halo = com.github.xandergos.terraindiffusionmc.ocean.OceanBathymetry.reshapeHalo(halo, P, climate, i1, j1, H, W, instanceSeed, 1, 1);
+
         var tags = new com.github.xandergos.terraindiffusionmc.biomev2.TerrainTags[1];
         BiomeClassifier.V2Input v2in = v2 ? new BiomeClassifier.V2Input(halo, P, rainFor(i1, j1, i2, j2), false) : null;
         short[] biomeFlat = BiomeClassifier.classify(elevFlat, climate, i1, j1, elevPadded, H, W, NATIVE_RESOLUTION, 1, v2in, tags);
-        HeightmapData data = buildHeightmapData(elevFlat, biomeFlat, H, W);
+        HeightmapData data = buildHeightmapData(elevFlat, biomeFlat, H, W, oceanTags);
         data.tags = tags[0];
         return data;
     }
@@ -608,6 +679,8 @@ public final class LocalTerrainProvider {
         boolean v2 = com.github.xandergos.terraindiffusionmc.biomev2.BiomeClassifierV2.enabled();
         float[] elevSmooth, elevPadded;
         BiomeClassifier.V2Input v2in = null;
+        float[] haloUp = null;
+        int haloP = com.github.xandergos.terraindiffusionmc.biomev2.BiomeClassifierV2.HALO;
         if (v2) {
             // Biome Classifier V2 needs ~100 blocks of real neighbours for topographic position and shore
             // distance, so the elevation is upsampled once over tile + halo and everything is cropped from it.
@@ -622,7 +695,7 @@ public final class LocalTerrainProvider {
             float[] halo = cropFlat(up, oi - P, oj - P, H + 2 * P, W + 2 * P, hH * scale, hW * scale);
             elevSmooth = cropFlat(up, oi, oj, H, W, hH * scale, hW * scale);
             elevPadded = cropFlat(up, oi - 1, oj - 1, H + 2, W + 2, hH * scale, hW * scale);
-            v2in = new BiomeClassifier.V2Input(halo, P, rainFor(i1, j1, i2, j2), false);
+            haloUp = halo;
         } else {
             // Bilinear upsample elevation: (nH, nW) → (nH*scale, nW*scale)
             float[][] elevNative2D = to2D(elevNativeFlat, nH, nW);
@@ -634,11 +707,22 @@ public final class LocalTerrainProvider {
         // Upsample climate (4, nH, nW) → (4, H, W)
         float[] climate = upsampleClimate(climateNativeFlat, nH, nW, cropI1, cropJ1, H, W, scale, nH * scale, nW * scale);
 
+        // Ocean geography reshapes the smooth field (its padded copy and V2's halo too) before the detail
+        // noise and the classifier, so slopes, biomes, zones and the final surface all see the same sea floor.
+        byte[] oceanTags = new byte[H * W];
+        elevPadded = com.github.xandergos.terraindiffusionmc.ocean.OceanBathymetry.reshape(elevSmooth, elevPadded, climate, oceanTags,
+                i1, j1, H, W, instanceSeed, worldScale, scale);
+        if (v2) {
+            haloUp = com.github.xandergos.terraindiffusionmc.ocean.OceanBathymetry.reshapeHalo(haloUp, haloP, climate, i1, j1, H, W,
+                    instanceSeed, worldScale, scale);
+            v2in = new BiomeClassifier.V2Input(haloUp, haloP, rainFor(i1, j1, i2, j2), false);
+        }
+
         float[] elevOut = addElevationNoise(elevSmooth, elevPadded, i1, j1, H, W, pixelSizeM);
 
         var tags = new com.github.xandergos.terraindiffusionmc.biomev2.TerrainTags[1];
         short[] biomeFlat = BiomeClassifier.classify(elevSmooth, climate, i1, j1, elevPadded, H, W, pixelSizeM, 1, v2in, tags);
-        HeightmapData data = buildHeightmapData(elevOut, biomeFlat, H, W);
+        HeightmapData data = buildHeightmapData(elevOut, biomeFlat, H, W, oceanTags);
         data.tags = tags[0];
         return data;
     }
@@ -753,6 +837,10 @@ public final class LocalTerrainProvider {
     }
 
     private static HeightmapData buildHeightmapData(float[] elevFlat, short[] biomeFlat, int H, int W) {
+        return buildHeightmapData(elevFlat, biomeFlat, H, W, null);
+    }
+
+    private static HeightmapData buildHeightmapData(float[] elevFlat, short[] biomeFlat, int H, int W, byte[] tags) {
         short[][] heightmap = new short[H][W];
         short[][] biomeIds  = new short[H][W];
         for (int r = 0; r < H; r++)
@@ -761,6 +849,6 @@ public final class LocalTerrainProvider {
                 heightmap[r][c] = (short) Math.max(-32768, Math.min(32767, (int) Math.floor(e)));
                 biomeIds[r][c]  = biomeFlat[r * W + c];
             }
-        return new HeightmapData(heightmap, biomeIds, W, H);
+        return new HeightmapData(heightmap, biomeIds, W, H, tags);
     }
 }

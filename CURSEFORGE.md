@@ -25,11 +25,11 @@ Turbocharged Terrain Diffusion (TTD) is a Fabric mod built on [Terrain Diffusion
 - **Compress World** (new in 3.9.1): keep the mountain heights of your world scale but squeeze the terrain sideways, for steeper mountains and everything closer together.
 - **Compress Biomes** (new in 3.9.0): on the Customize screen, shrink biomes by a scrunch factor (recommended: 3 at scale 2) so you meet several biomes without exploring thousands of blocks. Mountains and slopes stay exactly the same.
 
-### 62 biome zones and eroded mountains (new in 3.12.0)
+### 62 biome zones and eroded mountains (new in 3.11.0)
 - **Biome Classifier V2** adds 62 ecological and geological zones on top of the vanilla biomes: ocean trenches, seamounts, reefs and kelp forests; sea cliffs, fjord walls, mudflats and black-sand beaches; salt pans, oases, steppe in the rain shadow of mountains, badlands and geothermal terraces; cloud forests, heathland, peat bogs and giant conifer basins; glacial cirques, razor-back arêtes, blockfields and alpine meadows. Every zone sits on a vanilla base biome, so vanilla clients see normal biomes, tints and mobs.
 - Five rock provinces (granite, limestone, red sandstone, volcanic basalt, slate) paint horizontal strata on cliffs, with talus aprons below them, tors and erratics, fallen logs, frost polygons and termite mounds on flat ground.
 - **3D mountain erosion** (inside Turbine v3) carves overhangs under hard caprock, avalanche couloirs, natural arches, honeycomb cliff weathering, frost-wedged ridges and limestone sinkholes. Flat and rolling chunks skip it entirely.
-- New worlds only: worlds made before 3.12.0 keep their biomes. Settings `worldgen.biome_classifier_v2` and `erosion.*`; `/td-zone here|list|stats|find` shows what a spot is.
+- New worlds only: worlds made before 3.11.0 keep their biomes. Settings `worldgen.biome_classifier_v2` and `erosion.*`; `/td-zone here|list|stats|find` shows what a spot is.
 
 ### The Underlands and caves
 - **Deeper worlds:** the bottom of the world is Y -64 at scale 1, -144 at scale 2, -304 at scale 4 and -464 at scale 6.
@@ -56,6 +56,9 @@ Stone foundations reach down to solid rock, so nothing floats. Same seed, same s
 
 ### Mineshaft towers
 A 13 x 13 shaft from a headframe on the surface down to the deep Underlands floor: a chain elevator in the middle, a wrap-around stairway, station decks at the Upper Caverns, Mid-Crust Shelf and floor, and a switchback freight railway down the shaft wall to an unloader bay at the top. The first time you reach a landing, a squad of guards attacks; beat them to unlock it. Then ring a landing's **Hoist Bell** to ride down (right-click) or up (sneak + right-click) to the next unlocked landing. Works with vanilla clients.
+
+### Oceans and fortified harbors
+The sea floor has real shape: continental shelves in turquoise water that end at sheer drop-off walls, abyssal trenches, mid-ocean ridges with magma vents, seamount chains, warm-water atolls, limestone sea stacks with arches, barrier islands, salt marshes, kelp gyres, black-sand volcanic coasts, icebergs, sea caves with blowholes and glowing abyssal plains. Natural coves hold **Bastion Harbors** (seawalls, lighthouse, quays, moored cogs, market and tavern) and rocky coasts **Sea-Gate Citadels** (chain-gate bastions, cannons, drydocks and a beacon keep). Shipwreck **fleet graveyards** lie on the shelves. Harbor sites are worked out in the background, so they never slow down loading the world.
 
 ### Switchback trails
 Every surface mega-structure is linked to the valley below by a **dirt path trail** 150 to 400 blocks long. It is routed along the slope with real hairpin turns, cut into the hillside, walled where it crosses a drop, and stepped with slabs so you never have to jump.
@@ -155,6 +158,9 @@ If the log says `LoadLibrary failed with error 126`, one of the CUDA or cuDNN fi
 | `/locate structure terrain-diffusion-mc:overboost_valley_bridge` | Finds the nearest Massive Valley Bridge. |
 | `/locate structure terrain-diffusion-mc:overboost_underlands_ruin` | Finds the nearest Underlands Ruin. |
 | `/locate structure terrain-diffusion-mc:mineshaft_tower` | Finds the nearest mineshaft tower. |
+| `/locate structure terrain-diffusion-mc:bastion_harbor` | Finds the nearest Bastion Harbor. |
+| `/locate structure terrain-diffusion-mc:sea_gate_citadel` | Finds the nearest Sea-Gate Citadel. |
+| `/locate structure terrain-diffusion-mc:fleet_graveyard` | Finds the nearest fleet graveyard. |
 
 ### Admin and debug tools (operators)
 
@@ -169,6 +175,7 @@ If the log says `LoadLibrary failed with error 126`, one of the CUDA or cuDNN fi
 | `/td-overboost render <x> <z> <name>` | Generates the site and its trail and saves a top-down picture to `ttd-dumps/<name>.png`. |
 | `/td-overboost dump <x> <z> <name>` | Exports the built structure block by block to `ttd-dumps/<name>.vox` (TTD's own debug format, for the renderers in the source repo). |
 | `/td-shaft info\|reset <x> <z>` | Shows a mineshaft tower's landings and which are cleared, or resets them. `/td-shaft spawn <x> <z> <landing>` spawns a landing's guards, `/td-shaft layer <x> <y> <z>` prints a text map of one layer. |
+| `/td-ocean harbors <x> <z> <radius>` | Runs the harbor cove test on every harbor site in range and lists the harbors. `/td-ocean map <x> <z> <size>` draws depth and ocean-feature maps to `ttd-ocean/`, `/td-ocean find <feature> <x> <z> <radius>` finds the nearest atoll, trench, ridge and so on, `/td-ocean geography on\|off` switches the shaped sea floor for this world. |
 | `/td-slice <x\|z> <at> <from> <to>` | Renders a vertical cross-section of the terrain as a PNG in `ttd-slices/`, with ores and lights highlighted. Up to 2048 blocks wide. |
 | `/td-scan <x> <z> <radiusChunks>` | Counts caves, ores, host rock, lights and lava around a point and checks that ocean floors and the bedrock buffer are solid. |
 | `/td-peak <x> <z> <radius>` | Finds the highest ground near a point from the coarse map. |
@@ -200,6 +207,8 @@ Settings are in `config/terrain-diffusion-mc.properties`, created on the first l
 | `worldgen.world_compression` | `0` | Compression factor, rounded to scale/N. `0` = recommended (about 1.5x). |
 | `worldgen.compress_biomes` | `false` | Compress biomes in worlds the server creates (singleplayer sets it on the Customize screen). Existing worlds keep their own setting. |
 | `worldgen.biome_scrunch` | `0` | How much smaller biomes get, 1-6. `0` = recommended for the scale (1.5, 3, 3.5, 4, 4.5, 5 for scales 1-6). |
+| `oceans.geography` | `true` | Shaped sea floors and coasts in new worlds (each feature has its own `oceans.*` switch). |
+| `harbors.enabled` | `true` | Bastion Harbors and Sea-Gate Citadels (`harbors.min_distance` keeps them 1,024 blocks from 0,0). |
 | `travel.dirt_path_speed_boost` | `0.30` | Dirt path speed boost (0.30 = 30% faster, 0 turns it off). |
 | `travel.minecart_max_speed` | `24` | Top minecart speed in blocks per second (8 is vanilla). |
 | `twinscroll.overboost.enabled` | `true` | Overboost mega-structures. |

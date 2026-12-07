@@ -10,7 +10,7 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 /**
  * Whether this world uses Biome Classifier V2 (and the 3D erosion that rides on its tags). Decided once:
  * a world created now follows {@code worldgen.biome_classifier_v2}; a world that already existed
- * (made before 3.12.0) stays off so its unexplored land does not seam against what is already there.
+ * (made before 3.11.0) stays off so its unexplored land does not seam against what is already there.
  * Kept in its own saved-data file so it never touches the other per-world settings.
  */
 public final class BiomeV2State extends SavedData {

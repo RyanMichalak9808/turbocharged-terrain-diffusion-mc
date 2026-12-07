@@ -11,12 +11,49 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer
 
 ## Downloads
-In `releases/3.10.0/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.10.0-cuda-jar.bat` (NVIDIA) or `get-3.10.0-cpu-jar.bat`. It downloads the parts, joins them and checks them.
-- Linux/macOS: `join-3.10.0-jars.sh`, then check the jar against `SHA256SUMS-3.10.0.txt`.
+In `releases/3.12.0/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.12.0-cuda-jar.bat` (NVIDIA) or `get-3.12.0-cpu-jar.bat`. It downloads the parts, joins them and checks them.
+- Linux/macOS: `join-3.12.0-jars.sh`, then check the jar against `SHA256SUMS-3.12.0.txt`.
+- The 3.12.0 jars also include 3.11.0 – Many Biomes and the Trailhead Camps hook below (their first jars).
 
-## 3.12.0 – Many Biomes (source only, jars not rebuilt yet)
-Biome Classifier V2 and 3D mountain erosion. Both are server-side, every block is vanilla and every zone sits on a vanilla base biome, so an unmodded client sees ordinary biomes, tints, weather and mobs. **New worlds only:** worlds made before 3.12.0 keep their biomes and terrain (their stored setting is off), so there is no seam in land nobody has explored yet. Setting `worldgen.biome_classifier_v2` (default on) is read when a world is created.
+## 3.12.0 – Deep Water
+Oceans and coasts with real shape, plus two fortified harbor structures. All server-side (vanilla clients see ordinary blocks). The sea floor is reshaped from the terrain model's own depths while each tile is built, so Distant Horizons, Voxy, `/td-explore` and the coarse `/locate` approximation all see the same oceans. **New worlds only:** worlds made before 3.12.0 keep their old sea floor (an operator can switch it on with `/td-ocean geography on`; already generated chunks never change).
+
+**Bathymetry**
+- **Continental shelves** 3 to 15 blocks deep (turquoise water, Y 48 to 60) that end in a sheer drop-off wall; calcite, diorite and limestone-banded faces with coral fans on warm walls.
+- **Abyssal trenches** down to Y -45 (above the underlands roof), with soul-sand plumes, basalt and obsidian pillars and magma floors.
+- **Mid-ocean ridges** with a central rift, basalt and magma vents.
+- **Seamount chains** that rise from the deep floor but stop 3 to 11 blocks under the surface (tuff and basalt caps).
+- **Atolls** in warm seas: a coral and sand ring around a shallow lagoon with one channel.
+- **Sea stacks and karst archipelagos**: banded limestone pillars with mossy tops, some cut by arches and tidal tunnels.
+- **Barrier islands** with sounds behind them and inlets through them.
+- **Salt marshes and tidal mudflats** on flat, wet, mild coasts: mud, packed mud, coarse dirt, braided channels, seagrass and driftwood.
+- **Kelp forests and sargasso gyres**: kelp to the surface, lily pads and floating mossy driftwood.
+- **Volcanic black-sand coasts** with pillow-lava basalt and magma cracks.
+- **Bioluminescent abyssal plains** below Y 20: glow lichen, sea pickles, sculk veins and sea-lantern stalks.
+
+**Ocean features**
+- Hydrothermal vent fields and brine pools on the deep floor (prismarine and blackstone chimneys, bubble columns, a few gold, copper and lapis ores).
+- Icebergs and pack ice in cold seas, with keels 30+ blocks deep and pressure ridges.
+- Sea caves along rocky coasts, about 45% with a blowhole.
+- Steep coastal cliffs get diorite and andesite faces (fjord walls).
+- **Fleet graveyards** (`terrain-diffusion-mc:fleet_graveyard`): 3 to 5 vanilla shipwrecks together on the shelf.
+
+**Fortified harbors** (one structure set, at most one per 28 x 28 chunk area, never within 1,024 blocks of 0,0)
+- Sites come from the coast's shape: water 8 to 24 deep, land on at least 9 of 16 directions and a single narrow mouth (a concave cove). Gentle land behind it makes a **Bastion Harbor**; steep rocky land or a strait makes a **Sea-Gate Citadel**.
+- **Bastion Harbor** (`terrain-diffusion-mc:bastion_harbor`): crenellated seawall with towers on foundations that go down to bedrock-solid stone (weathered, mossy and cracked near the waterline, stepped footings), breakwater arms that narrow the mouth with a lighthouse and watchtower, quays at Y 64, piers, cranes, moored cogs, a drydock slipway, warehouses, a market square, a tavern, townhouses that step up the slope and a harbor master's keep.
+- **Sea-Gate Citadel** (`terrain-diffusion-mc:sea_gate_citadel`): curtain wall along the rocky shore, chain-gate bastions with sagging chains and an arch with murder holes across the mouth, cannon emplacements, carved drydocks with ship sheds, barracks and a forge, and an inner keep wall around a beacon tower.
+- **Loading the world is never held up by harbors.** The cove test and the harbor layout run on a background worker (`TTD-Harbor-Index`, like the 3.8.6 trail planner) for every harbor site ahead of the players, and its terrain reads queue behind every real chunk's. A chunk only does the work itself if it gets there before the worker, and the answer is the same either way.
+- **`/locate structure`** finds all three structures. It answers from the background index when it can, screens the rest on the coarse map (a harbor needs deep water and land nearby), and runs the real cove test only on candidates that pass, with a 60-second budget so a locate never runs for minutes.
+
+**Settings** (new Oceans & Harbors category): `oceans.geography` and one switch per feature (`oceans.shelves`, `trenches`, `ridges`, `seamounts`, `atolls`, `sea_stacks`, `barrier_islands`, `marshes`, `kelp_gyres`, `volcanic_coasts`, `decoration`, `vents`, `abyssal_glow`, `icebergs`, `sea_caves`, `coral_walls`, `fjord_cliffs`, `fleet_graveyards`), `harbors.enabled`, `harbors.bastion`, `harbors.citadel`, `harbors.min_distance`.
+
+**Operator commands:** `/td-ocean geography [on|off]`, `/td-ocean map x z size [step]` (depth and feature PNGs), `/td-ocean find <feature> x z radius`, `/td-ocean harbors x z radius` (runs the cove test on every harbor site in range), `/td-ocean render x z size name`.
+
+**Not done:** true fjords (drowned glacial valleys) need a valley search over a whole region rather than a per-column change, so only the cliff faces are there. Voxy and Distant Horizons show a harbor only after its chunks are generated (their far terrain is the heightmap).
+
+## 3.11.0 – Many Biomes
+Biome Classifier V2 and 3D mountain erosion. Both are server-side, every block is vanilla and every zone sits on a vanilla base biome, so an unmodded client sees ordinary biomes, tints, weather and mobs. **New worlds only:** worlds made before 3.11.0 keep their biomes and terrain (their stored setting is off), so there is no seam in land nobody has explored yet. Setting `worldgen.biome_classifier_v2` (default on) is read when a world is created.
 
 **Biome Classifier V2 (62 zones)**
 - Runs after the existing data-driven rules and keeps them as the fallback: rivers, mushroom islands, ice spikes and anything no zone claims stay as before. A zone picks the vanilla base biome and rides along as a per-column tag (7 bytes per column on the tile).
@@ -44,7 +81,7 @@ Biome Classifier V2 and 3D mountain erosion. Both are server-side, every block i
 **Cost**
 - V2 adds about 0.1 s or less to a tile on top of the existing build (tile build is dominated by the diffusion windows). No new model and no extra engine: Turbine stays one engine plus the Java fallback. The terrain context reuses per-thread scratch arrays tile after tile; nothing is allocated per column.
 
-## Unreleased – Trailhead Camps (source only, jars not rebuilt yet)
+## Trailhead Camps (first in the 3.12.0 jars)
 - Fortress trails now ask Vast Structures (1.1.0+, by reflection) to place its explorer camp at the trailhead. No-op without it. Setting `twinscroll.overboost.trailhead_camps` (Overboost category, on by default). Works from the trail that is already planned, so no extra world-loading cost.
 
 ## 3.10.0 – Deep Shafts

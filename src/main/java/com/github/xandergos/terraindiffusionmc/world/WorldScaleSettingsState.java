@@ -21,7 +21,9 @@ public final class WorldScaleSettingsState extends SavedData {
             Codec.FLOAT.optionalFieldOf("biome_scrunch", 1.0f).forGetter(WorldScaleSettingsState::biomeScrunch),
             Codec.BOOL.optionalFieldOf("explicit_biomes", false).forGetter(WorldScaleSettingsState::hasExplicitBiomes),
             // Since 3.9.1: blocks per terrain pixel (0 = the world scale, i.e. not compressed).
-            Codec.INT.optionalFieldOf("horizontal_scale", 0).forGetter(st -> st.horizontalScale)
+            Codec.INT.optionalFieldOf("horizontal_scale", 0).forGetter(st -> st.horizontalScale),
+            // Since 3.12.0: ocean geography version (-1 = world saved before it existed).
+            Codec.INT.optionalFieldOf("ocean_geography", -1).forGetter(st -> st.oceanGeography)
     ).apply(instance, WorldScaleSettingsState::new));
 
     private int scale;
@@ -30,11 +32,13 @@ public final class WorldScaleSettingsState extends SavedData {
     private float biomeScrunch;
     private boolean explicitBiomes;
     private int horizontalScale;
+    private int oceanGeography;
 
     private WorldScaleSettingsState(int configuredScale, boolean hasExplicitScale,
                                     boolean compressBiomes, float biomeScrunch, boolean explicitBiomes,
-                                    int horizontalScale) {
+                                    int horizontalScale, int oceanGeography) {
         this.horizontalScale = Math.max(0, horizontalScale);
+        this.oceanGeography = oceanGeography;
         this.scale = WorldScaleManager.clampScale(configuredScale);
         this.explicitScale = hasExplicitScale;
         this.compressBiomes = compressBiomes;
@@ -46,7 +50,7 @@ public final class WorldScaleSettingsState extends SavedData {
      * Creates a default state for worlds that do not yet have saved terrain diffusion settings.
      */
     public static WorldScaleSettingsState createDefault() {
-        return new WorldScaleSettingsState(WorldScaleManager.DEFAULT_SCALE, false, false, 1.0f, false, 0);
+        return new WorldScaleSettingsState(WorldScaleManager.DEFAULT_SCALE, false, false, 1.0f, false, 0, -1);
     }
 
     /**
@@ -110,6 +114,16 @@ public final class WorldScaleSettingsState extends SavedData {
 
     public void setHorizontalScale(int horizontal) {
         this.horizontalScale = Math.max(1, Math.min(scale, horizontal));
+        setDirty();
+    }
+
+    /** Ocean geography version, or -1 when the world was saved before 3.12.0. */
+    public int oceanGeography() {
+        return oceanGeography;
+    }
+
+    public void setOceanGeography(int version) {
+        this.oceanGeography = Math.max(0, version);
         setDirty();
     }
 }

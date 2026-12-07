@@ -77,6 +77,20 @@ public final class WorldScaleManager {
             v2.decide(newWorld && com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.biomeClassifierV2());
         }
         com.github.xandergos.terraindiffusionmc.biomev2.BiomeClassifierV2.setEnabled(v2.enabled());
+        if (worldScaleSettingsState.oceanGeography() < 0) {
+            // New worlds follow oceans.geography; worlds made before 3.12.0 keep their sea floor.
+            boolean on = newWorld && com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.newWorldOceanGeography();
+            worldScaleSettingsState.setOceanGeography(on ? com.github.xandergos.terraindiffusionmc.ocean.OceanGeography.CURRENT : 0);
+        }
+        com.github.xandergos.terraindiffusionmc.ocean.OceanGeography.set(worldScaleSettingsState.oceanGeography());
+    }
+
+    /** Switches the running world's ocean geography (operator command) and persists it. */
+    public static void setOceanGeography(ServerLevel serverWorld, int version) {
+        WorldScaleSettingsState st = serverWorld.getDataStorage().computeIfAbsent(WorldScaleSettingsState.TYPE);
+        st.setOceanGeography(version);
+        com.github.xandergos.terraindiffusionmc.ocean.OceanGeography.set(st.oceanGeography());
+        com.github.xandergos.terraindiffusionmc.pipeline.LocalTerrainProvider.clearCache();
     }
 
     /**
