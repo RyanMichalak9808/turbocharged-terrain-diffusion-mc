@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.13.0 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.14.0 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,10 +11,23 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer
 
 ## Downloads
-In `releases/3.13.0/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.13.0-cuda-jar.bat` (NVIDIA) or `get-3.13.0-cpu-jar.bat`. It downloads the parts, joins them and checks them.
+In `releases/3.14.0/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.14.0-cuda-jar.bat` (NVIDIA) or `get-3.14.0-cpu-jar.bat`. It downloads the parts, joins them and checks them.
 - Linux/macOS: `join-3.13.0-jars.sh`, then check the jar against `SHA256SUMS-3.13.0.txt`.
 - The 3.13.0 jars also include 3.12.0 – Deep Water, 3.11.0 – Many Biomes and the Trailhead Camps hook. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+
+## 3.14.0 – Underkingdom
+A walled underground city in the big underlands caverns, sized to the cavern it finds. Server-side, vanilla blocks only, no client mods. **New worlds only.** Style reference only: no build or schematic from any other pack was copied.
+
+**Where it spawns** (`terrain-diffusion-mc:underkingdom`, `kingdoms.enabled`, `kingdoms.min_distance` 800)
+- A hall must be at least 58 blocks from floor to ceiling over 72 x 72 blocks, with 18 or more blocks of rock above the roof. The sampler scans 16 rays at floor +12, +28 and +44 plus a vertical pillar scan within 24 blocks, picks the best centre within 24 blocks of the grid cell, and stores the whole measured cavern in the structure piece so the build never re-reads terrain.
+- **Never holds up the world.** The search runs on a background worker (`TTD-Kingdom-Index`, low priority behind real chunk reads) ahead of the players. A chunk only computes it itself if it gets there first, with the same answer. `/locate structure terrain-diffusion-mc:underkingdom` uses the index, then the exact check, under a 60 second budget like harbors.
+- Frequency: halls that meet the thresholds were common in the offline measurement (`underlandsKernelCheck -PkernelMode=kingdom`), so the spec thresholds are unchanged. Spacing 64 / separation 30 chunks.
+
+**The city** (built once per site into a sparse canvas, then each chunk only places its own part)
+- Ring of four cliff-carved districts with towers, helical ramps, corbels, gates and a rubble back skirt; Lower Docks with lava or water canals, quays and cranes; avenue causeways with parabolic bridges on two levels (half-block steps), ribs and brazier pillars; terraced farm wedges with a cascade shaft; timber and stone houses with copper roofs; and a central Forge-Sun palace (stepped octagon, copper roof, magma and shroomlight core with tilted rings, flue and chimneys, Sun Stair).
+- Walls and floors reach down through loose ground to real rock; chests carry village loot.
+- Known limits: **not yet tested in a real world** (previews were rendered offline from real underlands data); housing is sparse; the pillar-anchored spire variant is detected but the roof-suspended layout is the one built; docks are quays and cranes only.
 
 ## 3.13.0 – Fjords and Passes
 Closes out the leftover Many Biomes items and adds two new landforms. All server-side, vanilla blocks only. **New worlds only.**
