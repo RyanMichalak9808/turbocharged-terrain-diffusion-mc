@@ -39,7 +39,7 @@ public final class LodeRules {
             new float[]{1, 1, 1, 1, 1, 1, 1, 1}, NONE8);
 
     /**
-     * 3.8.5 (Ryan's playtest: "all the diamonds in one area"): deposits under mountains grow less,
+     * 3.8.5 (playtest feedback: "all the diamonds in one area"): deposits under mountains grow less,
      * fewer deep lodes are diamond, diamonds and emeralds come in small clusters (see the class
      * comment), gold, lapis and redstone are a third as dense and coal, iron and copper about half.
      */

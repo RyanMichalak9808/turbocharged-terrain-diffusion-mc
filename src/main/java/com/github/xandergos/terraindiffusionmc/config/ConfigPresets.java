@@ -6,7 +6,7 @@ import java.util.Map;
 
 /**
  * Quick presets: each one is a set of setting values written over the user's config in one go.
- * Values are based on the 3.6.0 defaults and Ryan's first GPU playtest (GTX 1070 Ti, 12 GB heap):
+ * Values are based on the 3.6.0 defaults and the first GPU playtest (GTX 1070 Ti, 12 GB heap):
  * pre-generation was CPU and memory bound, not GPU bound, and keeping all three terrain models in
  * VRAM ({@code inference.offload_models=false}) avoids a ~1 GB session reload on every stage switch
  * on an 8 GB card.
@@ -77,7 +77,7 @@ public final class ConfigPresets {
                     "distant_horizons.include_underlands", "true",
                     "voxy.radius", "256")));
 
-    // Dedicated-server presets (Ryan's spec, 2026-12-02): split by latency vs. batch throughput on
+    // Dedicated-server presets (2026-12-02 spec): split by latency vs. batch throughput on
     // a GPU host, plus a GPU-less profile. No shaders compete for VRAM on a server, so the caps are
     // higher than single player's, with ~1.3-1.8 GB left below an 8 GB card for the driver, cuDNN
     // workspaces and the protected terrain-model loader (which allocate outside the CUDA arena).

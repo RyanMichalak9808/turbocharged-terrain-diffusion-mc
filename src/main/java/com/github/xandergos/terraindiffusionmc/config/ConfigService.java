@@ -104,7 +104,7 @@ public final class ConfigService {
     static final int BALANCE_VERSION = 1;
 
     /**
-     * 3.8.5 balance pass (Ryan's playtest): {key, old value, new value, preset}. A config file keeps
+     * 3.8.5 balance pass (playtest feedback): {key, old value, new value, preset}. A config file keeps
      * every value it was written with, so without this an existing install would keep the old,
      * much higher rates. A value is only changed when it still equals the old default (or the old
      * Showcase value while Showcase is the active preset), so hand-picked values stay.
