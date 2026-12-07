@@ -2,7 +2,8 @@
 
 Each release has its own folder. Inside it, a build that has several files (jar parts plus a download script) gets its own subfolder, such as `3.5.1/cuda/`. A build that is a single jar sits directly in the release folder.
 
-- [`3.10.0/`](3.10.0/): Minecraft 26.3 (current)
+- [`3.12.0/`](3.12.0/): Minecraft 26.3 (current; includes 3.11.0 – Many Biomes, which has no jars of its own)
+- [`3.10.0/`](3.10.0/): Minecraft 26.3
 - [`3.9.2/`](3.9.2/): Minecraft 26.3
 - [`3.9.1/`](3.9.1/): Minecraft 26.3
 - [`3.9.0/`](3.9.0/): Minecraft 26.3
@@ -22,7 +23,23 @@ Each release has its own folder. Inside it, a build that has several files (jar 
 - [`3.5.1/`](3.5.1/): Minecraft 26.3
 - [`2.2.0/`](2.2.0/): Minecraft 1.21.11 (old)
 
-## 3.10.0 – Deep Shafts, for Minecraft 26.3 (current)
+## 3.12.0 – Deep Water, for Minecraft 26.3 (current)
+
+Files are in [`3.12.0/`](3.12.0/): the CUDA and CPU builds each have their own subfolder ([`cuda/`](3.12.0/cuda/), [`cpu/`](3.12.0/cpu/)) with their parts and download script. Needs Fabric Loader 0.20.1+, Fabric API and **Java 25**. Each jar is split into parts because GitHub refuses files over 100 MB.
+
+**Windows:** download the script for the jar you want and double-click it. It downloads the parts, joins them and checks the result. The finished jar appears next to the script, ready for your `mods` folder.
+
+| Build | Script | Needs |
+|-------|--------|-------|
+| **CUDA** (NVIDIA, GTX 1070 / 10-series OK) | [`get-3.12.0-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.12.0/cuda/get-3.12.0-cuda-jar.bat) (4 parts, 374 MB) | CUDA 12.x + **cuDNN 8.9.7** on PATH, see [`CUDA_INSTALL.md`](../CUDA_INSTALL.md) |
+| **CPU** (any machine, slower) | [`get-3.12.0-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.12.0/cpu/get-3.12.0-cpu-jar.bat) (2 parts, 102 MB) | Nothing |
+
+**Linux/macOS, or if you cloned the repo:** run `3.12.0/join-3.12.0-jars.sh`. It joins whichever parts are present and checks them against [`SHA256SUMS-3.12.0.txt`](3.12.0/SHA256SUMS-3.12.0.txt).
+
+3.12.0 – Deep Water: mining strata in the cave field (Upper Crust and Mid-Crust shelves, alpine core ores, tectonic ravines, cavern overhangs, cliff scaffolding) and mineshaft towers from the surface to the deep underlands floor, with guarded landings, Hoist Bells and a switchback freight railway. New chunks only. See [`CHANGELOG.md`](../CHANGELOG.md).
+
+
+## 3.10.0 – Deep Shafts, for Minecraft 26.3
 
 Files are in [`3.10.0/`](3.10.0/): the CUDA and CPU builds each have their own subfolder ([`cuda/`](3.10.0/cuda/), [`cpu/`](3.10.0/cpu/)) with their parts and download script. Needs Fabric Loader 0.20.1+, Fabric API and **Java 25**. Each jar is split into parts because GitHub refuses files over 100 MB.
 
