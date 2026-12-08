@@ -42,6 +42,12 @@ public final class ShaftCommands {
                                         .then(Commands.argument("landing", IntegerArgumentType.integer(1)).executes(ShaftCommands::spawn)))))
                         .then(Commands.literal("guards").then(Commands.argument("x", IntegerArgumentType.integer())
                                 .then(Commands.argument("z", IntegerArgumentType.integer()).executes(ShaftCommands::guards))))
+                        .then(Commands.literal("hanging").then(Commands.argument("x", IntegerArgumentType.integer())
+                                .then(Commands.argument("z", IntegerArgumentType.integer())
+                                        .then(Commands.argument("radius", IntegerArgumentType.integer(16, 512)).executes(ShaftCommands::hanging)))))
+                        .then(Commands.literal("floor").then(Commands.argument("x", IntegerArgumentType.integer())
+                                .then(Commands.argument("z", IntegerArgumentType.integer())
+                                        .then(Commands.argument("radius", IntegerArgumentType.integer(16, 2048)).executes(ShaftCommands::floorBand)))))
                         .then(Commands.literal("ride").then(Commands.argument("x", IntegerArgumentType.integer())
                                 .then(Commands.argument("z", IntegerArgumentType.integer())
                                         .then(Commands.argument("station", IntegerArgumentType.integer(0)).executes(ShaftCommands::ride)))))
@@ -83,6 +89,100 @@ public final class ShaftCommands {
                 .append(", cavern exits at turns ").append(java.util.Arrays.toString(t.exits()));
         ctx.getSource().sendSuccess(() -> Component.literal(sb.toString()), false);
         return 1;
+    }
+
+    /**
+     * Finds placed blocks (not natural terrain) hanging over 12+ blocks of air in the loaded chunks
+     * around a point, and lists the worst 16x16x16 cells with their most common block.
+     */
+    private static int hanging(CommandContext<CommandSourceStack> ctx) {
+        ServerLevel level = ctx.getSource().getLevel();
+        int x = IntegerArgumentType.getInteger(ctx, "x"), z = IntegerArgumentType.getInteger(ctx, "z");
+        int r = IntegerArgumentType.getInteger(ctx, "radius");
+        java.util.Map<String, int[]> cells = new java.util.HashMap<>();
+        java.util.Map<String, java.util.Map<String, Integer>> kinds = new java.util.HashMap<>();
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        int chunks = 0;
+        for (int cx = (x - r) >> 4; cx <= (x + r) >> 4; cx++) {
+            for (int cz = (z - r) >> 4; cz <= (z + r) >> 4; cz++) {
+                var chunk = level.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null) continue;
+                chunks++;
+                for (int bx = 0; bx < 16; bx++) {
+                    for (int bz = 0; bz < 16; bz++) {
+                        int wx = (cx << 4) + bx, wz = (cz << 4) + bz;
+                        int air = 0;
+                        for (int y = level.getMinY() + 1; y < level.getMaxY(); y++) {
+                            BlockState st = chunk.getBlockState(p.set(wx, y, wz));
+                            if (st.isAir()) {
+                                air++;
+                                continue;
+                            }
+                            if (air >= 12 && placed(st)) {
+                                String key = (wx >> 4) + "," + (y >> 4) + "," + (wz >> 4);
+                                cells.computeIfAbsent(key, k -> new int[1])[0]++;
+                                kinds.computeIfAbsent(key, k -> new java.util.HashMap<>())
+                                        .merge(BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath(), 1, Integer::sum);
+                            }
+                            air = 0;
+                        }
+                    }
+                }
+            }
+        }
+        StringBuilder sb = new StringBuilder("hanging placed blocks in " + chunks + " loaded chunks: " + cells.size() + " cells");
+        cells.entrySet().stream().sorted((a, b) -> b.getValue()[0] - a.getValue()[0]).limit(12).forEach(e -> {
+            String[] k = e.getKey().split(",");
+            var top = kinds.get(e.getKey()).entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(3).toList();
+            sb.append("\n  ").append(Integer.parseInt(k[0]) * 16 + 8).append(' ').append(Integer.parseInt(k[1]) * 16 + 8).append(' ')
+                    .append(Integer.parseInt(k[2]) * 16 + 8).append(": ").append(e.getValue()[0]).append(' ').append(top);
+        });
+        ctx.getSource().sendSuccess(() -> Component.literal(sb.toString()), false);
+        return cells.size();
+    }
+
+    /** Blocks a structure places (wood, rails, fences, chains, bricks...), as opposed to natural terrain. */
+    private static boolean placed(BlockState s) {
+        if (!s.getFluidState().isEmpty()) return false;
+        String id = BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
+        return id.contains("plank") || id.contains("fence") || id.contains("log") || id.contains("rail") || id.contains("chain")
+                || id.contains("scaffolding") || id.contains("cobweb") || id.contains("bricks") || id.contains("lantern")
+                || id.contains("slab") || id.contains("stairs") || id.contains("wall") || id.equals("torch") || id.contains("wood");
+    }
+
+    /**
+     * How much solid rock lies between the world's bottom and the first air of each column, on a
+     * grid around a point (loaded or generated chunks only).
+     */
+    private static int floorBand(CommandContext<CommandSourceStack> ctx) {
+        ServerLevel level = ctx.getSource().getLevel();
+        int x = IntegerArgumentType.getInteger(ctx, "x"), z = IntegerArgumentType.getInteger(ctx, "z");
+        int r = IntegerArgumentType.getInteger(ctx, "radius");
+        java.util.List<Integer> bands = new java.util.ArrayList<>();
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        int step = Math.max(4, r / 16);
+        for (int wx = x - r; wx <= x + r; wx += step) {
+            for (int wz = z - r; wz <= z + r; wz += step) {
+                var chunk = level.getChunkSource().getChunkNow(wx >> 4, wz >> 4);
+                if (chunk == null) continue;
+                int y = level.getMinY();
+                while (y < level.getMaxY() && !chunk.getBlockState(p.set(wx, y, wz)).isAir()
+                        && chunk.getBlockState(p).getFluidState().isEmpty()) y++;
+                bands.add(y - level.getMinY());
+            }
+        }
+        if (bands.isEmpty()) {
+            ctx.getSource().sendFailure(Component.literal("no loaded chunks there"));
+            return 0;
+        }
+        java.util.Collections.sort(bands);
+        var ul = com.github.xandergos.terraindiffusionmc.underlands.UnderlandsLayout.current();
+        String msg = String.format(java.util.Locale.ROOT,
+                "rock under the first air/fluid, %d columns: min %d, 10%% %d, median %d, 90%% %d, max %d blocks above min_y %d (underlands floor band %d..%d)",
+                bands.size(), bands.get(0), bands.get(bands.size() / 10), bands.get(bands.size() / 2), bands.get(bands.size() * 9 / 10),
+                bands.get(bands.size() - 1), level.getMinY(), ul.floorY(), ul.topY());
+        ctx.getSource().sendSuccess(() -> Component.literal(msg), false);
+        return bands.get(bands.size() / 2);
     }
 
     /** Lists every shaft guard in the tower's column (type, position, home, target), then leashes strays. */

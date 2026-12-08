@@ -49,6 +49,12 @@ public class ShaftInclinePiece extends StructurePiece {
     static final int X0 = 11, X1 = X0 + LANE - 1;
     /** Most a single run descends (2 flat cells at each end). */
     static final int MAX_DROP = LANE - 4;
+    /** Longest scaffolding ladder from a deck down to a cavern floor. */
+    static final int MAX_LADDER = 64;
+    /** Longest trestle post down to a cavern floor. */
+    static final int MAX_POST = 240;
+    /** Lava within this many blocks of the incline, decks and ladders is sealed (it set the wood on fire). */
+    static final int LAVA_MARGIN = 10;
 
     final ShaftLayout layout;
     private List<Cell> cells;
@@ -73,7 +79,8 @@ public class ShaftInclinePiece extends StructurePiece {
     static BoundingBox box(ShaftLayout l) {
         int[] st = l.stations();
         int low = l.landingY(st[st.length - 1]);
-        return new BoundingBox(l.cx() + 7, low - 1, l.cz() + 2, l.cx() + X1 + 2, l.s0() + 6, l.cz() + 7);
+        return new BoundingBox(l.cx() + 7 - LAVA_MARGIN + 3, low - MAX_LADDER - 2, l.cz() + 2 - LAVA_MARGIN,
+                l.cx() + X1 + 2 + LAVA_MARGIN, l.s0() + 6, l.cz() + 7 + LAVA_MARGIN);
     }
 
     @Override
@@ -171,6 +178,8 @@ public class ShaftInclinePiece extends StructurePiece {
         int cx = layout.cx(), cz = layout.cz();
         List<Cell> cs = cells();
         int[] ys = stationYs();
+        // 0. No lava near the timber.
+        sealLava(level, chunkBB, p);
         // 1. Clearance: the tunnel over every rail, and the station rooms.
         for (Cell c : cs) {
             for (int z = cz + 3; z <= cz + 6; z++) {
@@ -200,7 +209,7 @@ public class ShaftInclinePiece extends StructurePiece {
         // 2. Station decks and balconies, with a scaffolding ladder down to the floor when they hang in a cavern.
         for (int i = 0; i < decks.length; i++) {
             int y = decks[i];
-            scaffoldDown(level, chunkBB, p, cx + 8, y, cz + 2);
+            scaffoldDown(level, chunkBB, p, cx + ShaftLayout.DECK_DX, y, cz + ShaftLayout.DECK_DZ, cx, cz);
             for (int x = cx + 7; x <= cx + 9; x++) {
                 for (int z = cz + 3; z <= cz + 6; z++) set(level, chunkBB, p.set(x, y, z), y < 0 ? Blocks.POLISHED_DEEPSLATE.defaultBlockState() : PLANKS);
             }
@@ -234,12 +243,15 @@ public class ShaftInclinePiece extends StructurePiece {
             if (Math.floorMod(rel, 4) != 0 && rel != X0 - 1 && rel != X1 + 1) continue;
             if (!chunkBB.isInside(p.set(c.x(), c.y() - 2, c.z()))) continue;
             if (!level.getBlockState(p).isAir()) continue;
+            // Posts reach the floor of even a huge cavern (3.14.4: up to 240 blocks, so the track no
+            // longer hangs in mid-air); long ones are log columns.
             int drop = 0;
-            while (drop < 48 && level.getBlockState(p.set(c.x(), c.y() - 2 - drop, c.z())).isAir()
+            while (drop < MAX_POST && level.getBlockState(p.set(c.x(), c.y() - 2 - drop, c.z())).isAir()
                     && p.getY() > level.getMinY()) drop++;
-            boolean grounded = drop < 48 && !level.getBlockState(p).isAir();
+            boolean grounded = drop < MAX_POST && !level.getBlockState(p).isAir();
             if (grounded) {
-                for (int k = 0; k < drop; k++) set(level, chunkBB, p.set(c.x(), c.y() - 2 - k, c.z()), POST);
+                BlockState post = drop > 24 ? Blocks.SPRUCE_LOG.defaultBlockState() : POST;
+                for (int k = 0; k < drop; k++) set(level, chunkBB, p.set(c.x(), c.y() - 2 - k, c.z()), post);
             } else {
                 pinToWall(level, chunkBB, p, c);
             }
@@ -257,16 +269,71 @@ public class ShaftInclinePiece extends StructurePiece {
         for (int i = 1; i < ys.length; i++) spawnCart(level, chunkBB, false, cx + X0, ys[i] + 1, cz + 5);
     }
 
-    /** A scaffolding column beside a deck, from just above it down to the floor (if within 48 blocks). */
-    private static void scaffoldDown(WorldGenLevel level, BoundingBox chunkBB, BlockPos.MutableBlockPos p, int x, int deckY, int z) {
+    /**
+     * A scaffolding ladder beside a deck, flush with it, down to the cavern floor (up to
+     * {@value #MAX_LADDER} blocks). The ladder is only built when its foot opens onto the floor: a
+     * side cell with two blocks of headroom, or one carved through up to three blocks of rock.
+     * Before 3.14.4 a ladder dropped into a crevice could leave you boxed in by rock at the bottom.
+     */
+    private static void scaffoldDown(WorldGenLevel level, BoundingBox chunkBB, BlockPos.MutableBlockPos p, int x, int deckY, int z,
+                                     int cx, int cz) {
         if (!chunkBB.isInside(p.set(x, deckY, z))) return;
         int n = 0;
-        while (n < 48 && level.getBlockState(p.set(x, deckY - n, z)).isAir()) n++;
-        if (n < 3 || n >= 48) return;
+        while (n <= MAX_LADDER && level.getBlockState(p.set(x, deckY - 1 - n, z)).isAir()) n++;
+        if (n < 2 || n > MAX_LADDER) return;
+        int foot = deckY - n; // first scaffold block above the floor is at foot
+        // A way out at the foot: the nearest side opening, carving through at most 3 blocks.
+        int[][] dirs = {{0, -1}, {1, 0}, {-1, 0}, {0, 1}};
+        int bestDir = -1, bestK = 99;
+        for (int d = 0; d < 4; d++) {
+            for (int k = 1; k <= 4; k++) {
+                int ox = x + dirs[d][0] * k, oz = z + dirs[d][1] * k;
+                if (Math.abs(ox - cx) <= ShaftLayout.RADIUS && Math.abs(oz - cz) <= ShaftLayout.RADIUS) break; // tower wall
+                if (level.getBlockState(p.set(ox, foot, oz)).isAir() && level.getBlockState(p.set(ox, foot + 1, oz)).isAir()) {
+                    if (k < bestK && (k == 1 || chunkBB.isInside(p.set(x + dirs[d][0], foot, z + dirs[d][1])))) {
+                        bestK = k;
+                        bestDir = d;
+                    }
+                    break;
+                }
+            }
+        }
+        if (bestDir < 0) return; // a dead end: no ladder rather than a trap
+        for (int k = 1; k < bestK; k++) {
+            int ox = x + dirs[bestDir][0] * k, oz = z + dirs[bestDir][1] * k;
+            set(level, chunkBB, p.set(ox, foot, oz), AIR);
+            set(level, chunkBB, p.set(ox, foot + 1, oz), AIR);
+        }
         BlockState sc = Blocks.SCAFFOLDING.defaultBlockState()
                 .setValue(net.minecraft.world.level.block.ScaffoldingBlock.DISTANCE, 0)
                 .setValue(net.minecraft.world.level.block.ScaffoldingBlock.BOTTOM, false);
-        for (int y = deckY + 1; y > deckY - n; y--) set(level, chunkBB, p.set(x, y, z), sc);
+        // Flush with the deck, with headroom to step onto it.
+        set(level, chunkBB, p.set(x, deckY + 1, z), AIR);
+        set(level, chunkBB, p.set(x, deckY + 2, z), AIR);
+        for (int y = deckY; y >= foot; y--) set(level, chunkBB, p.set(x, y, z), sc);
+    }
+
+    /**
+     * Seals lava near the incline, its decks and ladders: lava under the cavern roof dripped onto
+     * the timber and set it alight. Lava in open air is removed; lava in the rock becomes rock.
+     */
+    private void sealLava(WorldGenLevel level, BoundingBox chunkBB, BlockPos.MutableBlockPos p) {
+        BoundingBox b = getBoundingBox();
+        int x0 = Math.max(b.minX(), chunkBB.minX()), x1 = Math.min(b.maxX(), chunkBB.maxX());
+        int z0 = Math.max(b.minZ(), chunkBB.minZ()), z1 = Math.min(b.maxZ(), chunkBB.maxZ());
+        int y0 = Math.max(b.minY(), level.getMinY() + 1), y1 = Math.min(b.maxY() + 24, level.getMaxY() - 1);
+        for (int x = x0; x <= x1; x++) {
+            for (int z = z0; z <= z1; z++) {
+                for (int y = y0; y <= y1; y++) {
+                    BlockState st = level.getBlockState(p.set(x, y, z));
+                    if (!st.getFluidState().is(net.minecraft.tags.FluidTags.LAVA)) continue;
+                    boolean open = level.getBlockState(p.set(x, y - 1, z)).isAir();
+                    p.set(x, y, z);
+                    level.setBlock(p, open || !st.getFluidState().isSource() ? AIR
+                            : y < 0 ? Blocks.DEEPSLATE.defaultBlockState() : Blocks.STONE.defaultBlockState(), 2);
+                }
+            }
+        }
     }
 
     private void pinToWall(WorldGenLevel level, BoundingBox chunkBB, BlockPos.MutableBlockPos p, Cell c) {

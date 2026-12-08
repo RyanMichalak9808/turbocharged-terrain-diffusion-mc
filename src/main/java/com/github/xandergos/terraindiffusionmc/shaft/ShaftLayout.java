@@ -23,6 +23,8 @@ import java.util.Arrays;
  */
 public record ShaftLayout(int cx, int cz, int s0, int jBot, int[] floors, int[] stations, int[] exits) {
     public static final int CYCLE = 28;
+    /** The ladder column beside every outside deck, from the tower centre. */
+    public static final int DECK_DX = 8, DECK_DZ = 2;
     public static final int SIDE = 7;
     public static final int RADIUS = 6;
     /** Headframe height above the surface landing (walls, then the sheave beam). */

@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.14.3 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.14.4 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,9 +11,19 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer
 
 ## Downloads
-In `releases/3.14.3/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.14.3-cuda-jar.bat` (NVIDIA) or `get-3.14.3-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.14.3-jars.sh`, then check the jar against `SHA256SUMS-3.14.3.txt`.
+In `releases/3.14.4/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.14.4-cuda-jar.bat` (NVIDIA) or `get-3.14.4-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.14.4-jars.sh`, then check the jar against `SHA256SUMS-3.14.4.txt`.
+
+## 3.14.4 – Grounded Timber
+More fixes from Ryan's playtest of the mineshaft towers and the cave scaffolding. New chunks only.
+- **No more useless balconies in huge caves.** A tower landing only gets a doorway and an outside balcony when there is cavern floor within 64 blocks below it (checked on the real terrain beside the tower). Landings that would open onto a bottomless cavern stay closed.
+- **Ladders you can always use.** The scaffolding ladder from a balcony or station deck now starts flush with the deck, reaches up to 64 blocks down (was 48), and is only built when its foot opens onto the floor: it uses an open side or cuts a short passage (up to 3 blocks) through the rock. A ladder that would end boxed in by rock is not built.
+- **Cliff scaffolding climbs all the way.** Where a scaffolding tower passes a rock ledge or shelf, the ledge is cut through instead of leaving a gap. Towers are only built when both columns stand on the floor.
+- **No more planks hanging from the roof.** Cliff scaffolding stood against rock bulges hanging from the cavern roof and bridged the gap with wide plank decks. The rock face now has to rise from the floor and cover 80% of the tower's height, and the catwalk must sit within 3 blocks of the rock. The rail incline's trestle posts now reach the floor of even a huge cavern (up to 240 blocks, log columns when long), so the track no longer floats.
+- **Lava no longer burns the timber.** Underlands roofs have rare lava drips (0.06% of roof faces, on purpose). Within 10 blocks of cliff scaffolding and of a tower's incline, decks and ladders, lava is now removed (in open air) or turned to rock (in the roof).
+- New operator scans: `/td-shaft hanging <x> <z> <radius>` (placed blocks hanging over 12+ blocks of air) and `/td-shaft floor <x> <z> <radius>` (rock between the world bottom and the first air).
+- **Answers, no change:** the rock under the underlands is by design. The floor keeps 12 blocks above the world bottom and then rises with the land above it (on average a fifth of the underlands' height), so at scale 3 the first air is typically 40 to 50 blocks above the bottom. The "second underlands" is the Mid-Crust Shelf from 3.10.0 – Deep Shafts: a solid rock layer across the middle of tall underlands (u 0.42 to 0.56) for strip mining, which splits them into an upper and a lower cavern level. It can be turned off with `strata.mid_shelf=false`.
 
 ## 3.14.3 – Steady Shafts
 Fixes from Ryan's playtest of the 3.10.0 mineshaft towers.

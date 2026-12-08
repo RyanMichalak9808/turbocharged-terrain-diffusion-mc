@@ -52,7 +52,8 @@ public class ShaftTowerStructure extends Structure {
         if (!TerrainDiffusionConfig.shaftTowersEnabled()) return Optional.empty();
         UnderlandsLayout ul = UnderlandsLayout.current();
         int cx = context.chunkPos().getMinBlockX() + 8, cz = context.chunkPos().getMinBlockZ() + 8;
-        ShaftLayout layout = plan(cx, cz, ul, new NoiseProbe(context));
+        ShaftLayout layout = plan(cx, cz, ul, new NoiseProbe(context, cx, cz),
+                new NoiseProbe(context, cx + ShaftLayout.DECK_DX, cz + ShaftLayout.DECK_DZ));
         if (layout == null) return Optional.empty();
         return Optional.of(new GenerationStub(new BlockPos(cx, layout.s0(), cz), builder -> {
             builder.addPiece(new ShaftTowerPiece(layout));
@@ -68,9 +69,8 @@ public class ShaftTowerStructure extends Structure {
     }
 
     record NoiseProbe(NoiseColumn col, int minY) implements Probe {
-        NoiseProbe(GenerationContext c) {
-            this(c.chunkGenerator().getBaseColumn(c.chunkPos().getMinBlockX() + 8, c.chunkPos().getMinBlockZ() + 8,
-                    c.heightAccessor(), c.randomState()), c.heightAccessor().getMinY());
+        NoiseProbe(GenerationContext c, int x, int z) {
+            this(c.chunkGenerator().getBaseColumn(x, z, c.heightAccessor(), c.randomState()), c.heightAccessor().getMinY());
         }
 
         @Override
@@ -80,7 +80,7 @@ public class ShaftTowerStructure extends Structure {
     }
 
     /** The tower plan at a site, or null when the site is unsuitable. */
-    static ShaftLayout plan(int cx, int cz, UnderlandsLayout ul, Probe probe) {
+    static ShaftLayout plan(int cx, int cz, UnderlandsLayout ul, Probe probe, Probe deck) {
         int sea = ul.seaLevel();
         TerrainColumns.Cursor cur = new TerrainColumns.Cursor();
         int s0 = cur.surfaceY(cx, cz);
@@ -120,11 +120,16 @@ public class ShaftTowerStructure extends Structure {
         stations.add(Math.max(1, Math.min(jBot - 1, Math.round((s0 - upper) / (float) c))));
         if (hasMid) stations.add(Math.max(1, Math.min(jBot - 1, Math.round((s0 - (midTop + midBottom) / 2f) / c))));
         stations.add(jBot);
-        // Cavern exits: C0 landings with open cavern air where the doorway would be.
+        // Cavern exits: C0 landings whose outside balcony opens into cavern air AND has a floor
+        // within ladder reach below it. In a huge cavern a balcony with nothing under it was a
+        // useless platform (3.14.4), so those landings stay closed.
         TreeSet<Integer> exits = new TreeSet<>();
         for (int j = 1; j <= jBot; j++) {
             int y = s0 - c * j;
-            if (!stations.contains(j) && probe.air(y + 1) && probe.air(y + 2) && probe.air(y + 3)) exits.add(j);
+            if (stations.contains(j) || !deck.air(y + 1) || !deck.air(y + 2) || !deck.air(y + 3)) continue;
+            int drop = 0;
+            while (drop <= ShaftInclinePiece.MAX_LADDER && deck.air(y - drop)) drop++;
+            if (drop <= ShaftInclinePiece.MAX_LADDER) exits.add(j);
         }
         TreeSet<Integer> floors = new TreeSet<>(stations);
         for (int j = 2; j < jBot; j += 2) floors.add(j);
