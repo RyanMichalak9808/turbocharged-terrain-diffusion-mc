@@ -7,6 +7,7 @@ import com.github.xandergos.terraindiffusionmc.world.WorldScaleManager;
 import com.github.xandergos.terraindiffusionmc.world.WorldScaleSelectionState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.Tooltip;
@@ -62,6 +63,17 @@ public final class WorldScaleSettingsScreen extends Screen {
     private int horizontal;
     private boolean horizontalTouched;
 
+    /** Height reserved at the bottom for the info lines and the Done/Cancel buttons. */
+    private static final int FOOTER_HEIGHT = 62;
+    private final List<AbstractWidget> scrollWidgets = new java.util.ArrayList<>();
+    private final List<Integer> scrollBase = new java.util.ArrayList<>();
+    private int scroll;
+    private int maxScroll;
+    private int contentHeight;
+    private int viewTop;
+    private int viewBottom;
+    private int viewShift;
+
     public WorldScaleSettingsScreen(Screen parentScreen) {
         super(Component.translatable("terrain-diffusion-mc.world_settings.title"));
         this.parentScreen = parentScreen;
@@ -100,7 +112,11 @@ public final class WorldScaleSettingsScreen extends Screen {
         int cx = this.width / 2;
         int left = cx - (LABEL_WIDTH + CONTROL_WIDTH + 8) / 2;
         int x = left + LABEL_WIDTH + 8;
-        int y = Math.max(34, this.height / 2 - 100);
+        scrollWidgets.clear();
+        scrollBase.clear();
+        viewTop = 34;
+        viewBottom = Math.max(viewTop + 20, this.height - FOOTER_HEIGHT);
+        int y = viewTop;
 
         addCentered(this.title.copy().withStyle(ChatFormatting.WHITE), cx, 20);
 
@@ -112,7 +128,7 @@ public final class WorldScaleSettingsScreen extends Screen {
         scaleButton.setTooltip(Tooltip.create(Component.literal(
                 "Blocks per terrain pixel. Higher = bigger, taller terrain (mountains up to ~"
                         + "590 blocks at scale 2). Scale 2 is the default.")));
-        addRenderableWidget(scaleButton);
+        row(scaleButton);
         y += ROW_HEIGHT;
 
         addLabel("Compress World", left, y);
@@ -128,7 +144,7 @@ public final class WorldScaleSettingsScreen extends Screen {
                 : "Squeezes the terrain sideways. Mountains keep the height of your world scale but get "
                         + "narrower and steeper, and valleys, coasts and biomes come closer together.")));
         worldButton.active = scale > 1;
-        addRenderableWidget(worldButton);
+        row(worldButton);
         y += ROW_HEIGHT;
 
         addLabel("World Compression", left, y);
@@ -151,7 +167,7 @@ public final class WorldScaleSettingsScreen extends Screen {
                 "How many times narrower the terrain gets. Slopes get that many times steeper; heights don't "
                         + "change. The choices are your scale divided by a whole number, so the terrain is drawn "
                         + "exactly like a smaller world scale with this scale's heights.")));
-        addRenderableWidget(worldFactorButton);
+        row(worldFactorButton);
         y += ROW_HEIGHT;
 
         addLabel("Compress Biomes", left, y);
@@ -165,7 +181,7 @@ public final class WorldScaleSettingsScreen extends Screen {
                 "Shrinks biome patches so you meet more biomes without exploring huge areas. "
                         + "Only the climate and biome layout are scrunched: mountains, heights and slopes "
                         + "stay exactly as the world scale makes them.")));
-        addRenderableWidget(compressButton);
+        row(compressButton);
         y += ROW_HEIGHT;
 
         addLabel("Scrunch Factor", left, y);
@@ -174,7 +190,7 @@ public final class WorldScaleSettingsScreen extends Screen {
                 "How many times smaller biomes get (1-6). 3 means each biome is about a third as wide, "
                         + "so roughly 9x as many biomes fit in the same area. Above the recommendation biomes "
                         + "turn patchy and stop lining up with the land under them.")));
-        addRenderableWidget(slider);
+        row(slider);
         recommendButton = Button.builder(Component.literal("R"), b -> {
                     scrunchTouched = false;
                     scrunch = BiomeCompression.recommendedFactor(effectiveHorizontal());
@@ -184,7 +200,7 @@ public final class WorldScaleSettingsScreen extends Screen {
                 .bounds(x + CONTROL_WIDTH - 20, y, 20, 20)
                 .tooltip(Tooltip.create(Component.literal("Use the recommended factor for this world scale.")))
                 .build();
-        addRenderableWidget(recommendButton);
+        row(recommendButton);
         y += ROW_HEIGHT;
 
         addLabel("Mountain Erosion", left, y);
@@ -194,7 +210,7 @@ public final class WorldScaleSettingsScreen extends Screen {
         erosionButton.setTooltip(Tooltip.create(Component.literal(
                 "3D erosion on steep mountains: overhangs, couloirs, natural arches and karst sinkholes. "
                         + "Off gives smooth heightmap mountains. Needs the Biome Classifier V2 (on by default).")));
-        addRenderableWidget(erosionButton);
+        row(erosionButton);
         y += ROW_HEIGHT;
 
         addLabel("Caves", left, y);
@@ -206,7 +222,7 @@ public final class WorldScaleSettingsScreen extends Screen {
                 "Mining strata: a solid crust under the surface for branch and strip mining, with ravines, "
                         + "alpine ores, cliff scaffolding and mineshaft towers. Classic: the caverns from before "
                         + "the mining strata, with no crust shelf, no ravines and no towers.")));
-        addRenderableWidget(cavesButton);
+        row(cavesButton);
         y += ROW_HEIGHT;
 
         addLabel("Mineshaft Towers", left, y);
@@ -216,22 +232,29 @@ public final class WorldScaleSettingsScreen extends Screen {
         towersButton.setTooltip(Tooltip.create(Component.literal(
                 "13x13 shaft towers with an elevator-like Hoist Bell, guards and a rail incline, from a surface "
                         + "headframe down to the deep caverns. Work with either cave style.")));
-        addRenderableWidget(towersButton);
-        y += ROW_HEIGHT + 4;
+        row(towersButton);
+        y += ROW_HEIGHT;
+        contentHeight = y - viewTop;
+        maxScroll = Math.max(0, contentHeight - (viewBottom - viewTop));
+        scroll = Math.max(0, Math.min(scroll, maxScroll));
+        int shift = maxScroll == 0 ? Math.min(8, (viewBottom - viewTop - contentHeight) / 2) : 0;
+        viewShift = shift;
+        applyScroll();
 
-        worldLine = new StringWidget(0, y, this.width, 9, Component.empty(), this.font);
-        infoLine1 = new StringWidget(0, y + 12, this.width, 9, Component.empty(), this.font);
-        infoLine2 = new StringWidget(0, y + 24, this.width, 9, Component.empty(), this.font);
+        // Footer: pinned to the bottom so Done and Cancel stay on screen at any window size or GUI scale.
+        int fy = this.height - FOOTER_HEIGHT + 4;
+        worldLine = new StringWidget(0, fy, this.width, 9, Component.empty(), this.font);
+        infoLine1 = new StringWidget(0, fy + 11, this.width, 9, Component.empty(), this.font);
+        infoLine2 = new StringWidget(0, fy + 22, this.width, 9, Component.empty(), this.font);
         addRenderableWidget(worldLine);
         addRenderableWidget(infoLine1);
         addRenderableWidget(infoLine2);
-        y += 44;
-
+        int by = this.height - 26;
         this.addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onDonePressed())
-                .bounds(cx - BUTTON_WIDTH - 5, y, BUTTON_WIDTH, 20)
+                .bounds(cx - BUTTON_WIDTH - 5, by, BUTTON_WIDTH, 20)
                 .build());
         this.addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), b -> onClose())
-                .bounds(cx + 5, y, BUTTON_WIDTH, 20)
+                .bounds(cx + 5, by, BUTTON_WIDTH, 20)
                 .build());
         refresh();
     }
@@ -306,7 +329,52 @@ public final class WorldScaleSettingsScreen extends Screen {
     }
 
     private void addLabel(String text, int x, int y) {
-        addRenderableWidget(new StringWidget(x, y + 6, LABEL_WIDTH, 9, Component.literal(text), this.font));
+        row(new StringWidget(x, y + 6, LABEL_WIDTH, 9, Component.literal(text), this.font));
+    }
+
+    /** Adds a widget that scrolls with the option list. */
+    private <T extends AbstractWidget> T row(T widget) {
+        addRenderableWidget(widget);
+        scrollWidgets.add(widget);
+        scrollBase.add(widget.getY());
+        return widget;
+    }
+
+    /** Moves every scrolling widget to its offset and hides those not fully inside the list area. */
+    private void applyScroll() {
+        for (int i = 0; i < scrollWidgets.size(); i++) {
+            AbstractWidget w = scrollWidgets.get(i);
+            int y = scrollBase.get(i) - scroll + viewShift;
+            w.setY(y);
+            w.visible = y >= viewTop && y + w.getHeight() <= viewBottom;
+        }
+    }
+
+    private void scrollTo(int target) {
+        int next = Math.max(0, Math.min(target, maxScroll));
+        if (next != scroll) {
+            scroll = next;
+            applyScroll();
+        }
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (maxScroll > 0 && scrollY != 0) {
+            scrollTo(scroll - (int) Math.signum(scrollY) * ROW_HEIGHT);
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override
+    public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        if (maxScroll > 0) {
+            int key = event.key();
+            if (key == 267 /* Page Down */) { scrollTo(scroll + 3 * ROW_HEIGHT); return true; }
+            if (key == 266 /* Page Up */) { scrollTo(scroll - 3 * ROW_HEIGHT); return true; }
+        }
+        return super.keyPressed(event);
     }
 
     private void addCentered(Component text, int centerX, int y) {
