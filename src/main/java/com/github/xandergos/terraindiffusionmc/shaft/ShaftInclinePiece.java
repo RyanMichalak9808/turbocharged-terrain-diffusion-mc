@@ -35,8 +35,9 @@ import java.util.List;
  * <p>Two parallel lanes run along +x next to the tower (z = cz+4 and cz+5), {@value #LANE} cells
  * long. Each run descends 1:1 on powered rails (ascending rail shapes) between flat ends and turns
  * onto the other lane through a U-turn, so the track zigzags down from the surface headframe past
- * every station deck to the deep underlands floor. Each station's turn has a stop rail (an
- * unpowered powered rail with a lever beside it) next to the deck, which opens into the tower. The
+ * every station deck to the deep underlands floor. Every stop (the top bay, each station and the
+ * bottom) has two brake rails (unpowered powered rails, with a lever beside them to send a cart
+ * off) behind a plain rail that keeps the powered track's signal out, next to the deck. The
  * top ends in an unloader bay: a terminal rail over a hopper that empties hopper minecarts into a
  * chest. Every rail cell has a support block; in open caverns timber posts drop to the floor or,
  * when the floor is out of reach, beams pin the track to the nearest rock wall.</p>
@@ -123,13 +124,21 @@ public class ShaftInclinePiece extends StructurePiece {
                     }
                     Kind kind = Kind.POWERED;
                     boolean rs = p >= 2 && (p - 2) % 6 == 0;
-                    if (lastRun && i + 2 < ys.length) {
-                        // Station stop at the west end of the arriving run, isolated by a plain rail.
-                        if (p == LANE - 1) kind = Kind.STOP;
-                        else if (p == LANE - 2) kind = Kind.RAIL;
+                    if (lastRun) {
+                        // Station (and bottom) stop at the west end of the arriving run: two brake
+                        // rails, so an arriving cart halts before it reaches the cart parked there,
+                        // isolated from the powered track by a plain rail.
+                        if (p >= LANE - 2) kind = Kind.STOP;
+                        else if (p == LANE - 3) kind = Kind.RAIL;
                         if (p >= LANE - 3) rs = false;
                     }
-                    if (lastRun && i + 2 == ys.length && p >= LANE - 2) rs = false;
+                    if (i == 0 && r == 0) {
+                        // Top stop at the unloader bay, the same way round: brakes on the two flat
+                        // cells, a plain rail, and the powered climb starting one cell further on.
+                        if (p < 2) kind = Kind.STOP;
+                        else if (p == 2) kind = Kind.RAIL;
+                        rs = p == 3 || (p > 3 && (p - 2) % 6 == 0);
+                    }
                     out.add(new Cell(x, ry, z, shape, kind, rs));
                 }
                 y -= d;
@@ -211,9 +220,11 @@ public class ShaftInclinePiece extends StructurePiece {
                 case RAIL -> Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, c.shape());
             };
             set(level, chunkBB, p.set(c.x(), c.y(), c.z()), rail);
-            if (c.kind() == Kind.STOP) {
-                set(level, chunkBB, p.set(c.x(), c.y() - 1, cz + 6), PLANKS);
-                set(level, chunkBB, p.set(c.x(), c.y(), cz + 6), Blocks.LEVER.defaultBlockState()
+            if (c.kind() == Kind.STOP && c.x() == cx + X0) {
+                // One lever per stop, on the outer side: it powers both brake rails to send a cart off.
+                int lz = c.z() == cz + 4 ? cz + 3 : cz + 6;
+                set(level, chunkBB, p.set(c.x(), c.y() - 1, lz), PLANKS);
+                set(level, chunkBB, p.set(c.x(), c.y(), lz), Blocks.LEVER.defaultBlockState()
                         .setValue(LeverBlock.FACE, AttachFace.FLOOR).setValue(LeverBlock.FACING, Direction.WEST));
             }
         }

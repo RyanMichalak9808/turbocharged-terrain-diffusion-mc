@@ -21,6 +21,8 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -99,6 +101,7 @@ public final class ShaftEncounters {
             BlockPos pos = player.blockPosition();
             ShaftLayout tower = towerAt(level, pos);
             if (tower == null) continue;
+            leash(level, tower, pos.getY());
             int f = tower.floorForFeet(pos.getY());
             if (f <= 0) continue;
             ShaftState st = state(level);
@@ -150,6 +153,7 @@ public final class ShaftEncounters {
             if (guard == null) continue;
             guard.addTag(tag);
             guard.addTag(GUARD_TAG);
+            keepOnLanding(guard, tower, f);
             guard.setPersistenceRequired();
             guard.setCustomName(Component.literal("Shaft Guard"));
             level.addFreshEntityWithPassengers(guard);
@@ -160,6 +164,69 @@ public final class ShaftEncounters {
         if (trigger != null) trigger.sendOverlayMessage(Component.literal("Shaft guards on landing " + f + "! Clear them to unlock its Hoist Bell."));
         if (spawned == 0) unlock(level, tower, f);
         return spawned;
+    }
+
+    /** Home radius around the landing deck centre. */
+    private static final int HOME_RADIUS = 4;
+    /** Blocks above or below its landing a guard may stray before it is walked back. */
+    private static final double LEASH_DY = 2.5;
+    /** Beyond this it is put straight back on its landing. */
+    private static final double SNAP_DY = 8;
+
+    private static BlockPos home(ShaftLayout tower, int f) {
+        return new BlockPos(tower.cx() + 3, tower.floorY(f) + 1, tower.cz() + 3);
+    }
+
+    /**
+     * Ties a guard to its landing. Left alone, guards wandered off up (and down) the stairway, the
+     * only walkable way off the deck. The home stops random strolls and chases outside it; the
+     * extra goal walks a guard back when it ends up outside anyway.
+     */
+    static void keepOnLanding(Mob guard, ShaftLayout tower, int f) {
+        guard.setHomeTo(home(tower, f), HOME_RADIUS);
+        if (guard instanceof PathfinderMob pm) pm.getGoalSelector().addGoal(4, new MoveTowardsRestrictionGoal(pm, 1.0));
+    }
+
+    /**
+     * Every check: guards of this tower near the player that have left their landing are walked
+     * back (or, far off, put back). Covers guards from before 3.14.3 and ones reloaded from disk,
+     * which have no return goal.
+     */
+    static int leash(ServerLevel level, ShaftLayout tower, int playerY) {
+        int moved = 0;
+        AABB box = new AABB(tower.cx() - 7, playerY - 48, tower.cz() - 7, tower.cx() + 8, playerY + 48, tower.cz() + 8);
+        for (Mob mob : level.getEntitiesOfClass(Mob.class, box, m -> m.isAlive() && m.entityTags().contains(GUARD_TAG))) {
+            int f = guardFloor(mob, tower);
+            if (f < 0) continue;
+            BlockPos home = home(tower, f);
+            if (!mob.hasHome()) mob.setHomeTo(home, HOME_RADIUS);
+            double dy = mob.getY() - home.getY();
+            if (Math.abs(dy) < LEASH_DY) continue;
+            LivingEntity target = mob.getTarget();
+            if (target != null && Math.abs(target.getY() - home.getY()) < LEASH_DY) continue; // fighting on the landing
+            mob.setTarget(null);
+            moved++;
+            // Walk back; put back when far off or when there is no path (stuck on a ledge).
+            if (Math.abs(dy) > SNAP_DY || !mob.getNavigation().moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 1.0)) {
+                mob.getNavigation().stop();
+                mob.teleportTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5);
+            }
+        }
+        return moved;
+    }
+
+    /** The landing index from a guard's tower tag, or -1 when it guards another tower. */
+    private static int guardFloor(Mob mob, ShaftLayout tower) {
+        String prefix = TAG_PREFIX + tower.id() + ":floor:";
+        for (String t : mob.entityTags()) {
+            if (!t.startsWith(prefix)) continue;
+            try {
+                return Integer.parseInt(t.substring(prefix.length()));
+            } catch (NumberFormatException e) {
+                return -1;
+            }
+        }
+        return -1;
     }
 
     private static @Nullable Mob makeGuard(ServerLevel level, float depth, RandomSource rnd, BlockPos pos) {

@@ -65,7 +65,7 @@ Every surface mega-structure is linked to the valley below by a **dirt path trai
 
 ### Faster travel
 - Walking on **dirt paths is 30% faster**, and the same goes for the horse you ride.
-- **Minecarts with a player reach 24 blocks/s** on long, straight track (level or a steady 1:1 slope), and slow back down to vanilla speed before curves and track ends.
+- **Minecarts with a player reach 24 blocks/s** on long, straight, level track, and slow back down to vanilla speed before curves and track ends.
 
 ### Terrain explorer
 - Run `/td-explore` to open an interactive map of your world in your web browser: biome map, elevation, temperature and humidity heatmaps, a legend, a hover readout, and a copyable `/tp` command for any spot.

@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.14.2 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.14.3 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,10 +11,17 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer
 
 ## Downloads
-In `releases/3.14.2/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.14.2-cuda-jar.bat` (NVIDIA) or `get-3.14.2-cpu-jar.bat`. It downloads the parts, joins them and checks them.
-- Linux/macOS: `join-3.13.0-jars.sh`, then check the jar against `SHA256SUMS-3.13.0.txt`.
-- The 3.13.0 jars also include 3.12.0 – Deep Water, 3.11.0 – Many Biomes and the Trailhead Camps hook. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+In `releases/3.14.3/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.14.3-cuda-jar.bat` (NVIDIA) or `get-3.14.3-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.14.3-jars.sh`, then check the jar against `SHA256SUMS-3.14.3.txt`.
+
+## 3.14.3 – Steady Shafts
+Fixes from Ryan's playtest of the 3.10.0 mineshaft towers.
+- **Carts no longer stop and roll back on the incline.** The cause was the 3.10.0 change that let the minecart speed boost (24 m/s) run on straight 1:1 slopes: the old minecart physics can't follow a slope that fast, so the cart overshot the track, stalled and rolled back, or jumped off where the slope meets flat track. Slopes are back to vanilla speed (the boost still works on long, straight, level track). A test ride with a seated cart now climbs from the Upper Caverns station (y -63) to the headframe (y 77) without stopping, and rides back down to the station. **This part also fixes towers that are already generated.**
+- **Carts stop at every station and at the top.** Each stop (top unloader bay, stations, bottom) now has two brake rails behind a plain rail, so an arriving cart halts instead of hitting the cart parked there and bouncing back down. Flip the lever beside the stop to send a cart off. New towers only.
+- **Stair railings are two fences high.** One fence per step rose a block at a time, so neighbouring posts never joined and you could slip between them. A second fence over each step now overlaps the next one and the railing joins up. New towers only.
+- **Guards stay on their landing.** They used to wander or chase up the stairway, the only walkable way off the deck. Each guard now has a home on its landing (it won't stroll or chase beyond it), and while a player is in the tower, guards more than 2.5 blocks above or below their landing are walked back, or put back when they are stuck or far off. This also applies to guards that already spawned.
+- New operator test commands: `/td-shaft guards <x> <z>` (lists a tower's guards and walks strays back) and `/td-shaft ride <x> <z> <station>` (a logged test ride on the incline).
 
 ## 3.14.2 – Dry Halls
 First test of the Underkingdom on a real (CPU) server, seed 12345, new world. `/locate structure terrain-diffusion-mc:underkingdom` found a site in 88 s (the first call, before the background index had anything), the city generated whole with no errors in the log, and the blocks read back from the region files match the design. A flood fill over those real chunks reaches about 37,000 standing spots from the east avenue, including the bridges, the palace halls and the crown deck; about 80 percent of house doors are reachable.

@@ -243,7 +243,11 @@ public class ShaftTowerPiece extends StructurePiece {
         for (int[] st : new int[][]{a, b}) {
             if (st == null) continue;
             int res = ShaftLayout.stepResidue(st[0], st[1]);
+            // Two fences over every step: one rail alone rises a block per step, so neighbouring
+            // posts never met and players slipped between them; the second layer overlaps the next
+            // post's first, and the fences join into a solid rail.
             if (Math.floorMod(off - 1, ShaftLayout.CYCLE) == res && layout.stepExists(st[0], st[1], y - 1)) return FENCE;
+            if (Math.floorMod(off - 2, ShaftLayout.CYCLE) == res && layout.stepExists(st[0], st[1], y - 2)) return FENCE;
         }
         return AIR;
     }

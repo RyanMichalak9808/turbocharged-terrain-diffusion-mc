@@ -125,8 +125,8 @@ public final class TravelBoosts {
 
     /**
      * The per-tick move limit for a cart under the old minecart physics. Returns vanilla's limit
-     * unless a player rides the cart on straight track (level, or a straight 1:1 incline since
-     * 3.10.0) that continues the same way for {@value #LOOKAHEAD_BLOCKS} blocks ahead -- so carts drop to vanilla speed before curves,
+     * unless a player rides the cart on straight, level track that continues the same way for
+     * {@value #LOOKAHEAD_BLOCKS} blocks ahead -- so carts drop to vanilla speed before curves,
      * slopes and track ends, which the old physics can't take faster without derailing.
      */
     public static double minecartMaxSpeed(AbstractMinecart cart, ServerLevel level, double vanilla) {
@@ -145,7 +145,6 @@ public final class TravelBoosts {
         RailShape shape = shapeOf(state);
         Vec3 motion = cart.getDeltaMovement();
         Direction ahead;
-        int rise = 0;
         switch (shape) {
             case EAST_WEST, ASCENDING_EAST, ASCENDING_WEST -> {
                 if (Math.abs(motion.x) < 1.0e-4) return vanilla;
@@ -159,28 +158,18 @@ public final class TravelBoosts {
                 return vanilla;
             }
         }
-        // 3.10.0: straight 1:1 inclines (the mineshaft tower rail incline) count too. Ascending
-        // track continues one block higher (going up) or lower (going down) per block.
-        if (shape.isSlope()) rise = ascendsToward(shape) == ahead ? 1 : -1;
+        // Slopes stay at vanilla speed. 3.10.0 boosted straight 1:1 inclines too, but the old physics
+        // can't follow a slope faster than vanilla: carts overshot the rail, stalled where the slope
+        // meets flat track and rolled back, or jumped off on the way down (3.14.3 test ride).
+        if (shape.isSlope()) return vanilla;
 
         BlockPos.MutableBlockPos probe = pos.mutable();
         for (int i = 0; i < LOOKAHEAD_BLOCKS; i++) {
             probe.move(ahead);
-            if (rise != 0) probe.move(0, rise, 0);
             BlockState next = level.getBlockState(probe);
             if (!BaseRailBlock.isRail(next) || shapeOf(next) != shape) return vanilla;
         }
         return configured;
-    }
-
-    /** The direction an ascending rail climbs toward. */
-    private static Direction ascendsToward(RailShape shape) {
-        return switch (shape) {
-            case ASCENDING_EAST -> Direction.EAST;
-            case ASCENDING_WEST -> Direction.WEST;
-            case ASCENDING_NORTH -> Direction.NORTH;
-            default -> Direction.SOUTH;
-        };
     }
 
     private static RailShape shapeOf(BlockState state) {
