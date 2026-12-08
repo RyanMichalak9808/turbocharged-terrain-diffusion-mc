@@ -157,11 +157,25 @@ public final class Turbine {
         OnnxRunner r = runner;
         if (r != null && n >= minGpuPoints) {
             if (r.submit(n, x, y, z, surface, out)) return;
-            runner = null;
-            status = "java (GPU failed at runtime)";
-            r.close();
+            retire(r);
         }
         evaluateJava(s, n, x, y, z, surface, out);
+    }
+
+    /**
+     * Drops a runner that failed. A runner that was only replaced by a live reload (settings menu, /td-reload) is
+     * not a failure and must never clear the new runner: workers that were mid-request on the old one just use
+     * the Java kernel for that one call.
+     */
+    private static void retire(OnnxRunner r) {
+        if (r.closed && runner != r) return;
+        synchronized (Turbine.class) {
+            if (runner == r) {
+                runner = null;
+                status = "java (GPU failed at runtime)";
+            }
+        }
+        r.close();
     }
 
     /** The Java fallback, directly. */
@@ -205,7 +219,7 @@ public final class Turbine {
         final Map<String, OnnxTensor> tableTensors = new HashMap<>();
         final UnderlandsSeed seed;
         private final LinkedBlockingQueue<Piece> queue = new LinkedBlockingQueue<>();
-        private volatile boolean closed;
+        private volatile boolean closed, closeDone;
         private volatile boolean failed;
         private Thread thread;
         // Reused input buffers (dispatcher thread only).
@@ -405,16 +419,18 @@ public final class Turbine {
         }
 
         @Override
-        public void close() {
+        public synchronized void close() {
+            if (closeDone) return;
             closed = true;
             if (thread != null) {
                 thread.interrupt();
                 try {
-                    thread.join(5000);
+                    thread.join(30_000);
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                 }
             }
+            closeDone = true;
             Piece q;
             while ((q = queue.poll()) != null) q.done.countDown();
             for (OnnxTensor t : tableTensors.values()) t.close();

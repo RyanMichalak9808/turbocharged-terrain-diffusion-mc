@@ -94,6 +94,18 @@ public final class TurbineV3 {
         vanillaFallbacks.incrementAndGet();
     }
 
+    /** Drops a failed runner; one merely replaced by a live reload must not clear its successor. */
+    private static void retire(Runner r) {
+        if (r.closed && runner != r) return;
+        synchronized (TurbineV3.class) {
+            if (runner == r) {
+                runner = null;
+                status = "java (GPU failed at runtime)";
+            }
+        }
+        r.close();
+    }
+
     /** (Re)configures for a loaded world. Call after {@link Turbine#configure}. */
     public static synchronized void configure(UnderlandsLayout layout) {
         Runner old = runner;
@@ -201,9 +213,7 @@ public final class TurbineV3 {
                 done = true;
                 gpuChunks.incrementAndGet();
             } else {
-                runner = null;
-                status = "java (GPU failed at runtime)";
-                r.close();
+                retire(r);
             }
         }
         if (!done) TurbineV3Kernel.run(corners, surface, minY, sections, sea, lavaLevel, column);
@@ -249,7 +259,7 @@ public final class TurbineV3 {
         private final Map<Integer, Bucket> buckets = new LinkedHashMap<>(16, 0.75f, true);
         private final OnnxTensor seaTensor, lavaTensor, surfaceTensor;
         private final FloatBuffer surfaceBuf;
-        private volatile boolean closed, failed;
+        private volatile boolean closed, failed, closeDone;
         private Thread thread;
 
         Runner(int batch, int windowMicros, boolean wantGpu, boolean useGraph, UnderlandsLayout layout) throws OrtException {
@@ -459,16 +469,18 @@ public final class TurbineV3 {
         }
 
         @Override
-        public void close() {
+        public synchronized void close() {
+            if (closeDone) return;
             closed = true;
             if (thread != null) {
                 thread.interrupt();
                 try {
-                    thread.join(5000);
+                    thread.join(30_000);
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                 }
             }
+            closeDone = true;
             Request q;
             while ((q = queue.poll()) != null) q.done.countDown();
             for (Bucket b : buckets.values()) b.close();

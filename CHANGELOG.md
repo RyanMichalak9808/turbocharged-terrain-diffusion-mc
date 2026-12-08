@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.16.6 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.16.7 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,9 +11,13 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer
 
 ## Downloads
-In `releases/3.16.6/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.16.6-cuda-jar.bat` (NVIDIA) or `get-3.16.6-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.16.6-jars.sh`, then check the jar against `SHA256SUMS-3.16.5.txt`.
+In `releases/3.16.7/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.16.7-cuda-jar.bat` (NVIDIA) or `get-3.16.7-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.16.7-jars.sh`, then check the jar against `SHA256SUMS-3.16.7.txt`.
+
+## 3.16.7 – Steady Reload
+- **Live settings changes no longer stall world generation.** Applying a preset or changing a setting while chunks were generating rebuilt the Turbine v3 sessions. Workers that were mid-request on the old session counted that as a GPU failure and switched the new session off, so every chunk after the change fell back to the slow Java kernel. A replaced session no longer disables its successor, and the old session now finishes its running batch (up to 30 s) before its GPU memory is freed.
+- **Fixed the jar download scripts.** `get-3.16.4-*.bat` and `get-3.16.6-*.bat` carried the hash of another build, so they reported good jars as corrupted. The jars were fine; the scripts now have the right hashes.
 
 ## 3.16.6 – Treasure Tiers
 - **Fishing loot in the harbor houses.** Barrels and chests in Bastion Harbor and Sea-Gate Citadel houses now draw on fishing tables: the fisher village table, fish, fishing treasure and junk, shipwreck supplies and treasure, underwater ruin loot. Taverns and homes gained chests.
