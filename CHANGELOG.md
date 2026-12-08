@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.16.9 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.16.10 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,9 +11,14 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer
 
 ## Downloads
-In `releases/3.16.9/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.16.9-cuda-jar.bat` (NVIDIA) or `get-3.16.9-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.16.9-jars.sh`, then check the jar against `SHA256SUMS-3.16.9.txt`.
+In `releases/3.16.10/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.16.10-cuda-jar.bat` (NVIDIA) or `get-3.16.10-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.16.10-jars.sh`, then check the jar against `SHA256SUMS-3.16.10.txt`.
+
+## 3.16.10 – True Depths
+Found by an in-world test of every change since 3.13.0 on a real 26.3 server (CPU, with C2ME installed).
+- **Ancient Cities really are more common now.** 3.16.2 gave the deep dark priority in the bottom 60 blocks of the underlands, on the belief that cities start 37 blocks above the world bottom. In 26.3 the vanilla city starts at a fixed y -27, and on scale 2 and taller worlds that height is far up inside the underlands, so the fix never reached it (the test world's closest city was still 960 blocks from spawn, as before 3.16.2). The deep dark now also has priority in a 24-block slab around y -27, wherever its region noise says so. New chunks only.
+- **Fleet graveyard wrecks sit on the seabed.** The 3.16.9 wrecks were set one block above the sea floor the terrain tiles report, which is itself one block above the placed seabed, so hulls floated 1 to 5 blocks over the floor. They now rest on it like vanilla shipwrecks.
 
 ## 3.16.9 – Safe Wrecks
 - **Fleet graveyards no longer read terrain two chunks away.** Vanilla's shipwreck piece measures the seabed over its whole footprint (up to 28 blocks long), which reached two chunks from the chunk being generated. C2ME logged about 27 "Detected unsafe terrain read during worldgen" errors for `fleet_graveyard`. Fleet graveyard wrecks are now `terrain-diffusion-mc:fleet_wreck` pieces: the same vanilla shipwreck templates and loot tables, but the seabed height comes from the terrain tiles, so no neighbouring chunk is read.

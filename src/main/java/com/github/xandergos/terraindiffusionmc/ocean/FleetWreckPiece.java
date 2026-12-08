@@ -99,7 +99,10 @@ public class FleetWreckPiece extends TemplateStructurePiece {
             int n = Math.max(1, size.getX() * size.getZ());
             for (int dx = 0; dx < size.getX(); dx++) {
                 for (int dz = 0; dz < size.getZ(); dz++) {
-                    int h = c.surfaceY(templatePosition.getX() + dx, templatePosition.getZ() + dz) + 1;
+                    // The tile surface reads one block above the placed sea floor, so a hull set on
+                    // surfaceY + 1 floated a block or more over the seabed (3.16.10); vanilla sets
+                    // it on the first free block above the floor.
+                    int h = c.surfaceY(templatePosition.getX() + dx, templatePosition.getZ() + dz) + (beached ? 1 : 0);
                     if (beached) h = Math.max(h, 63);
                     min = Math.min(min, h);
                     sum += h;
