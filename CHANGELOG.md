@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.16.8 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.16.9 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,9 +11,14 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer
 
 ## Downloads
-In `releases/3.16.8/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.16.8-cuda-jar.bat` (NVIDIA) or `get-3.16.8-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.16.8-jars.sh`, then check the jar against `SHA256SUMS-3.16.8.txt`.
+In `releases/3.16.9/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.16.9-cuda-jar.bat` (NVIDIA) or `get-3.16.9-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.16.9-jars.sh`, then check the jar against `SHA256SUMS-3.16.9.txt`.
+
+## 3.16.9 – Safe Wrecks
+- **Fleet graveyards no longer read terrain two chunks away.** Vanilla's shipwreck piece measures the seabed over its whole footprint (up to 28 blocks long), which reached two chunks from the chunk being generated. C2ME logged about 27 "Detected unsafe terrain read during worldgen" errors for `fleet_graveyard`. Fleet graveyard wrecks are now `terrain-diffusion-mc:fleet_wreck` pieces: the same vanilla shipwreck templates and loot tables, but the seabed height comes from the terrain tiles, so no neighbouring chunk is read.
+- **Harbor villagers no longer suffocate.** A villager in a Bastion Harbor house died "suffocated in a wall" right after the harbor was placed. Villagers are now placed after the whole piece is built, and only where there are three free blocks of air above solid, dry floor (they look up to two blocks around the planned spot, otherwise none is spawned).
+- **Intercooler 1.0.6 (companion mod):** the `Could not create backup for r.9.-4.linear: null` warning at world close is gone. A backup interrupted by shutdown is retried next start and logged quietly.
 
 ## 3.16.8 – Unstuck Chunks
 - **Fixed the world-generation freeze.** Since 3.16.4 the check that keeps cliff scaffolding away from mineshaft towers (and the Underkingdom check) asked the server's chunk system for neighbouring chunks' structure data from inside a generation worker. When every worker did that at once, they all waited on each other: server ticks grew to 40 s, 81 s, 122 s and the game "overloaded". The checks now read only the chunks the generation region already holds and never wait.

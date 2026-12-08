@@ -8,7 +8,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
-import net.minecraft.world.level.levelgen.structure.structures.ShipwreckPieces;
 
 import java.util.Optional;
 
@@ -73,7 +72,7 @@ public class FleetGraveyardStructure extends Structure {
                 Rotation rot = r.nextFloat() < 0.6f ? base.getRotated(r.nextBoolean() ? Rotation.NONE : Rotation.CLOCKWISE_180)
                         : Rotation.getRandom(r);
                 boolean beached = cur.surfaceY(x, z) >= 58 && r.nextFloat() < 0.5f;
-                ShipwreckPieces.addRandomPiece(context.structureTemplateManager(), new BlockPos(x, 90, z), rot, builder, r, beached);
+                builder.addPiece(FleetWreckPiece.random(context.structureTemplateManager(), new BlockPos(x, 90, z), rot, r, beached));
             }
         }));
     }

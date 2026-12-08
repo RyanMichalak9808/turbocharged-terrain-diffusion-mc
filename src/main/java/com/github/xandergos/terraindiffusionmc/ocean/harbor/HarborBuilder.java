@@ -57,7 +57,29 @@ final class HarborBuilder {
         this.citadel = citadel;
     }
 
+    /** Villagers wait until the whole piece is built, then stand only in clear interior air. */
+    private final java.util.List<int[]> pendingVillagers = new java.util.ArrayList<>();
+
     void finish() {
+        for (int[] v : pendingVillagers) {
+            outer:
+            for (int dy = 0; dy <= 1; dy++) {
+                for (int r = 0; r <= 2; r++) {
+                    for (int dx = -r; dx <= r; dx++) {
+                        for (int dz = -r; dz <= r; dz++) {
+                            if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                            int x = v[0] + dx, y = v[1] + dy, z = v[2] + dz;
+                            if (!in(x, z)) continue;
+                            if (!get(x, y, z).isAir() || !get(x, y + 1, z).isAir() || !get(x, y + 2, z).isAir()) continue;
+                            BlockState below = get(x, y - 1, z);
+                            if (below.isAir() || !below.getFluidState().isEmpty() || !below.isFaceSturdy(level, new BlockPos(x, y - 1, z), Direction.UP)) continue;
+                            placeVillager(x, y, z);
+                            break outer;
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // ===========================================================================================
@@ -844,6 +866,10 @@ final class HarborBuilder {
 
     void spawnVillager(int x, int y, int z) {
         if (!in(x, z)) return;
+        pendingVillagers.add(new int[]{x, y, z});
+    }
+
+    private void placeVillager(int x, int y, int z) {
         Villager v = net.minecraft.world.entity.EntityTypes.VILLAGER.create(level.getLevel(), EntitySpawnReason.STRUCTURE);
         if (v == null) return;
         v.snapTo(x + 0.5, y, z + 0.5, rnd.nextFloat() * 360f, 0f);
