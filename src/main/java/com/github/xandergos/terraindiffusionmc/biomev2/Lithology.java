@@ -61,8 +61,8 @@ public enum Lithology {
                 {{Blocks.CALCITE, Blocks.SMOOTH_STONE}, {Blocks.DIORITE}, {Blocks.TUFF, Blocks.COBBLESTONE}},
                 {{Blocks.TERRACOTTA, Blocks.DYED_TERRACOTTA.pick(DyeColor.RED), Blocks.DYED_TERRACOTTA.pick(DyeColor.ORANGE)},
                         {Blocks.RED_SANDSTONE}, {Blocks.DRIPSTONE_BLOCK, Blocks.COARSE_DIRT}},
-                {{Blocks.BASALT, Blocks.OBSIDIAN}, {Blocks.BLACKSTONE, Blocks.DEEPSLATE}, {Blocks.TUFF, Blocks.GRAVEL}},
-                {{Blocks.DEEPSLATE, Blocks.DYED_TERRACOTTA.pick(DyeColor.GRAY)}, {Blocks.TUFF},
-                        {Blocks.COBBLED_DEEPSLATE, Blocks.GRAVEL}}};
+                {{Blocks.BASALT, Blocks.OBSIDIAN}, {Blocks.BLACKSTONE, Blocks.SMOOTH_BASALT}, {Blocks.TUFF, Blocks.GRAVEL}},
+                {{Blocks.ANDESITE, Blocks.DYED_TERRACOTTA.pick(DyeColor.GRAY)}, {Blocks.TUFF},
+                        {Blocks.COBBLESTONE, Blocks.GRAVEL}}};
     }
 }

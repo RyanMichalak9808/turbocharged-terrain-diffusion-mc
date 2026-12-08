@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.14.4 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.15.0 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,9 +11,17 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer
 
 ## Downloads
-In `releases/3.14.4/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.14.4-cuda-jar.bat` (NVIDIA) or `get-3.14.4-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.14.4-jars.sh`, then check the jar against `SHA256SUMS-3.14.4.txt`.
+In `releases/3.15.0/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.15.0-cuda-jar.bat` (NVIDIA) or `get-3.15.0-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.15.0-jars.sh`, then check the jar against `SHA256SUMS-3.15.0.txt`.
+
+## 3.15.0 – Weathered Rock
+Fixes for the 3D mountain erosion, from a playtest.
+- **No more deepslate on mountain tops.** The slate and basalt rock provinces painted deepslate into their strata. They now use andesite, gray terracotta, tuff, blackstone and cobblestone instead, so peaks keep stone-coloured rock. Deepslate now only comes from depth, as in vanilla.
+- **Gullies look worn, not cut.** They used to be evenly spaced, straight V-cuts. They now meander (domain-warped), fade in and out along their length, widen and deepen where they are strong, have rounded floors and uneven walls, and are much shallower (up to about 7 blocks instead of 10).
+- **No more sawtooth shelves on cliffs.** The overhang pass switched hard between rock beds, which stepped the face out and back in at a regular spacing. Beds are now tilted and wavy in 3D, blend smoothly into the bed above or below, and pinch out sideways, so ledges are irregular and much subtler (undercut depth cut from 5 to about 3 blocks).
+- Frost wedging now bites along smooth 3D noise instead of a blocky 3-block grid.
+- `erosion.overhang_strength` still scales the ledges and `erosion.couloirs` the gullies. This is a post-pass on the single Turbine engine's output.
 
 ## 3.14.4 – Grounded Timber
 More fixes from Ryan's playtest of the mineshaft towers and the cave scaffolding. New chunks only.

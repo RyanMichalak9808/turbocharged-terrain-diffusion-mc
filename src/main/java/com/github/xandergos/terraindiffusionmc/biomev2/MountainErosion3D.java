@@ -32,6 +32,12 @@ public final class MountainErosion3D {
     private static final FastNoiseLite GULLY = noise(71002, FastNoiseLite.NoiseType.Perlin, 1f);
     private static final FastNoiseLite WOBBLE = noise(71003, FastNoiseLite.NoiseType.OpenSimplex2, 1f / 45f);
     private static final FastNoiseLite HONEY = new FastNoiseLite(71004);
+    /** Domain warp that makes gullies meander, and an amplitude field that fades them in and out along their length. */
+    private static final FastNoiseLite MEANDER = noise(71005, FastNoiseLite.NoiseType.OpenSimplex2, 1f / 23f);
+    private static final FastNoiseLite GULLY_AMP = noise(71006, FastNoiseLite.NoiseType.OpenSimplex2, 1f / 55f);
+    /** Lateral pinch-out of one rock bed: a bed that is a ledge here is flush a few dozen blocks away. */
+    private static final FastNoiseLite BED_PINCH = noise(71007, FastNoiseLite.NoiseType.OpenSimplex2, 1f / 17f);
+    private static final FastNoiseLite BED_SHIFT = noise(71008, FastNoiseLite.NoiseType.OpenSimplex2, 1f / 9f);
 
     static {
         HONEY.SetNoiseType(FastNoiseLite.NoiseType.Cellular);
@@ -150,10 +156,18 @@ public final class MountainErosion3D {
                 if (couloirs > 0f && h > 0.35f && slope > 36f && (sc.nx[c] != 0f || sc.nz[c] != 0f)) {
                     float u = -wx * sc.nz[c] + wz * sc.nx[c];      // across the slope
                     float v = wx * sc.nx[c] + wz * sc.nz[c];       // along it
-                    float g = 1f - Math.abs(GULLY.GetNoise(u * 0.21f, v * 0.045f));
-                    if (g > 0.80f) {
-                        int depth = Math.round((g - 0.80f) / 0.20f * 10f * couloirs);
-                        changed += carveRange(col, c, minY, Math.max(lo, s - depth + 1), Math.min(hi, s + BAND_UP), sc);
+                    // meander: warp the across-slope coordinate with slow noise that changes along the gully
+                    float uw = u + 7f * MEANDER.GetNoise(wx, wz) + 3f * MEANDER.GetNoise(wx * 2.3f + 91f, wz * 2.3f);
+                    float amp = 0.5f + 0.5f * GULLY_AMP.GetNoise(wx, wz);       // 0..1 along and across
+                    if (amp > 0.28f) {
+                        float g = 1f - Math.abs(GULLY.GetNoise(uw * 0.085f, v * 0.016f));
+                        float thr = 0.86f - 0.06f * amp;                      // wider where the gully is strong
+                        if (g > thr) {
+                            float t = (g - thr) / (1f - thr);
+                            t = t * t * (3f - 2f * t);                          // rounded floor, no V crease
+                            int depth = Math.round(t * (2f + 5f * amp) * couloirs + (hash01(wx, 0, wz, 17) - 0.5f) * 1.6f * t);
+                            if (depth > 0) changed += carveRange(col, c, minY, Math.max(lo, s - depth + 1), Math.min(hi, s + BAND_UP), sc);
+                        }
                     }
                 }
 
@@ -181,10 +195,18 @@ public final class MountainErosion3D {
                         }
                         boolean cut = false;
                         if (wall && overhang > 0f && open <= 5) {
-                            int band = Lithology.bandOf(y, w);
-                            float hard = Lithology.hardness(band, hash01(wx, y, wz, 11));
-                            float ridge = 1f - Math.abs(RIDGE3D.GetNoise(wx, y * 1.6f, wz));
-                            float erode = (1f - hard) * 5f * overhang * ridge;
+                            // beds are tilted and wavy (3D shift), blend into their neighbours instead of switching hard,
+                            // and pinch out sideways so ledges do not repeat as a regular sawtooth up the cliff.
+                            float yy = y + 5f * w + 3.5f * BED_SHIFT.GetNoise(wx, y * 1.7f, wz);
+                            int yi = (int) Math.floor(yy);
+                            float fr = yy - yi;
+                            float hardA = Lithology.hardness(Lithology.bandOf(yi, 0f), hash01(wx >> 2, yi, wz >> 2, 11));
+                            float hardB = Lithology.hardness(Lithology.bandOf(yi + 1, 0f), hash01(wx >> 2, yi + 1, wz >> 2, 11));
+                            float sm = fr * fr * (3f - 2f * fr);
+                            float hard = hardA + (hardB - hardA) * sm;
+                            float pinch = 0.5f + 0.5f * BED_PINCH.GetNoise(wx * 1.3f, y * 0.35f, wz * 1.3f);
+                            float ridge = 1f - Math.abs(RIDGE3D.GetNoise(wx * 0.6f, y * 0.5f, wz * 0.6f));
+                            float erode = Math.max(0f, (1f - hard) - 0.15f) * 3.2f * overhang * pinch * (0.6f + 0.4f * ridge);
                             cut = open <= erode;
                         }
                         if (!cut && tafoni && open <= 4) {
@@ -241,8 +263,7 @@ public final class MountainErosion3D {
         if (y >= S[g - GW]) faces++;
         if (y >= S[g + GW]) faces++;
         if (faces < 2) return false;
-        int cell = hash(Math.floorDiv(wx, 3), Math.floorDiv(y, 3), Math.floorDiv(wz, 3), 55);
-        return (cell & 0xff) < 90;
+        return BED_SHIFT.GetNoise(wx * 1.9f, y * 1.9f, wz * 1.9f) > 0.42f;
     }
 
     /** Turns stone into air for y in [from, to] of one column; returns the count. */
