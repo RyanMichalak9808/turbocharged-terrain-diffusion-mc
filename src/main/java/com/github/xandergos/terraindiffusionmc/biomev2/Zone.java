@@ -95,7 +95,7 @@ public enum Zone {
     MUSHROOM_ISLE(79, "Mushroom Meadow", TerrainBiomeCatalog.MUSHROOM_FIELDS),
     BASE_OCEAN(80, "Open Ocean", TerrainBiomeCatalog.OCEAN),
     BASE_BEACH(81, "Beach", TerrainBiomeCatalog.BEACH),
-    // Domain H: 18 gap-filling zones (Ryan's #63-#80 list), evaluated right before the baseline layer. Ids 82-99 because 63-81 are baseline zones.
+    // Domain H: 18 gap-filling zones (the #63-#80 list), evaluated right before the baseline layer. Ids 82-99 because 63-81 are baseline zones.
     SHINGLE_BEACH(82, "Shingle & Cobble Storm Beach", TerrainBiomeCatalog.STONY_SHORE),
     COASTAL_STRAND(83, "Coastal Strand & Sea-Oat Flats", TerrainBiomeCatalog.BEACH),
     SHELTERED_COVE(84, "Sheltered Cove & Gravel Bar", TerrainBiomeCatalog.BEACH),

@@ -24,7 +24,7 @@ Fixes for the 3D mountain erosion, from a playtest.
 - `erosion.overhang_strength` still scales the ledges and `erosion.couloirs` the gullies. This is a post-pass on the single Turbine engine's output.
 
 ## 3.14.4 – Grounded Timber
-More fixes from Ryan's playtest of the mineshaft towers and the cave scaffolding. New chunks only.
+More fixes from a playtest of the mineshaft towers and the cave scaffolding. New chunks only.
 - **No more useless balconies in huge caves.** A tower landing only gets a doorway and an outside balcony when there is cavern floor within 64 blocks below it (checked on the real terrain beside the tower). Landings that would open onto a bottomless cavern stay closed.
 - **Ladders you can always use.** The scaffolding ladder from a balcony or station deck now starts flush with the deck, reaches up to 64 blocks down (was 48), and is only built when its foot opens onto the floor: it uses an open side or cuts a short passage (up to 3 blocks) through the rock. A ladder that would end boxed in by rock is not built.
 - **Cliff scaffolding climbs all the way.** Where a scaffolding tower passes a rock ledge or shelf, the ledge is cut through instead of leaving a gap. Towers are only built when both columns stand on the floor.
@@ -34,7 +34,7 @@ More fixes from Ryan's playtest of the mineshaft towers and the cave scaffolding
 - **Answers, no change:** the rock under the underlands is by design. The floor keeps 12 blocks above the world bottom and then rises with the land above it (on average a fifth of the underlands' height), so at scale 3 the first air is typically 40 to 50 blocks above the bottom. The "second underlands" is the Mid-Crust Shelf from 3.10.0 – Deep Shafts: a solid rock layer across the middle of tall underlands (u 0.42 to 0.56) for strip mining, which splits them into an upper and a lower cavern level. It can be turned off with `strata.mid_shelf=false`.
 
 ## 3.14.3 – Steady Shafts
-Fixes from Ryan's playtest of the 3.10.0 mineshaft towers.
+Fixes from a playtest of the 3.10.0 mineshaft towers.
 - **Carts no longer stop and roll back on the incline.** The cause was the 3.10.0 change that let the minecart speed boost (24 m/s) run on straight 1:1 slopes: the old minecart physics can't follow a slope that fast, so the cart overshot the track, stalled and rolled back, or jumped off where the slope meets flat track. Slopes are back to vanilla speed (the boost still works on long, straight, level track). A test ride with a seated cart now climbs from the Upper Caverns station (y -63) to the headframe (y 77) without stopping, and rides back down to the station. **This part also fixes towers that are already generated.**
 - **Carts stop at every station and at the top.** Each stop (top unloader bay, stations, bottom) now has two brake rails behind a plain rail, so an arriving cart halts instead of hitting the cart parked there and bouncing back down. Flip the lever beside the stop to send a cart off. New towers only.
 - **Stair railings are two fences high.** One fence per step rose a block at a time, so neighbouring posts never joined and you could slip between them. A second fence over each step now overlaps the next one and the railing joins up. New towers only.
