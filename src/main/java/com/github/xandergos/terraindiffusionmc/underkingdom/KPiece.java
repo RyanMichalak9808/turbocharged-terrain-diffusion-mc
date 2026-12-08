@@ -70,6 +70,7 @@ public class KPiece extends StructurePiece {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         RandomSource rnd = RandomSource.create(seed ^ chunkPos.pack());
         BlockState[] cache = new BlockState[built.palette.length];
+        sweepFluids(level, chunkPos, lo, hi);
         for (int i = 0; i < data.pos().length; i++) {
             int code = data.pos()[i], val = data.val()[i];
             int x = minX + ((code >> 4) & 15), z = minZ + (code & 15), y = (code >> 8) - 2048;
@@ -89,6 +90,31 @@ public class KPiece extends StructurePiece {
             if (st.getBlock() instanceof ChestBlock) {
                 RandomizableContainer.setBlockEntityLootTable(level, rnd, p.immutable(), rnd.nextInt(3) == 0
                         ? BuiltInLootTables.VILLAGE_TOOLSMITH : rnd.nextBoolean() ? BuiltInLootTables.VILLAGE_MASON : BuiltInLootTables.VILLAGE_PLAINS_HOUSE);
+            }
+        }
+    }
+
+    /**
+     * The cavern's own lava and water falls and pools would pour over the city: inside its footprint every natural fluid is
+     * cleared (the city's own canals and farms are placed afterwards) and a fluid just under the roof is sealed with rock.
+     */
+    private void sweepFluids(WorldGenLevel level, ChunkPos chunkPos, int lo, int hi) {
+        int r = model.cityRadius() + 8;
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        BlockState rock = Blocks.DEEPSLATE.defaultBlockState();
+        for (int x = chunkPos.getMinBlockX(); x <= chunkPos.getMaxBlockX(); x++) {
+            for (int z = chunkPos.getMinBlockZ(); z <= chunkPos.getMaxBlockZ(); z++) {
+                int dx = x - model.cx, dz = z - model.cz;
+                if (dx * dx + dz * dz > r * r) continue;
+                int ceil = model.ceilY(x, z);
+                if (ceil == Integer.MAX_VALUE) continue;
+                int top = Math.min(hi, model.f + 140);
+                for (int y = Math.max(lo, model.f + 1); y <= top; y++) {
+                    q.set(x, y, z);
+                    BlockState st = level.getBlockState(q);
+                    if (st.getFluidState().isEmpty()) continue;
+                    level.setBlock(q, y >= ceil ? rock : Blocks.AIR.defaultBlockState(), 2);
+                }
             }
         }
     }

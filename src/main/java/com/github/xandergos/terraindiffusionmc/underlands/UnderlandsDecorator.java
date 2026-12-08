@@ -42,6 +42,8 @@ public final class UnderlandsDecorator {
         int cx = chunk.getPos().getMinBlockX();
         int cz = chunk.getPos().getMinBlockZ();
         RandomSource random = RandomSource.create(UnderlandsSeed.mix(seed.seed ^ (cx * 341873128712L) ^ (cz * 132897987541L)));
+        // an Underkingdom is dressed by its own design: no scaffolding, vault or lichen clutter inside it
+        if (inKingdom(level, chunk)) return;
         if (TerrainDiffusionConfig.motherlodesEnabled()) lichen(level, chunk, layout, random, cx, cz);
         double scaffolding = TerrainDiffusionConfig.strataScaffolding();
         if (scaffolding > 0) {
@@ -68,6 +70,19 @@ public final class UnderlandsDecorator {
         if (rate <= 0) return false;
         if (Math.floorMod(chunkX, VAULT_SPACING) != 0 || Math.floorMod(chunkZ, VAULT_SPACING) != 0) return false;
         return random.nextDouble() < rate * VAULT_SPACING * VAULT_SPACING / VAULT_RARITY;
+    }
+
+    private static boolean inKingdom(WorldGenLevel level, ChunkAccess chunk) {
+        try {
+            var cp = chunk.getPos();
+            for (var start : level.getLevel().structureManager().startsForStructure(cp.x(), cp.z(), st -> st instanceof com.github.xandergos.terraindiffusionmc.underkingdom.KStructure)) {
+                var b = start.getBoundingBox();
+                if (b.maxX() >= cp.getMinBlockX() && b.minX() <= cp.getMaxBlockX() && b.maxZ() >= cp.getMinBlockZ() && b.minZ() <= cp.getMaxBlockZ()) return true;
+            }
+        } catch (RuntimeException ignored) {
+            // structure data not readable here: decorate as usual
+        }
+        return false;
     }
 
     private static boolean isHostRock(BlockState s) {

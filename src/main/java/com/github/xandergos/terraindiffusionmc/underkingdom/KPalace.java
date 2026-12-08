@@ -307,7 +307,8 @@ final class KPalace {
     void flue() {
         int yTop = ceilAt(cx, cz);
         int y0 = sunY() + 6;
-        for (int y = y0; y <= yTop + 2; y++) {
+        // never breach the roof: lava and water pockets sit in the rock above the cavern
+        for (int y = y0; y <= yTop - 1; y++) {
             for (int u = -3; u <= 3; u++) {
                 for (int v = -3; v <= 3; v++) {
                     double r = Math.hypot(u, v);
@@ -325,6 +326,7 @@ final class KPalace {
                 }
             }
         }
+        c.set(cx, yTop, cz, "polished_blackstone_bricks");
         // funnel where the flue meets the roof
         for (int j = 0; j < 4; j++) {
             int rr = 3 + j;
@@ -351,7 +353,7 @@ final class KPalace {
                 int x0 = cx + sx * o, z0 = cz + sz * o;
                 int top = ceilAt(x0, z0);
                 int y0 = F + G3 + 2;
-                for (int y = y0; y <= top + 2; y++) {
+                for (int y = y0; y <= top - 1; y++) {
                     int rel = y - y0;
                     for (int u = -1; u <= 1; u++) {
                         for (int v = -1; v <= 1; v++) {
@@ -361,6 +363,7 @@ final class KPalace {
                         }
                     }
                 }
+                c.set(x0, top, z0, "polished_blackstone_bricks");
                 // flare at the roof and a cap of smoke
                 for (int u = -2; u <= 2; u++) for (int v = -2; v <= 2; v++) c.set(x0 + u, top - 1, z0 + v, "polished_blackstone_bricks");
                 c.set(x0, F + G3 + 3, z0, "campfire[lit=true]");

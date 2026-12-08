@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.14.1 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.14.2 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,10 +11,18 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer
 
 ## Downloads
-In `releases/3.14.1/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.14.1-cuda-jar.bat` (NVIDIA) or `get-3.14.1-cpu-jar.bat`. It downloads the parts, joins them and checks them.
+In `releases/3.14.2/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.14.2-cuda-jar.bat` (NVIDIA) or `get-3.14.2-cpu-jar.bat`. It downloads the parts, joins them and checks them.
 - Linux/macOS: `join-3.13.0-jars.sh`, then check the jar against `SHA256SUMS-3.13.0.txt`.
 - The 3.13.0 jars also include 3.12.0 – Deep Water, 3.11.0 – Many Biomes and the Trailhead Camps hook. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+
+## 3.14.2 – Dry Halls
+First test of the Underkingdom on a real (CPU) server, seed 12345, new world. `/locate structure terrain-diffusion-mc:underkingdom` found a site in 88 s (the first call, before the background index had anything), the city generated whole with no errors in the log, and the blocks read back from the region files match the design. A flood fill over those real chunks reaches about 37,000 standing spots from the east avenue, including the bridges, the palace halls and the crown deck; about 80 percent of house doors are reachable.
+- **Natural fluids no longer pour over the city.** The test showed thin lava and water falls from the cavern roof landing on the palace and turrets. Inside the footprint every natural fluid is now cleared when the piece is built (the city's own canals and farms are placed afterwards), and fluid in the roof rock is sealed. After the fix there is no exposed natural lava anywhere inside the city.
+- **No clutter inside:** cliff scaffolding, abyssal vaults and lichen skip chunks that hold an Underkingdom. (The test found about 100 scaffolding blocks standing in the city.)
+- The palace flue and chimneys stop under the roof instead of breaching it (breaching opened the shafts to lava pockets).
+- Offline tools: `tools/underkingdom/mca2vox.py` (region files to a render dump) and `mcawalk.py` (the flood fill on real chunks).
+- Not yet checked with a player: the Sun Stair and tower ramps are walkable by the flood fill, but nobody has stood on them; the canal and farm water behaviour after ticks is unverified.
 
 ## 3.14.1 – Spires and Slips
 Refinement of the Underkingdom after a design critique and an offline walkability check. New worlds only.
