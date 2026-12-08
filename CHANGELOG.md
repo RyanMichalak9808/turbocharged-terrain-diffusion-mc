@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.16.4 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.16.5 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,9 +11,12 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer
 
 ## Downloads
-In `releases/3.16.4/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.16.4-cuda-jar.bat` (NVIDIA) or `get-3.16.4-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.16.4-jars.sh`, then check the jar against `SHA256SUMS-3.16.3.txt`.
+In `releases/3.16.5/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.16.5-cuda-jar.bat` (NVIDIA) or `get-3.16.5-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.16.5-jars.sh`, then check the jar against `SHA256SUMS-3.16.5.txt`.
+
+## 3.16.5 – Level Hoodoos
+- **No more stray 40-block spikes in badlands.** The eroded-badlands hoodoo pillars come from vanilla's surface rule, which builds them up to a fixed height above sea level (about y 64 to 130) because vanilla terrain is flat. On Terrain Diffusion terrain lower than that, they rose as thin terracotta-and-stone spikes 40 or more blocks above the ground, joined to nothing. Pillars are now capped at 12 blocks above the local surface. (Offline scans of the raw heights, the cave kernel and the 3D mountain erosion found no spikes, which is how the pillars were identified.)
 
 ## 3.16.4 – Loot and Landings
 - **Loot in the Underkingdom.** Every house now holds a chest and a barrel (two-storey houses a second chest upstairs), filled from village loot tables. The palace halls have treasury chests with better tables (bastion, stronghold library, mineshaft, desert pyramid).

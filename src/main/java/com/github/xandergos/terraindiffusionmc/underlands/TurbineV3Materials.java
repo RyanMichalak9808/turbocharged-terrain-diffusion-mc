@@ -100,6 +100,9 @@ public final class TurbineV3Materials {
     }
 
     /** Per-thread state of one fused pass. */
+    /** Most blocks an eroded-badlands pillar may rise above the terrain surface. */
+    private static final int BADLANDS_PILLAR_CAP = 12;
+
     private static final class Work implements BlockColumn, com.github.xandergos.terraindiffusionmc.biomev2.LithologySurfacePass.Cells {
         BlockState[] states = new BlockState[0];
         boolean[] dirty = new boolean[0];
@@ -296,6 +299,13 @@ public final class TurbineV3Materials {
                 Holder<Biome> surfaceBiome = biomeManager.getBiome(blockPos.set(blockX, startingHeight, blockZ));
                 if (surfaceBiome.is(Biomes.ERODED_BADLANDS)) {
                     ext.ttd$erodedBadlands(w, blockX, blockZ, startingHeight, protoChunk);
+                    // Vanilla builds these pillars up to an absolute altitude (about y 64 to 130), which assumes vanilla's
+                    // flat terrain. On TTD terrain below that altitude it makes thin spikes 40+ blocks tall, so cap them.
+                    int pillarTop = w.surfaceTop[w.column];
+                    int capTop = startingHeight + BADLANDS_PILLAR_CAP;
+                    if (pillarTop > capTop) {
+                        for (int y = pillarTop - 1; y >= capTop; y--) w.setBlock(y, Blocks.AIR.defaultBlockState());
+                    }
                 }
 
                 int height = w.surfaceTop[w.column];
