@@ -100,6 +100,7 @@ final class KCity {
             }
         }
         cranes();
+        docks();
     }
 
     /** Mooring cranes on the outer quay: a post, an arm, chains and a hook with a lantern. */
@@ -175,5 +176,160 @@ final class KCity {
                 }
             }
         }
+    }
+
+    // ---- docks: jetties, drydock slips with ships under construction, harbour lights ----
+
+    /** Jetties on the outer quay (only where the channel stays wide enough), eight slips cut into the inner side, lights at the basin ends. */
+    void docks() {
+        int cw = g.canalOut - g.canalIn + 1;
+        String fluid = g.lava ? "lava" : "water";
+        // jetties
+        if (cw >= 5) {
+            for (int deg = 3; deg < 360; deg += 9) {
+                double th = Math.toRadians(deg);
+                int u0 = (int) Math.round(Math.cos(th) * g.canalOut), v0 = (int) Math.round(Math.sin(th) * g.canalOut);
+                double al = KWall.alpha(u0, v0);
+                if (al < 12 || al > 33) continue;
+                if (Math.abs(u0) <= 8 || Math.abs(v0) <= 8) continue;
+                jetty(th);
+            }
+        }
+        // harbour lights on the basin end walls
+        double mid = (g.canalIn + g.canalOut) / 2.0;
+        java.util.HashSet<Long> done = new java.util.HashSet<>();
+        for (int u = -g.canalOut - 2; u <= g.canalOut + 2; u++) {
+            for (int v = -g.canalOut - 2; v <= g.canalOut + 2; v++) {
+                double r = Math.hypot(u, v), al = KWall.alpha(u, v);
+                if (Math.abs(r - mid) > 0.6 || al <= 40.0 || al > 41.5) continue;
+                if (!done.add((long) ((u >> 2) * 1000003L + (v >> 2)))) continue;
+                for (int k = 1; k <= 7; k++) c.set(cx + u, F + k, cz + v, k <= 2 ? "deepslate_brick_wall" : "polished_blackstone_brick_wall");
+                c.set(cx + u, F + 8, cz + v, "waxed_weathered_cut_copper");
+                c.set(cx + u, F + 9, cz + v, P.lantern(false));
+            }
+        }
+        // slips
+        int under = canalDepth;
+        int ri = g.canalIn;
+        for (int q = 0; q < 4; q++) {
+            int sx = (q & 1) == 0 ? 1 : -1, sz = (q & 2) == 0 ? 1 : -1;
+            boolean alongX = q == 0 || q == 3;
+            slip(alongX, sx, sz, (int) Math.round(ri * 0.42), fluid);
+        }
+    }
+
+    void jetty(double th) {
+        int lo = g.canalOut - 3, hi = g.canalOut;
+        double ro = g.canalOut;
+        for (int u = -hi - 2; u <= hi + 2; u++) {
+            for (int v = -hi - 2; v <= hi + 2; v++) {
+                double r = Math.hypot(u, v);
+                if (r < lo - 0.5 || r > ro + 0.6) continue;
+                double dth = Math.atan2(v, u) - th;
+                dth = Math.atan2(Math.sin(dth), Math.cos(dth));
+                double off = dth * r;
+                if (Math.abs(off) > 1.2) continue;
+                int x = cx + u, z = cz + v;
+                boolean over = r < ro - 0.4;
+                c.set(x, F, z, ((u + v) & 1) == 0 ? "dark_oak_planks" : "spruce_planks");
+                // piles under the deck every 3 blocks
+                if (over && (Math.abs(off) > 0.6) && ((int) Math.round(r) % 3 == 0)) {
+                    for (int k = 1; k <= canalDepth; k++) c.set(x, F - k, z, "stripped_dark_oak_log[axis=y]");
+                }
+                if (r < lo + 0.6 && Math.abs(off) > 0.6) {
+                    c.set(x, F + 1, z, "dark_oak_fence");
+                    c.set(x, F + 2, z, P.lantern(false));
+                }
+            }
+        }
+    }
+
+    /** A rectangular drydock cut into the inner quay with a half-built ship; (sx, sz) choose the quadrant. */
+    void slip(boolean alongX, int sx, int sz, int off, String fluid) {
+        int depth = Math.min(canalDepth, 3);
+        int ri = g.canalIn;
+        // local coordinates: a = long axis (pointing outward to the canal), b = across
+        int len = 14, half = 4;
+        // mouth position along the long axis at the centre line
+        int aMouth = (int) Math.round(Math.sqrt(Math.max(1, (double) ri * ri - (double) off * off))) + 1;
+        // check the ground
+        for (int a = aMouth - len; a <= aMouth; a++) for (int b = -half - 2; b <= half + 2; b++) {
+            int u = alongX ? sx * a : sz * (off + b * 0) + 0, v = alongX ? sz * (off + b) : sx * a;
+            if (!alongX) {
+                u = sz * (off + b);
+                v = sx * a;
+            }
+            if (g.m.underAt(cx + u, cz + v) < depth + 2) return;
+            if (Math.abs(u) <= 8 || Math.abs(v) <= 8) return;
+        }
+        for (int a = aMouth - len - 1; a <= aMouth; a++) {
+            for (int b = -half - 1; b <= half + 1; b++) {
+                int u, v;
+                if (alongX) {
+                    u = sx * a;
+                    v = sz * (off + b);
+                } else {
+                    u = sz * (off + b);
+                    v = sx * a;
+                }
+                double r = Math.hypot(u, v);
+                if (r > ri - 0.5 && a < aMouth) continue;  // never overwrite the canal itself except the mouth cells
+                int x = cx + u, z = cz + v;
+                mark(x - 1, z - 1);
+                for (int du = -2; du <= 2; du++) for (int dv = -2; dv <= 2; dv++) mark(x + du, z + dv);
+                boolean sideWall = Math.abs(b) == half + 1, endWall = a == aMouth - len - 1;
+                if (sideWall || endWall) {
+                    for (int k = -depth - 1; k <= 1; k++) c.set(x, F + k, z, k >= 0 ? "tuff_bricks" : "mossy_stone_bricks");
+                    if (k0(x, z)) c.set(x, F + 2, z, "polished_blackstone_brick_wall");
+                    continue;
+                }
+                c.air(x, F, z);
+                for (int k = 1; k <= depth; k++) c.set(x, F - k, z, fluid);
+                c.set(x, F - depth - 1, z, ((x + z) & 1) == 0 ? "deepslate_bricks" : "cracked_deepslate_bricks");
+                for (int y = 1; y <= 8; y++) c.air(x, F + y, z);
+            }
+        }
+        // the ship: a keel along the long axis, ribs every two blocks, planked toward the stern
+        int a0 = aMouth - len + 1, a1 = aMouth - 3;
+        int L = a1 - a0 + 1;
+        for (int a = a0; a <= a1; a++) {
+            double t = (a - a0 + 0.5) / L;
+            double w = 3.3 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.05)), 0.55);
+            int rise = (int) Math.round(1 + 3.2 * Math.pow(t, 2.0));
+            for (int b = -half; b <= half; b++) {
+                int u, v;
+                if (alongX) {
+                    u = sx * a;
+                    v = sz * (off + b);
+                } else {
+                    u = sz * (off + b);
+                    v = sx * a;
+                }
+                int x = cx + u, z = cz + v;
+                int ab = Math.abs(b);
+                if (ab == 0) c.set(x, F, z, "stripped_dark_oak_log[axis=" + (alongX ? "x" : "z") + "]");
+                if (ab <= Math.round(w) && ab > 0 || ab == 0) {
+                    boolean rib = (a - a0) % 2 == 0;
+                    boolean planked = t < 0.55;
+                    int yTop = (int) Math.round(rise * Math.min(1.0, ab / Math.max(1.0, w)) + 0.5);
+                    int yBot = ab == 0 ? 0 : (int) Math.round(ab * 0.8);
+                    if (ab >= Math.round(w) - 0 && ab > 0) {
+                        for (int y = Math.max(1, yBot); y <= rise + 1; y++) if (rib || planked) c.set(x, F + y, z, planked ? "spruce_planks" : "dark_oak_log[axis=y]");
+                    } else if (planked && ab > 0) {
+                        c.set(x, F + Math.max(0, yBot - 1), z, "spruce_planks");
+                    }
+                }
+            }
+        }
+        // mast with a lantern and the cranes' gantry over the mouth end
+        int ma = (a0 + a1) / 2;
+        for (int y = 1; y <= 9; y++) {
+            int u = alongX ? sx * ma : sz * off, v = alongX ? sz * off : sx * ma;
+            c.set(cx + u, F + y, cz + v, y == 9 ? P.lantern(false) : "stripped_oak_log[axis=y]");
+        }
+    }
+
+    private boolean k0(int x, int z) {
+        return ((x + z) & 3) == 0;
     }
 }

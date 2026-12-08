@@ -176,13 +176,17 @@ final class KWall {
             for (int sgn = -1; sgn <= 1; sgn += 2) {
                 double th = Math.toRadians(q * 90 + sgn * (DISTRICT + 2.5));
                 int px = cx + (int) Math.round(Math.cos(th) * (wallIn + 1.0)), pz = cz + (int) Math.round(Math.sin(th) * (wallIn + 1.0));
-                tower(px, pz, th);
+                tower(px, pz, th, sgn);
             }
         }
     }
 
-    void tower(int px, int pz, double th) {
+    void tower(int px, int pz, double th, int sgn) {
         int R = 5;
+        // the gallery corridor target: a point inside the district behind the facade, nearer the axis
+        double thG = th - sgn * Math.toRadians(7.5);
+        double rG = wallIn + 8;
+        int pxG = cx + (int) Math.round(Math.cos(thG) * rG), pzG = cz + (int) Math.round(Math.sin(thG) * rG);
         int top = G3 + 3;
         for (int u = -R - 1; u <= R + 1; u++) {
             for (int v = -R - 1; v <= R + 1; v++) {
@@ -213,18 +217,20 @@ final class KWall {
                 }
             }
         }
-        // helical ramp
-        double turnH = 20;
+        // helical ramp: all phases meet the gallery corridor angle aC, so the landing at each gallery floor is flush
+        double aC = Math.atan2(pzG - pz, pxG - px);
         for (int u = -R; u <= R; u++) {
             for (int v = -R; v <= R; v++) {
                 double r = Math.hypot(u, v);
                 if (r < 1.6 || r > R - 1.3) continue;
-                double a = Math.atan2(v, u);
-                if (a < 0) a += 2 * Math.PI;
+                double a = Math.atan2(v, u) - aC;
+                a = ((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
                 for (int t = 0; t < 4; t++) {
-                    int h = 1 + (int) Math.floor((a / (2 * Math.PI) + t) * turnH);
+                    double tau = a / (2 * Math.PI) + t;
+                    int h = tau < 2 ? 1 + (int) Math.floor(tau * (G1 - 1) / 2.0) : tau < 3 ? G1 + (int) Math.floor((tau - 2) * S) : G2 + (int) Math.floor((tau - 3) * S);
                     if (h > G3) continue;
                     c.set(px + u, F + h, pz + v, ((u + v) & 1) == 0 ? "polished_tuff" : "deepslate_tiles");
+                    if (h < 4) for (int y = F + 1; y < F + h; y++) c.set(px + u, y, pz + v, "polished_tuff");
                 }
             }
         }
@@ -250,5 +256,23 @@ final class KWall {
                 }
             }
         }
+        corridor(px, pz, pxG, pzG);
+    }
+
+    /** A three wide passage from the tower to the gallery interior at both gallery floors, with its own floor. */
+    void corridor(int px, int pz, int tx, int tz) {
+        double len = Math.hypot(tx - px, tz - pz);
+        double ux = (tx - px) / len, uz = (tz - pz) / len, nx = -uz, nz = ux;
+        for (int lv : new int[]{G1, G2}) {
+            for (double s = 0; s <= len + 2; s += 0.5) {
+                for (int w = -1; w <= 1; w++) {
+                    int x = (int) Math.round(px + ux * s + nx * w), z = (int) Math.round(pz + uz * s + nz * w);
+                    c.set(x, F + lv, z, "polished_tuff");
+                    for (int h = 1; h <= 4; h++) c.air(x, F + lv + h, z);
+                }
+            }
+        }
+        // a floor in the tower's ground level
+        for (int u = -3; u <= 3; u++) for (int v = -3; v <= 3; v++) if (Math.hypot(u, v) <= 3.8 && c.planned(px + u, F, pz + v) == null) c.set(px + u, F, pz + v, "polished_tuff");
     }
 }

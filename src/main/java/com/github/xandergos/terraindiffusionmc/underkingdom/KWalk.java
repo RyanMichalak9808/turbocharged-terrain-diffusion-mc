@@ -1,0 +1,212 @@
+package com.github.xandergos.terraindiffusionmc.underkingdom;
+
+import java.util.ArrayDeque;
+import java.util.HashSet;
+
+/**
+ * Offline walkability check: a flood fill of player positions over a generated {@link KCanvas}. Surfaces are tracked in half
+ * blocks (slabs and stairs are half steps), a player climbs at most one block (two half steps), falls at most three and
+ * needs two free blocks above the surface. Doors are passable, lava and bars are not.
+ */
+final class KWalk {
+    final KCanvas c;
+    final KModel m;
+    final HashSet<Long> seen = new HashSet<>();
+    final ArrayDeque<long[]> queue = new ArrayDeque<>();
+    final int cx, cz, F, rad;
+
+    KWalk(KCanvas c, KModel m, KGen g) {
+        this.c = c;
+        this.m = m;
+        this.cx = g.cx;
+        this.cz = g.cz;
+        this.F = g.F;
+        this.rad = g.Rc + 8;
+    }
+
+    /** Block string at a position: planned first, otherwise natural (air or rock). */
+    String at(int x, int y, int z) {
+        String p = c.planned(x, y, z);
+        if (p != null) return p;
+        return c.naturalAir(x, y, z) ? "minecraft:air" : "minecraft:stone";
+    }
+
+    static String bare(String s) {
+        int i = s.indexOf('[');
+        String n = i < 0 ? s : s.substring(0, i);
+        return n.startsWith("minecraft:") ? n.substring(10) : n;
+    }
+
+    boolean passable(int x, int y, int z) {
+        String s = at(x, y, z);
+        String n = bare(s);
+        if (n.equals("air") || n.equals("water") || n.equals("lantern") || n.equals("lightning_rod")) return true;
+        if (n.endsWith("_door")) return true;
+        if (n.endsWith("carpet") || n.equals("wheat") || n.equals("carrots") || n.equals("potatoes") || n.equals("beetroots")
+                || n.equals("glow_lichen") || n.equals("spore_blossom") || n.equals("hanging_roots") || n.equals("cave_vines")
+                || n.equals("cave_vines_plant") || n.equals("big_dripleaf_stem") || n.equals("small_dripleaf")) return true;
+        if (n.equals("iron_chain") || n.equals("chain") || n.endsWith("_pressure_plate")) return true;
+        return false;
+    }
+
+    /** Surface top in half blocks of the block at y, or -1 when it cannot be stood on. */
+    int top(int x, int y, int z) {
+        String s = at(x, y, z);
+        String n = bare(s);
+        if (passable(x, y, z)) return NONE;
+        if (n.equals("lava") || n.equals("magma_block") || n.equals("campfire") || n.contains("fence") || n.endsWith("_wall") || n.equals("iron_bars")
+                || n.equals("glass_pane") || n.contains("trapdoor") || n.equals("cactus") || n.contains("leaves") && false) return NONE;
+        if (n.endsWith("_slab")) {
+            if (s.contains("type=bottom")) return 2 * y + 1;
+            return 2 * y + 2;
+        }
+        if (n.endsWith("_stairs")) return s.contains("half=top") ? 2 * y + 2 : 2 * y + 1;
+        return 2 * y + 2;
+    }
+
+    static final int NONE = Integer.MIN_VALUE;
+
+    static long key(int x, int z, int hs) {
+        return ((long) (x + 100000) << 40) ^ ((long) (z + 100000) << 20) ^ (hs + 4096);
+    }
+
+    boolean clear(int x, int y, int z) {
+        return passable(x, y, z) && passable(x, y + 1, z);
+    }
+
+    void add(int x, int z, int hs) {
+        if (seen.add(key(x, z, hs))) queue.add(new long[]{x, z, hs});
+    }
+
+    void run(int sx, int sz, int sy) {
+        add(sx, sz, 2 * sy);
+        drain();
+    }
+
+    void drain() {
+        int[] dx = {1, -1, 0, 0}, dz = {0, 0, 1, -1};
+        while (!queue.isEmpty()) {
+            long[] s = queue.poll();
+            int x = (int) s[0], z = (int) s[1], hs = (int) s[2];
+            int feet = Math.floorDiv(hs + 1, 2);
+            for (int d = 0; d < 4; d++) {
+                int nx = x + dx[d], nz = z + dz[d];
+                if (Math.hypot(nx - cx, nz - cz) > rad) continue;
+                for (int y = feet + 1; y >= feet - 4; y--) {
+                    int tp = top(nx, y - 0 - 1 + 0, nz);
+                    // candidate: standing on block (y-1); feet cell y (and y+1 for headroom)
+                    int by = y - 1;
+                    tp = top(nx, by, nz);
+                    if (tp == NONE) continue;
+                    int nhs = tp;
+                    if (nhs - hs > 2 || hs - nhs > 8) continue;
+                    int fy = Math.floorDiv(nhs + 1, 2);
+                    if (!clear(nx, fy, nz) || !passable(nx, fy + 2, nz) && false) continue;
+                    if (nhs - hs > 0 && !passable(x, feet + 2, z)) continue;
+                    if (nhs - hs > 0 && (nhs & 1) == 0 && false) continue;
+                    add(nx, nz, nhs);
+                    break;
+                }
+            }
+        }
+    }
+
+    boolean reached(int x, int z, int feetY) {
+        for (int h = 2 * feetY - 1; h <= 2 * feetY + 1; h++) if (seen.contains(key(x, z, h))) return true;
+        return false;
+    }
+
+    /** ASCII side view along +x through z = cz + dz (debug): rows from y1 down to y0. */
+    void slice(KGen g, int dz, int r0, int r1, int y0, int y1) {
+        for (int y = y1; y >= y0; y--) {
+            StringBuilder sb = new StringBuilder(String.format("%4d ", y - g.F));
+            for (int r = r0; r <= r1; r++) {
+                int x = g.cx + r, z = g.cz + dz;
+                boolean rch = reached(x, z, y);
+                char ch = passable(x, y, z) ? (rch ? 'o' : '.') : (top(x, y, z) == NONE ? 'x' : '#');
+                sb.append(ch);
+            }
+            System.out.println(sb);
+        }
+    }
+
+    /** Runs the check and prints a short report. */
+    static void report(KCanvas c, KModel m, KGen g) {
+        KWalk w = new KWalk(c, m, g);
+        w.run(g.cx + g.rp + 2, g.cz + 1, g.F + 1);
+        System.out.println("   walk: " + w.seen.size() + " reachable standing spots from the east avenue");
+        int doors = 0, doorsOk = 0, farm = 0, farmOk = 0;
+        int[] cnt = new int[4];
+        c.map.forEach((k, v) -> {
+            String n = c.palette.get(v & KCanvas.IDMASK);
+            int x = KMap.ux(k), y = KMap.uy(k), z = KMap.uz(k);
+            if (n.startsWith("spruce_door") && n.contains("half=lower")) {
+                cnt[0]++;
+                if (w.reached(x, z, y)) cnt[1]++;
+            }
+            if (n.startsWith("farmland")) {
+                cnt[2]++;
+                if (w.reached(x, z, y + 1)) cnt[3]++;
+            }
+        });
+        doors = cnt[0];
+        doorsOk = cnt[1];
+        farm = cnt[2];
+        farmOk = cnt[3];
+        System.out.println("   walk: house doors reached " + doorsOk + "/" + doors + ", farmland reached " + farmOk + "/" + farm);
+        // palace floors and the first four rings of the districts
+        for (int lvl = 0; lvl < 3; lvl++) {
+            int base = lvl == 0 ? g.G1 : lvl == 1 ? g.G2 : g.G3;
+            int ok = 0, tot = 0;
+            for (int k = 0; k < 16; k++) {
+                double th = k * Math.PI / 8 + 0.1;
+                double rr = (g.well + (lvl == 0 ? g.a1 : g.a3)) / 2.0 + 2;
+                int x = g.cx + (int) Math.round(Math.cos(th) * rr), z = g.cz + (int) Math.round(Math.sin(th) * rr);
+                tot++;
+                if (w.reached(x, z, g.F + base + 1)) ok++;
+            }
+            System.out.println("   walk: palace level " + lvl + " (y+" + base + ") reached at " + ok + "/" + tot + " ring points");
+        }
+        // second flood from the first palace hall (all hall floor cells): does it join the plaza, the bridges and the upper tier?
+        KWalk h = new KWalk(c, m, g);
+        int hallA = Math.max(g.a1, g.a3);
+        for (int u = -hallA; u <= hallA; u++) for (int v = -hallA; v <= hallA; v++) {
+            double rho = KShape.oct(u, v);
+            if (rho < g.well + 4 || rho > g.a3 - 5) continue;
+            int x = g.cx + u, z = g.cz + v, y = g.F + g.G2;
+            if (h.top(x, y, z) != NONE && h.clear(x, y + 1, z)) h.add(x, z, h.top(x, y, z));
+        }
+        int hallSeeds = h.queue.size();
+        h.drain();
+        int joined = 0;
+        for (long k : h.seen) if (w.seen.contains(k)) joined++;
+        int[] hb = new int[12];
+        java.util.Arrays.fill(hb, Integer.MIN_VALUE);
+        for (long k : h.seen) {
+            int hs = (int) ((k & 0xFFFFF) - 4096);
+            int zz = (int) (((k >> 20) & 0xFFFFF) - 100000), xx = (int) ((k >> 40) - 100000);
+            int b = (int) Math.min(11, Math.hypot(xx - g.cx, zz - g.cz) / 8);
+            hb[b] = Math.max(hb[b], Math.floorDiv(hs, 2) - g.F);
+        }
+        if (System.getenv("KSLICE") != null) { w.slice(g, 0, 0, 44, g.F + 14, g.F + 40); }
+        System.out.println("   walk: hall flood " + hallSeeds + " seeds -> " + h.seen.size() + " spots, shared with the plaza flood " + joined + "; highest by distance band " + java.util.Arrays.toString(hb));
+        // highest reached spot per distance band from the centre (shows where the Sun Stair and the bridges stop)
+        int[] maxByR = new int[12];
+        java.util.Arrays.fill(maxByR, Integer.MIN_VALUE);
+        for (long k : w.seen) {
+            int hs = (int) ((k & 0xFFFFF) - 4096);
+            int zz = (int) (((k >> 20) & 0xFFFFF) - 100000), xx = (int) ((k >> 40) - 100000);
+            int b = (int) Math.min(11, Math.hypot(xx - g.cx, zz - g.cz) / 8);
+            maxByR[b] = Math.max(maxByR[b], Math.floorDiv(hs, 2) - g.F);
+        }
+        System.out.println("   walk: highest reached height above the plaza by 8-block distance band " + java.util.Arrays.toString(maxByR));
+        // bridges: any reached spot above street level + 4 on a spoke
+        int[] byLevel = new int[12];
+        for (long k : w.seen) {
+            int hs = (int) ((k & 0xFFFFF) - 4096);
+            int lv = Math.max(0, Math.min(11, (Math.floorDiv(hs, 2) - g.F) / 8));
+            byLevel[lv]++;
+        }
+        System.out.println("   walk: reached spots by height band (8 blocks each, from the plaza) " + java.util.Arrays.toString(byLevel));
+    }
+}

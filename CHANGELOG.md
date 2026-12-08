@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.14.0 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.14.1 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,10 +11,20 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer
 
 ## Downloads
-In `releases/3.14.0/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.14.0-cuda-jar.bat` (NVIDIA) or `get-3.14.0-cpu-jar.bat`. It downloads the parts, joins them and checks them.
+In `releases/3.14.1/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.14.1-cuda-jar.bat` (NVIDIA) or `get-3.14.1-cpu-jar.bat`. It downloads the parts, joins them and checks them.
 - Linux/macOS: `join-3.13.0-jars.sh`, then check the jar against `SHA256SUMS-3.13.0.txt`.
 - The 3.13.0 jars also include 3.12.0 – Deep Water, 3.11.0 – Many Biomes and the Trailhead Camps hook. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+
+## 3.14.1 – Spires and Slips
+Refinement of the Underkingdom after a design critique and an offline walkability check. New worlds only.
+- **Palace silhouette:** eight corbelled turrets with slim copper cone roofs ring the crown, so the palace reads as a spired citadel instead of a drum with a pyramid roof.
+- **Pillar-Anchored Spire:** when a natural rock column stands within 12 blocks of the cavern centre, the city re-centres on it and builds the spire variant: a battered plinth wrapping the rock with four pointed gates, tiers that step down toward the crown, a terrace with a parapet, eight curved flying buttresses with lantern-topped piers, the same copper spires, and the atrium hollowed out of the pillar. (Tested on real cavern data with a synthetic pillar; no natural pillar site turned up in the samples.)
+- **Docks:** drydock slips cut into the inner quay with a half-built ship (keel, ribs, planking, mast), wooden jetties on the outer quay where the canal is wide enough, and harbour-light pylons at the basin ends.
+- **Housing:** row houses packed in a shuffled raster sweep (houses share side walls, alleys behind), small moss gardens in leftover pockets. Roughly twice the houses of 3.14.0.
+- **Walkability** (new offline flood-fill check, `KWalk`): it found every house door was blocked by its own lamp post, the Sun Stair left a gap to the hall floor and ended before the Forge-Sun, the atrium railing closed the arcade, the causeways stopped short of the palace portals, the tower ramps climbed more than one block per step and had no door into the galleries, and a terrace parapet sat across a bridge. All fixed. Result on real cavern sites: from the east avenue every farm terrace, the bridges, the palace halls and the gallery roofs are reachable (house doors 95 to 100 percent).
+- The Forge-Sun now hangs in the upper hall's atrium, with the Sun Stair winding up beneath it to the second floor.
+- Still not tested in a real world.
 
 ## 3.14.0 – Underkingdom
 A walled underground city in the big underlands caverns, sized to the cavern it finds. Server-side, vanilla blocks only, no client mods. **New worlds only.** Style reference only: no build or schematic from any other pack was copied.

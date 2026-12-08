@@ -76,11 +76,26 @@ public final class KPreview {
             System.out.printf("site %d (%d,%d): centre %d,%d f=%d r0=%d ceilMed=%d ceilMin=%d pillar=%s rays(mid)=%s (%.1fs)%n", i, sx, sz,
                     m.cx, m.cz, m.f, m.r0, m.ceilMed, m.ceilMin, m.pillarR > 0 ? m.pillarX + "," + m.pillarZ + " r" + m.pillarR : "none",
                     java.util.Arrays.toString(java.util.stream.IntStream.range(0, 16).map(r -> m.ray[r * 3 + 1]).toArray()), secs);
+            if (System.getenv("KPILLAR") != null) {
+                // synthetic pillar for the spire variant: a rock column near the centre
+                int px = m.cx + 7, pz = m.cz - 5, pr = 6;
+                for (int x = px - pr; x <= px + pr; x++) for (int z = pz - pr; z <= pz + pr; z++) {
+                    if (Math.hypot(x - px, z - pz) > pr) continue;
+                    int gx = (x - (m.cx - m.half)) >> 1, gz = (z - (m.cz - m.half)) >> 1;
+                    m.floor[gz * m.half + gx] = KModel.CLOSED;
+                }
+                m.pillarX = px;
+                m.pillarZ = pz;
+                m.pillarR = pr;
+            }
             KImages.model(m, dir.resolve("model_s" + scale + "_" + i + ".png"));
             long t1 = System.nanoTime();
-            KCanvas canvas = KGen.generate(m, 12345L + i);
+            KGen gen = KGen.of(m, 12345L + i);
+            gen.build();
+            KCanvas canvas = gen.c;
             System.out.printf("   generated %d blocks, %d palette entries in %.1fs%n", canvas.map.size(), canvas.palette.size(), (System.nanoTime() - t1) / 1e9);
             checkBlocks(canvas);
+            KWalk.report(canvas, m, gen);
             KVox.write(canvas, dir.resolve("kingdom_s" + scale + "_" + i + ".vox"));
         }
     }

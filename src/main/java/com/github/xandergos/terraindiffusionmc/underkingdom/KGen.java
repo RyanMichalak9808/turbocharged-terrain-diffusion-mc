@@ -34,23 +34,31 @@ public final class KGen {
         this.c = new KCanvas(m);
         this.rnd = new Random(seed ^ 0x6B1D2A3Fcafe1234L);
         this.F = m.f;
-        this.cx = m.cx;
-        this.cz = m.cz;
-        this.Rc = Math.max(30, Math.min(84, m.r0 - 4));
+        int shift = m.pillarR > 0 ? (int) Math.ceil(Math.hypot(m.pillarX - m.cx, m.pillarZ - m.cz)) : 99;
+        this.pillarMode = m.pillarR > 0 && shift <= 12;
+        this.cx = pillarMode ? m.pillarX : m.cx;
+        this.cz = pillarMode ? m.pillarZ : m.cz;
+        this.Rc = Math.max(30, Math.min(84, m.r0 - 4 - (pillarMode ? shift : 0)));
         int hb = Math.min(m.ceilCentre, Math.max(m.ceilLow, 58));
         this.S = Math.max(11, Math.min(16, (hb - 22) / 3));
         this.G1 = S + 6;
         this.G2 = 2 * S + 6;
         this.G3 = 3 * S + 6;
         double k = Rc / 84.0;
-        this.a3 = (int) Math.max(12, Math.min(24, Math.round(24 * k)));
-        this.a1 = a3 - 5;
+        int aTop = (int) Math.max(12, Math.min(24, Math.round(24 * k)));
+        if (pillarMode) {
+            // pillar-anchored spire: the tiers step DOWN toward the crown and the lowest one wraps the rock column
+            this.a1 = Math.max(aTop, Math.min(30, m.pillarR + 5));
+            this.a3 = Math.max(10, a1 - 8);
+        } else {
+            this.a3 = aTop;
+            this.a1 = a3 - 5;
+        }
         this.well = (int) Math.max(6, Math.min(11, Math.round(10 * k)));
-        this.rp = a3 + 8;
+        this.rp = Math.max(a1, a3) + 8;
         this.wallT = (int) Math.max(12, Math.min(18, Math.round(Rc * 0.2)));
         this.wallIn = Rc - wallT;
         this.lava = (seed & 1) == 0;
-        this.pillarMode = m.pillarR > 0;
     }
 
     public static KCanvas generate(KModel m, long seed) {

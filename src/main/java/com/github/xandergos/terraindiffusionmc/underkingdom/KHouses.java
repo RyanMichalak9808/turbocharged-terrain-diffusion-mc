@@ -20,32 +20,93 @@ final class KHouses {
     }
 
     boolean free(int x0, int z0, int w, int d) {
-        for (int x = x0 - 1; x < x0 + w + 1; x++) for (int z = z0 - 1; z < z0 + d + 1; z++) if (city.taken(x, z)) return false;
+        for (int x = x0; x < x0 + w; x++) for (int z = z0; z < z0 + d; z++) if (city.taken(x, z)) return false;
         return true;
     }
 
+    /** Row-house packing: a raster sweep in random order of rows, houses touch along their sides, with an alley behind and the street in front. */
     void run() {
-        int inner = g.rp + 4;
-        int attempts = 30000;
+        int inner = g.rp + 3;
+        int outer = g.Rc - 5;
         int blocked = 0;
-        for (int i = 0; i < attempts; i++) {
-            double r = inner + rnd.nextDouble() * (g.Rc - 6 - inner);
-            double th = rnd.nextDouble() * 2 * Math.PI;
-            int w = 5 + rnd.nextInt(4), d = 6 + rnd.nextInt(4);
-            int x0 = g.cx + (int) Math.round(Math.cos(th) * r) - w / 2, z0 = g.cz + (int) Math.round(Math.sin(th) * r) - d / 2;
-            if (!free(x0, z0, w, d)) {
-                blocked++;
-                continue;
-            }
-            // facing: toward the centre along the dominant axis
-            int dxc = g.cx - (x0 + w / 2), dzc = g.cz - (z0 + d / 2);
-            int f = Math.abs(dxc) > Math.abs(dzc) ? (dxc > 0 ? 1 : 3) : (dzc > 0 ? 2 : 0);
-            int stories = r > g.Rc * 0.8 && rnd.nextInt(3) > 0 ? 2 : 1 + rnd.nextInt(2);
-            house(x0, z0, w, d, f, stories, i);
-            for (int x = x0 - 1; x < x0 + w + 1; x++) for (int z = z0 - 1; z < z0 + d + 1; z++) city.mark(x, z);
-            count++;
+        int n = 2 * outer + 1;
+        // sweep candidate origins in a shuffled column-major raster; each tries several footprints
+        int[] order = new int[n * n];
+        for (int i = 0; i < order.length; i++) order[i] = i;
+        for (int i = order.length - 1; i > 0; i--) {
+            int j = rnd.nextInt(i + 1);
+            int t = order[i];
+            order[i] = order[j];
+            order[j] = t;
         }
-        System.out.println("   houses: " + count + " placed, " + blocked + " blocked, canal " + g.canalIn + ".." + g.canalOut + " depth " + city.canalDepth + " Rc " + g.Rc + " rp " + g.rp + " wallIn " + g.wallIn);
+        int[][] sizes = {{6, 7}, {7, 6}, {5, 6}, {6, 5}, {7, 8}, {8, 7}, {5, 7}, {7, 5}, {6, 6}, {5, 5}, {8, 9}, {9, 8}};
+        for (int idx : order) {
+            int u = idx % n - outer, v = idx / n - outer;
+            double r = Math.hypot(u, v);
+            if (r < inner || r > outer) continue;
+            int x0 = g.cx + u, z0 = g.cz + v;
+            if (city.taken(x0, z0)) continue;
+            int start = rnd.nextInt(sizes.length);
+            for (int k = 0; k < sizes.length; k++) {
+                int[] sz = sizes[(start + k) % sizes.length];
+                int w = sz[0], d = sz[1];
+                if (!free(x0, z0, w, d)) continue;
+                int cxh = x0 + w / 2, czh = z0 + d / 2;
+                int dxc = g.cx - cxh, dzc = g.cz - czh;
+                int f = Math.abs(dxc) > Math.abs(dzc) ? (dxc > 0 ? 1 : 3) : (dzc > 0 ? 2 : 0);
+                double rc = Math.hypot(cxh - g.cx, czh - g.cz);
+                int stories = rc > g.Rc * 0.7 && rnd.nextInt(3) > 0 ? 2 : 1 + rnd.nextInt(2);
+                house(x0, z0, w, d, f, stories, idx);
+                // reserve: footprint plus a one block alley on the door side and the back
+                for (int x = x0 - (f == 3 ? 1 : 0) - (f == 1 ? 0 : 0); x < x0 + w + (f == 1 ? 1 : 0); x++)
+                    for (int z = z0 - (f == 0 ? 1 : 0); z < z0 + d + (f == 2 ? 1 : 0); z++) city.mark(x, z);
+                // back alley
+                for (int x = x0 - (f == 1 ? 1 : 0); x < x0 + w + (f == 3 ? 1 : 0); x++)
+                    for (int z = z0 - (f == 2 ? 1 : 0); z < z0 + d + (f == 0 ? 1 : 0); z++) city.mark(x, z);
+                count++;
+                break;
+            }
+        }
+        gardens();
+        System.out.println("   houses: " + count + " placed, " + gardens + " gardens, canal " + g.canalIn + ".." + g.canalOut + " depth " + city.canalDepth + " Rc " + g.Rc + " rp " + g.rp + " wallIn " + g.wallIn);
+    }
+
+    int gardens;
+
+    /** Leftover pockets of free ground become small moss gardens with azalea trees, a lamp and a bench. */
+    void gardens() {
+        int outer = g.Rc - 5, inner = g.rp + 3;
+        for (int u = -outer; u <= outer; u += 2) {
+            for (int v = -outer; v <= outer; v += 2) {
+                double r = Math.hypot(u, v);
+                if (r < inner || r > outer) continue;
+                int x0 = g.cx + u, z0 = g.cz + v;
+                int w = 5, d = 5;
+                if (!free(x0, z0, w, d)) continue;
+                gardens++;
+                for (int x = x0; x < x0 + w; x++) for (int z = z0; z < z0 + d; z++) {
+                    boolean edge = x == x0 || x == x0 + w - 1 || z == z0 || z == z0 + d - 1;
+                    c.set(x, F, z, edge ? "mossy_stone_bricks" : "moss_block");
+                    for (int y = 1; y <= 4; y++) c.air(x, F + y, z);
+                    city.mark(x, z);
+                    if (!edge) {
+                        float h = g.h3(x, 1, z, 9);
+                        if (h < 0.35) c.set(x, F + 1, z, "moss_carpet");
+                        else if (h < 0.5) c.set(x, F + 1, z, "azalea_leaves[persistent=true]");
+                    }
+                }
+                int mx = x0 + 2, mz = z0 + 2;
+                c.set(mx, F + 1, mz, "oak_log[axis=y]");
+                c.set(mx, F + 2, mz, "flowering_azalea_leaves[persistent=true]");
+                c.set(mx + 1, F + 2, mz, "azalea_leaves[persistent=true]");
+                c.set(mx - 1, F + 2, mz, "flowering_azalea_leaves[persistent=true]");
+                c.set(mx, F + 2, mz + 1, "azalea_leaves[persistent=true]");
+                c.set(mx, F + 3, mz, "flowering_azalea_leaves[persistent=true]");
+                c.set(mx, F + 2, mz - 1, "flowering_azalea_leaves[persistent=true]");
+                c.set(x0, F + 1, z0, "polished_blackstone_brick_wall");
+                c.set(x0, F + 2, z0, P.lantern(false));
+            }
+        }
     }
 
     String wallLow(int h, int x, int z) {
@@ -108,9 +169,11 @@ final class KHouses {
         c.set(dxs, F + 1, dzs, "spruce_door[facing=" + P.DIRS[f] + ",half=lower,hinge=left,open=false,powered=false]");
         c.set(dxs, F + 2, dzs, "spruce_door[facing=" + P.DIRS[f] + ",half=upper,hinge=left,open=false,powered=false]");
         int ox = f == 1 ? 1 : f == 3 ? -1 : 0, oz = f == 2 ? 1 : f == 0 ? -1 : 0;
-        c.set(dxs + ox, F + 3, dzs + oz, P.lantern(false));
-        c.set(dxs + ox, F + 2, dzs + oz, "dark_oak_fence");
-        c.set(dxs + ox, F + 1, dzs + oz, "dark_oak_fence");
+        // lamp post beside the doorstep (never in front of the door)
+        int lx = ox != 0 ? 0 : 1, lz = ox != 0 ? 1 : 0;
+        c.set(dxs + ox + lx, F + 3, dzs + oz + lz, P.lantern(false));
+        c.set(dxs + ox + lx, F + 2, dzs + oz + lz, "dark_oak_fence");
+        c.set(dxs + ox + lx, F + 1, dzs + oz + lz, "dark_oak_fence");
         // steps to the street
         c.set(dxs + ox, F, dzs + oz, "polished_tuff");
         // interior

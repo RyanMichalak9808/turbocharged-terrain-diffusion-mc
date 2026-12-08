@@ -27,14 +27,27 @@ final class KPalace {
     }
 
     void run() {
-        keel();
+        boolean spire = g.pillarMode;
+        if (spire) {
+            // the natural pillar fills the middle: hollow the atrium out of it, up through the crown
+            int rh0 = Math.min(9, Math.max(5, S / 2 + 1));
+            int lim = well + 2;
+            for (int u = -lim; u <= lim; u++) for (int v = -lim; v <= lim; v++) {
+                if (KShape.oct(u, v) > well + 0.5) continue;
+                for (int y = 1; y <= G3 + rh0 + 1; y++) c.air(cx + u, F + y, cz + v);
+            }
+            plinth();
+        } else keel();
         story(0, G1, a1);
         story(1, G2, a3);
+        if (spire) terrace();
         roof();
         forgeSun();
         flue();
         chimneys();
-        trusses();
+        if (spire) buttresses();
+        else trusses();
+        turrets(spire);
         sunStair();
     }
 
@@ -97,6 +110,11 @@ final class KPalace {
                     boolean portal = (facet % 2 == 0) && Math.abs(sTan) <= 4.5 && d <= 4 && hl >= 1 && hl <= S - 2
                             && (hl <= 6 ? Math.abs(sTan) <= 4.5 : KFacade.arch(Math.abs(sTan), hl - 6, 9));
                     boolean portalFrame = (facet % 2 == 0) && Math.abs(sTan) <= 5.5 && d <= 4;
+                    // threshold of the portals: a continuous floor from the bridge to the hall
+                    if (d <= 4 && hl == 0 && facet % 2 == 0 && Math.abs(sTan) <= 4.5) {
+                        c.set(x, y, z, aq(sTan));
+                        continue;
+                    }
                     if (d <= 4 && portal) {
                         c.air(x, y, z);
                         continue;
@@ -124,7 +142,7 @@ final class KPalace {
                         int bin = (int) Math.floor((th + Math.PI) / (Math.PI / 8));
                         boolean opening = bin % 2 == 0 && hl <= S - 5;
                         if (opening) {
-                            if (hl == 1 && rho <= well + 1.7) c.set(x, y, z, "iron_bars");
+                            if (hl == 1 && rho <= well + 1.7 && bin % 4 != 0) c.set(x, y, z, "iron_bars");
                             else c.air(x, y, z);
                         } else c.set(x, y, z, hl >= S - 4 ? "polished_tuff" : g.masonry(base + hl, x, z));
                     } else if (Math.abs(Math.abs(u) - Math.abs(v)) == 0 && rho > well + 4) {
@@ -142,6 +160,10 @@ final class KPalace {
                 }
             }
         }
+    }
+
+    String aq(double sTan) {
+        return Math.abs(sTan) < 1.0 ? "waxed_cut_copper" : "polished_blackstone_bricks";
     }
 
     String floorMat(int x, int z, double rho) {
@@ -235,7 +257,7 @@ final class KPalace {
     // -------------------------------------------------------------------------------------------------------------
 
     int sunY() {
-        return F + G1 + S / 2 + 3;
+        return F + G2 + S / 2 + 4;
     }
 
     void forgeSun() {
@@ -323,7 +345,7 @@ final class KPalace {
     }
 
     void chimneys() {
-        int o = a3 - 8;
+        int o = Math.max(well + 3, a3 - 8);
         for (int sx = -1; sx <= 1; sx += 2) {
             for (int sz = -1; sz <= 1; sz += 2) {
                 int x0 = cx + sx * o, z0 = cz + sz * o;
@@ -399,26 +421,188 @@ final class KPalace {
             if (r <= 4.3) c.set(cx + u, F + 1, cz + v, "polished_blackstone_bricks");
             if (r <= 3.3) c.set(cx + u, F + 2, cz + v, "polished_blackstone_bricks");
         }
-        // helical ramp: height by angle, one full turn per rise/turns blocks
-        double turnH = rise / (double) turns;
-        for (int u = -7; u <= 7; u++) {
-            for (int v = -7; v <= 7; v++) {
+        // helical ramp, three phases that all meet the opening at +x (angle 0): two turns from the plaza to the first
+        // floor (G1), one turn up to the second floor (G2). Its outer edge is the atrium rim, so each landing is flush with a hall floor.
+        double rimR = well + 0.5;
+        int lim = well + 2;
+        for (int u = -lim; u <= lim; u++) {
+            for (int v = -lim; v <= lim; v++) {
                 double r = Math.hypot(u, v);
-                if (r < 3.4 || r > 5.7) continue;
+                if (r < 3.4 || KShape.oct(u, v) > rimR) continue;
                 double th = Math.atan2(v, u);
                 if (th < 0) th += 2 * Math.PI;
-                // two turns: height from the angle plus the turn index
-                for (int t = 0; t < turns; t++) {
-                    int h = 1 + (int) Math.floor((th / (2 * Math.PI) + t) * turnH);
-                    if (h > rise) continue;
+                for (int t = 0; t < 4; t++) {
+                    double tau = th / (2 * Math.PI) + t;
+                    int h = tau < 2 ? 1 + (int) Math.floor(tau * (G1 - 1) / 2.0) : G1 + (int) Math.floor((tau - 2) * S);
+                    if (h > G2) continue;
                     int x = cx + u, z = cz + v;
                     c.set(x, F + h, z, ((u + v) & 1) == 0 ? "polished_tuff" : "tuff_bricks");
-                    // balustrade on the outer edge
-                    if (r > 5.0) c.set(x, F + h + 1, z, "iron_bars");
+                    // balustrade on the outer edge, open at the landings
+                    boolean landing = Math.abs(h - G1) <= 1 || Math.abs(h - G2) <= 1;
+                    if (KShape.oct(u, v) > rimR - 1.0 && !landing) c.set(x, F + h + 1, z, "iron_bars");
                     // support below the first steps so it reads as heavy masonry
                     if (h < 4) for (int y = F + 1; y < F + h; y++) c.set(x, y, z, "polished_tuff");
                 }
             }
+        }
+        // processional passages on the first floor: from the atrium rim out through each portal on the four axes
+        for (int dir = 0; dir < 4; dir++) {
+            int dx = dir == 0 ? 1 : dir == 2 ? -1 : 0, dz = dir == 1 ? 1 : dir == 3 ? -1 : 0;
+            int lx = dz != 0 ? 1 : 0, lz = dx != 0 ? 1 : 0;
+            for (int p = well; p <= a1 + 1; p++) {
+                for (int q = -2; q <= 2; q++) {
+                    int x = cx + dx * p + lx * q, z = cz + dz * p + lz * q;
+                    c.set(x, F + G1, z, Math.abs(q) == 0 ? "waxed_cut_copper" : "polished_blackstone_bricks");
+                    for (int h = 1; h <= S - 3; h++) c.air(x, F + G1 + h, z);
+                }
+            }
+        }
+    }
+
+    // ---- spire variant (pillar-anchored) ----
+
+    /** Solid battered plinth that wraps the rock column up to the first floor, with four pointed gates to the well. */
+    void plinth() {
+        int top = G1 - 1;
+        for (int h = 1; h <= top; h++) {
+            double ak = a1 + Math.max(0, (G1 / 2.0 - h) / 3.0);
+            int lim = (int) Math.ceil(ak) + 1;
+            for (int u = -lim; u <= lim; u++) {
+                for (int v = -lim; v <= lim; v++) {
+                    double rho = KShape.oct(u, v);
+                    if (rho > ak || rho <= well + 0.5) continue;
+                    int x = cx + u, z = cz + v;
+                    boolean shell = rho > ak - 3.0;
+                    String mat;
+                    if (shell) {
+                        double th = Math.atan2(v, u);
+                        boolean band = h % 6 == 5;
+                        float r = g.h3(x, h, z, 8);
+                        mat = band ? "polished_blackstone_bricks" : h <= 3 ? (r < 0.3 ? "cracked_deepslate_bricks" : "deepslate_bricks") : g.masonry(h, x, z);
+                        if (rho > ak - 1.0 && h % 6 == 2) mat = "chiseled_deepslate";
+                    } else mat = "cobbled_deepslate";
+                    c.set(x, F + h, z, mat);
+                }
+            }
+        }
+        // gates on the four cardinal facets: tunnel to the well
+        for (int dir = 0; dir < 4; dir++) {
+            int dx = dir == 0 ? 1 : dir == 2 ? -1 : 0, dz = dir == 1 ? 1 : dir == 3 ? -1 : 0;
+            int lx = dz != 0 ? 1 : 0, lz = dx != 0 ? 1 : 0;
+            for (int p = well; p <= a1 + 4; p++) {
+                for (int q = -3; q <= 3; q++) {
+                    for (int h = 1; h <= 9; h++) {
+                        boolean open = KFacade.arch(Math.abs(q), h - 1, 7) && Math.abs(q) <= 2;
+                        int x = cx + dx * p + lx * q, z = cz + dz * p + lz * q;
+                        if (open) c.air(x, F + h, z);
+                        else if (Math.abs(q) == 3 && h <= 8 && p >= a1 - 2) c.set(x, F + h, z, "polished_tuff");
+                    }
+                }
+                for (int q = -2; q <= 2; q++) c.set(cx + dx * p + lx * q, F, cz + dz * p + lz * q, ((p + q) & 1) == 0 ? "polished_blackstone_bricks" : "polished_tuff");
+            }
+        }
+    }
+
+    /** Parapet and paving on the ledge where the wide lower tier is left open under the narrower one. */
+    void terrace() {
+        int y = F + G2;
+        int lim = a1 + 1;
+        for (int u = -lim; u <= lim; u++) {
+            for (int v = -lim; v <= lim; v++) {
+                double rho = KShape.oct(u, v);
+                if (rho > a1 || rho <= a3 + 0.3) continue;
+                int x = cx + u, z = cz + v;
+                boolean gap = Math.abs(u) <= 4 || Math.abs(v) <= 4;  // the causeways cross the ledge here
+                if (gap) continue;
+                if (rho > a1 - 1.0) c.set(x, y, z, "polished_blackstone_brick_wall");
+                else if (((u + v) & 7) == 0 && rho < a1 - 2) c.set(x, y, z, P.lantern(false));
+            }
+        }
+    }
+
+    /** Eight curved flying buttresses from outer piers to the lower tier's corners. */
+    void buttresses() {
+        for (int k = 0; k < 8; k++) {
+            double th = Math.toRadians(22.5 + 45 * k);
+            double ca = Math.cos(th), sa = Math.sin(th);
+            double R0 = a1 * 1.0824 + 8, ra = a1 * 1.0824 - 1;
+            int yTopPier = G1 + 5;
+            int y1 = G2 - 2;
+            // pier
+            int px = cx + (int) Math.round(ca * R0), pz = cz + (int) Math.round(sa * R0);
+            for (int y = 0; y <= yTopPier; y++) {
+                double ph = y / (double) yTopPier;
+                int rr = ph < 0.35 ? 2 : 1;
+                for (int a = -rr; a <= rr; a++) for (int b = -rr; b <= rr; b++) c.down(px + a, F + y, pz + b, y % 5 == 4 ? "polished_blackstone_bricks" : (y < 4 ? "deepslate_bricks" : "deepslate_bricks"));
+            }
+            for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) c.set(px + a, F + yTopPier + 1, pz + b, "chiseled_deepslate");
+            c.set(px, F + yTopPier + 2, pz, "polished_blackstone_brick_wall");
+            c.set(px, F + yTopPier + 3, pz, P.lantern(false));
+            // flyer
+            double tx = -sa, tz = ca;
+            int n = (int) (Math.abs(R0 - ra) * 4);
+            for (int i = 0; i <= n; i++) {
+                double t = i / (double) n;
+                double r = R0 - (R0 - ra) * t;
+                double y = yTopPier + 1 + (y1 - yTopPier - 1) * Math.pow(t, 1.8);
+                for (int w = -1; w <= 1; w++) {
+                    int x = cx + (int) Math.round(ca * r + tx * w), z = cz + (int) Math.round(sa * r + tz * w);
+                    int yy = F + (int) Math.round(y);
+                    String top = w == 0 ? "polished_tuff" : "tuff_bricks";
+                    c.set(x, yy, z, top);
+                    c.set(x, yy - 1, z, "deepslate_bricks");
+                    if (Math.abs(w) == 1) c.set(x, yy + 1, z, "polished_blackstone_brick_wall");
+                }
+            }
+        }
+    }
+
+    /** Corbelled, conical-roofed turrets on the eight corners of the top tier. */
+    void turrets(boolean spire) {
+        double R = a3 * 1.0824 - 1.5;
+        for (int k = 0; k < 8; k++) {
+            double th = Math.toRadians(22.5 + 45 * k);
+            int tx = cx + (int) Math.round(Math.cos(th) * R), tz = cz + (int) Math.round(Math.sin(th) * R);
+            int lim = ceilAt(tx, tz) - F - 4;
+            int base = G2 + (spire ? 0 : -3);
+            int rh = Math.min(9, Math.max(5, S / 2 + 1));
+            int shaftTop = Math.min(G3 + rh + 6, lim - 9);
+            int coneH = Math.min(12, lim - shaftTop - 1);
+            if (shaftTop <= base + 4 || coneH < 4) continue;
+            for (int y = base; y <= shaftTop; y++) {
+                int rel = y - base;
+                double rad = (!spire && rel < 3) ? 1.2 + rel * 0.6 : 2.6;
+                for (int a = -4; a <= 4; a++) {
+                    for (int b = -4; b <= 4; b++) {
+                        double r = Math.hypot(a, b);
+                        if (r > rad) continue;
+                        int x = tx + a, z = tz + b;
+                        boolean wall = r > rad - 1.1 || rel < 3;
+                        if (wall) {
+                            String m = rel % 7 == 6 ? "waxed_weathered_cut_copper" : (y > F + G3 ? "polished_tuff" : g.masonry(y, x, z));
+                            boolean slit = rel % 6 == 3 && (a == 0 && Math.abs(b) >= 2 || b == 0 && Math.abs(a) >= 2);
+                            if (slit) c.air(x, F + y, z);
+                            else c.set(x, F + y, z, m);
+                        } else if (rel % 6 == 0) {
+                            c.set(x, F + y, z, "polished_tuff");
+                        } else {
+                            c.air(x, F + y, z);
+                        }
+                    }
+                }
+                if (rel % 6 == 4) c.set(tx, F + y, tz, P.lantern(true));
+            }
+            // cone
+            for (int j = 0; j < coneH; j++) {
+                double rad = 3.5 * Math.pow(1 - j / (double) coneH, 0.85);
+                for (int a = -5; a <= 5; a++) {
+                    for (int b = -5; b <= 5; b++) {
+                        if (Math.hypot(a, b) > rad) continue;
+                        c.set(tx + a, F + shaftTop + 1 + j, tz + b, j % 3 == 2 ? "waxed_oxidized_cut_copper" : "waxed_weathered_cut_copper");
+                    }
+                }
+            }
+            c.set(tx, F + shaftTop + 1 + coneH, tz, "lightning_rod");
         }
     }
 }
