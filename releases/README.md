@@ -39,9 +39,9 @@ Files are in [`3.15.0/`](3.15.0/): the CUDA and CPU builds each have their own s
 
 | Build | Script | Needs |
 |-------|--------|-------|
-| **CUDA** (NVIDIA, GTX 1070 / 10-series OK) | [`get-3.15.0-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.15.0/cuda/get-3.15.0-cuda-jar.bat) (4 parts, 374 MB) | CUDA 12.x + **cuDNN 8.9.7** on PATH, see [`CUDA_INSTALL.md`](../CUDA_INSTALL.md) |
-| **CPU** (any machine, slower) | [`get-3.15.0-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.15.0/cpu/get-3.15.0-cpu-jar.bat) (2 parts, 103 MB) | Nothing |
-| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.15.0-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.15.0/terrain-diffusion-mc-3.15.0-windows%2B26.3.jar) (single file, 14 MB, no script needed) | Nothing |
+| **CUDA** (NVIDIA, GTX 1070 / 10-series OK) | [`get-3.16.0-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.16.0/cuda/get-3.16.0-cuda-jar.bat) (4 parts, 374 MB) | CUDA 12.x + **cuDNN 8.9.7** on PATH, see [`CUDA_INSTALL.md`](../CUDA_INSTALL.md) |
+| **CPU** (any machine, slower) | [`get-3.16.0-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.16.0/cpu/get-3.16.0-cpu-jar.bat) (2 parts, 103 MB) | Nothing |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.16.0-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.16.0/terrain-diffusion-mc-3.16.0-windows%2B26.3.jar) (single file, 14 MB, no script needed) | Nothing |
 
 **Linux/macOS, or if you cloned the repo:** run `3.15.0/join-3.15.0-jars.sh`. It joins whichever parts are present and checks them against [`SHA256SUMS-3.15.0.txt`](3.15.0/SHA256SUMS-3.15.0.txt).
 
