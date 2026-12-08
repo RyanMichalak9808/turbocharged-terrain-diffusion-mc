@@ -221,6 +221,13 @@ public class TerrainDiffusionBiomeSource extends BiomeSource {
         com.github.xandergos.terraindiffusionmc.underlands.UnderlandsLayout layout =
                 com.github.xandergos.terraindiffusionmc.underlands.UnderlandsLayout.current();
         if (blockY >= layout.floorY() && blockY <= layout.topY() + 16) {
+            // The bottom of the underlands is the deep dark's, wherever its region noise says so:
+            // that is the band Ancient Cities start in (min_y + 37), and checking the lush and
+            // dripstone grottos first left them about one site in twelve.
+            if (blockY < layout.floorY() + DEEP_DARK_BAND
+                    && regionNoise(DEEP_DARK_NOISE_SEED, blockX, blockZ) > DEEP_DARK_THRESHOLD) {
+                return TerrainBiomeCatalog.DEEP_DARK;
+            }
             float grotto = regionNoise(UNDERLANDS_NOISE_SEED, blockX, blockZ);
             if (grotto > 0.12f) return TerrainBiomeCatalog.LUSH_CAVES;
             if (grotto < -0.3f) return TerrainBiomeCatalog.DRIPSTONE_CAVES;
@@ -257,6 +264,8 @@ public class TerrainDiffusionBiomeSource extends BiomeSource {
     private static final int DEEP_DARK_MIN_DEPTH = 100;
     /** The deep dark is additionally confined to the bottom of the world. */
     private static final int DEEP_DARK_MAX_Y = 0;
+    /** Height above the underlands floor (min_y + 12) in which the deep dark has priority; covers min_y + 37, where Ancient Cities start. */
+    private static final int DEEP_DARK_BAND = 60;
     /** Width in blocks of one cave-biome region cell. */
     private static final float CAVE_REGION_SIZE_BLOCKS = 256f;
 

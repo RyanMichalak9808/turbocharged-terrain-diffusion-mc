@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.16.1 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.16.2 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -14,6 +14,11 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 In `releases/3.15.0/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
 - Windows: run `get-3.15.0-cuda-jar.bat` (NVIDIA) or `get-3.15.0-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
 - Linux/macOS: `join-3.15.0-jars.sh`, then check the jar against `SHA256SUMS-3.15.0.txt`.
+
+## 3.16.2 – Ancient Depths
+- **Ancient Cities spawn again, and far more often.** They start 37 blocks above the world bottom, which is inside the underlands band. The biome picker checked the lush and dripstone grottos first and only then the deep dark, so the deep dark was left with roughly 8% of that band and a city turned up about one site in twelve (nearest one 960 blocks from spawn in the test world, and it did generate whole: 102 pieces, sculk, shriekers, chests). The bottom 60 blocks of the underlands now give the deep dark priority wherever its region noise says so (about 30% of the area, like the deep dark below the underlands), the rest of the band keeps its lush and dripstone grottos.
+- Audited `/locate` against what generates, on a CPU test server: villages (plains, desert, savanna, snowy, taiga), trial chambers, mineshafts, shipwrecks, ocean ruins, ruined portals and the ancient city all have real pieces at the located spot. Nothing else was found that locates but stays empty, so nothing else was changed.
+- Applies to chunks that are not generated yet, so existing worlds get the extra deep dark and cities in new areas too.
 
 ## 3.16.1 – Towers Anywhere
 - **Mineshaft Towers yes/no** on Create World > Customize, stored per world. Towers (the elevators) now work with either cave style, Mining strata or Classic; before, Classic turned them off. Without the crust shelf they use the same depth bands the strata would have.
