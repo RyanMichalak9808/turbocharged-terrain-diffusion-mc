@@ -3,6 +3,7 @@
 Each release has its own folder. Inside it, a build that has several files (jar parts plus a download script) gets its own subfolder, such as `3.5.1/cuda/`. A build that is a single jar sits directly in the release folder.
 
 - [`3.16.5/`](3.16.5/): Minecraft 26.3 (current; includes 3.16.4, 3.16.3, 3.16.2, 3.16.1, 3.16.0, 3.15.0, 3.14.4, 3.14.3, 3.14.2, 3.14.1, 3.14.0, 3.13.0, 3.12.0 and 3.11.0)
+- [`3.16.4/`](3.16.4/): Minecraft 26.3 (includes 3.16.3 and earlier)
 - [`3.16.3/`](3.16.3/): Minecraft 26.3 (includes 3.16.2, 3.16.1, 3.16.0, 3.15.0, 3.14.4, 3.14.3, 3.14.2, 3.14.1, 3.14.0, 3.13.0, 3.12.0 and 3.11.0)
 - [`3.16.2/`](3.16.2/): Minecraft 26.3 (includes 3.16.1, 3.16.0, 3.15.0, 3.14.4, 3.14.3, 3.14.2, 3.14.1, 3.14.0, 3.13.0, 3.12.0 and 3.11.0)
 - [`3.16.1/`](3.16.1/): Minecraft 26.3 (includes 3.16.0, 3.15.0, 3.14.4, 3.14.3, 3.14.2, 3.14.1, 3.14.0, 3.13.0, 3.12.0 and 3.11.0)
