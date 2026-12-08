@@ -192,8 +192,8 @@ public final class SettingsCatalog {
                 "Iron, copper, emerald and deep-core gold seams inside thick peaks (h above 0.30, 18+ blocks of rock around).");
         doubleSetting("strata.scaffolding", CAVES, "Cliff scaffolding", Applies.NEW_CHUNKS, 0, 5,
                 "Scaffolding towers, catwalks and winch cranes pinned to tall cavern cliffs. 1 = default, 0 = none.");
-        bool("shafts.towers", OVERBOOST, "Mineshaft towers", Applies.NEW_CHUNKS,
-                "13x13 shaft towers from a surface headframe down to the deep underlands floor: wrap-around "
+        bool("shafts.towers", OVERBOOST, "Mineshaft towers", Applies.NEW_WORLDS,
+                "Default for new worlds (each world remembers its own choice on Create World > Customize), with either cave style. 13x13 shaft towers from a surface headframe down to the deep underlands floor: wrap-around "
                         + "stairway, static chain hoists, station decks and a switchback rail incline. /locate structure "
                         + "terrain-diffusion-mc:mineshaft_tower finds one.");
         bool("shafts.guards", OVERBOOST, "Shaft tower guards", Applies.NOW,

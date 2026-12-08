@@ -73,14 +73,19 @@ public final class WorldScaleManager {
 
         // Erosion and cave style: Create World screen choice, then the config defaults; older worlds keep what they had.
         WorldScaleSelectionState.StyleChoice style = WorldScaleSelectionState.consumePendingStyle();
-        if (worldScaleSettingsState.erosion() < 0 || worldScaleSettingsState.miningStrata() < 0) {
+        if (worldScaleSettingsState.erosion() < 0 || worldScaleSettingsState.miningStrata() < 0
+                || worldScaleSettingsState.shaftTowers() < 0) {
             boolean erosionOn = style != null ? style.erosion()
                     : com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.erosionEnabled();
             boolean strataOn = style != null ? style.miningStrata()
                     : !newWorld || com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.newWorldMiningStrata();
-            worldScaleSettingsState.setStyle(erosionOn, strataOn);
+            // Older worlds had towers exactly when the config allowed them.
+            boolean towersOn = style != null ? style.shaftTowers()
+                    : com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.shaftTowersEnabled();
+            worldScaleSettingsState.setStyle(erosionOn, strataOn, towersOn);
         }
-        WorldStyle.set(worldScaleSettingsState.erosion() == 1, worldScaleSettingsState.miningStrata() == 1);
+        WorldStyle.set(worldScaleSettingsState.erosion() == 1, worldScaleSettingsState.miningStrata() == 1,
+                worldScaleSettingsState.shaftTowers() == 1);
 
         // Biome Classifier V2: new worlds follow the config, worlds made before it existed stay off.
         BiomeV2State v2 = serverWorld.getDataStorage().computeIfAbsent(BiomeV2State.TYPE);

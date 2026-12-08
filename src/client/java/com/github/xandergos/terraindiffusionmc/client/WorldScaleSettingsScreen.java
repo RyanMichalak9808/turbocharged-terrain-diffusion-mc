@@ -47,6 +47,7 @@ public final class WorldScaleSettingsScreen extends Screen {
     private boolean compress;
     private boolean erosion;
     private boolean miningStrata;
+    private boolean shaftTowers;
     private float scrunch;
     /** True once the player moved the slider; until then it follows the recommendation for the scale. */
     private boolean scrunchTouched;
@@ -80,6 +81,7 @@ public final class WorldScaleSettingsScreen extends Screen {
         WorldScaleSelectionState.StyleChoice style = WorldScaleSelectionState.peekPendingStyle();
         this.erosion = style != null ? style.erosion() : TerrainDiffusionConfig.erosionEnabled();
         this.miningStrata = style != null ? style.miningStrata() : TerrainDiffusionConfig.newWorldMiningStrata();
+        this.shaftTowers = style != null ? style.shaftTowers() : TerrainDiffusionConfig.shaftTowersEnabled();
         WorldScaleSelectionState.BiomeChoice pending = WorldScaleSelectionState.peekPendingBiomes();
         if (pending != null) {
             this.compress = pending.compress();
@@ -205,6 +207,16 @@ public final class WorldScaleSettingsScreen extends Screen {
                         + "alpine ores, cliff scaffolding and mineshaft towers. Classic: the caverns from before "
                         + "the mining strata, with no crust shelf, no ravines and no towers.")));
         addRenderableWidget(cavesButton);
+        y += ROW_HEIGHT;
+
+        addLabel("Mineshaft Towers", left, y);
+        CycleButton<Boolean> towersButton = CycleButton.onOffBuilder(shaftTowers)
+                .displayOnlyValue()
+                .create(x, y, CONTROL_WIDTH, 20, Component.literal("Mineshaft Towers"), (b, v) -> shaftTowers = v);
+        towersButton.setTooltip(Tooltip.create(Component.literal(
+                "13x13 shaft towers with an elevator-like Hoist Bell, guards and a rail incline, from a surface "
+                        + "headframe down to the deep caverns. Work with either cave style.")));
+        addRenderableWidget(towersButton);
         y += ROW_HEIGHT + 4;
 
         worldLine = new StringWidget(0, y, this.width, 9, Component.empty(), this.font);
@@ -315,7 +327,7 @@ public final class WorldScaleSettingsScreen extends Screen {
         WorldScaleSelectionState.setPendingScale(scale);
         WorldScaleSelectionState.setPendingHorizontal(effectiveHorizontal());
         WorldScaleSelectionState.setPendingBiomes(compress, scrunch);
-        WorldScaleSelectionState.setPendingStyle(erosion, miningStrata);
+        WorldScaleSelectionState.setPendingStyle(erosion, miningStrata, shaftTowers);
         onClose();
     }
 

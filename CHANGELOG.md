@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.16.0 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.16.1 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -15,10 +15,15 @@ In `releases/3.15.0/` on master. Each jar is split into parts because of GitHub'
 - Windows: run `get-3.15.0-cuda-jar.bat` (NVIDIA) or `get-3.15.0-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
 - Linux/macOS: `join-3.15.0-jars.sh`, then check the jar against `SHA256SUMS-3.15.0.txt`.
 
+## 3.16.1 – Towers Anywhere
+- **Mineshaft Towers yes/no** on Create World > Customize, stored per world. Towers (the elevators) now work with either cave style, Mining strata or Classic; before, Classic turned them off. Without the crust shelf they use the same depth bands the strata would have.
+- Servers set the default for new worlds with `shafts.towers` (now applies to new worlds only). Worlds made before 3.16.1 keep towers as the config had them.
+- The Classic cave option still drops the crust shelf, ravines, alpine ores and cliff scaffolding.
+
 ## 3.16.0 – Pick Your Style
 Two per-world switches on Create World > Customize, stored in the world save.
 - **Mountain Erosion on/off.** Off gives smooth heightmap mountains (no overhangs, couloirs, arches or karst sinkholes). On is the 3.15.0 behaviour.
-- **Caves: Mining strata or Classic.** Mining strata is the strip-mining friendly layout from 3.10.0 (solid crust shelves, ravines, alpine ores, cliff scaffolding and mineshaft towers). Classic is the Turbine caverns from before the strata: no shelves, no ravines, no scaffolding, no towers. Classic also removes the extra "mid-crust" cavern layer.
+- **Caves: Mining strata or Classic.** Mining strata is the strip-mining friendly layout from 3.10.0 (solid crust shelves, ravines, alpine ores, cliff scaffolding and mineshaft towers). Classic is the Turbine caverns from before the strata: no shelves, no ravines, no scaffolding (towers were off here until 3.16.1). Classic also removes the extra "mid-crust" cavern layer.
 - Dedicated servers choose the defaults for new worlds with `erosion.enabled` and the new `caves.mining_strata` (both now apply to new worlds only). Worlds made before 3.16.0 keep strata on and erosion as configured.
 - Both are applied inside the single Turbine v3 engine; nothing changes for vanilla clients.
 

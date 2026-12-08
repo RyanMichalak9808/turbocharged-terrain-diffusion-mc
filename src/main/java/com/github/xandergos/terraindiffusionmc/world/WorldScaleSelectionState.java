@@ -62,13 +62,13 @@ public final class WorldScaleSelectionState {
     }
 
     /** Erosion and cave style picked on the Create World screen. */
-    public record StyleChoice(boolean erosion, boolean miningStrata) {
+    public record StyleChoice(boolean erosion, boolean miningStrata, boolean shaftTowers) {
     }
 
     private static final AtomicReference<StyleChoice> PENDING_STYLE = new AtomicReference<>();
 
-    public static void setPendingStyle(boolean erosion, boolean miningStrata) {
-        PENDING_STYLE.set(new StyleChoice(erosion, miningStrata));
+    public static void setPendingStyle(boolean erosion, boolean miningStrata, boolean shaftTowers) {
+        PENDING_STYLE.set(new StyleChoice(erosion, miningStrata, shaftTowers));
     }
 
     public static StyleChoice consumePendingStyle() {
