@@ -88,23 +88,52 @@ public class KPiece extends StructurePiece {
                 level.getChunk(p).markPosForPostProcessing(p.immutable());
             }
             if (st.getBlock() instanceof ChestBlock) {
-                boolean palace = !built.palette[id].contains("waterlogged");
-                RandomizableContainer.setBlockEntityLootTable(level, rnd, p.immutable(), palace ? palaceLoot(rnd)
-                        : rnd.nextInt(3) == 0 ? BuiltInLootTables.VILLAGE_TOOLSMITH : rnd.nextBoolean() ? BuiltInLootTables.VILLAGE_MASON : BuiltInLootTables.VILLAGE_PLAINS_HOUSE);
+                String ps = built.palette[id];
+                // chest string variants set by the builders: "...type=single" alone = palace treasury,
+                // "waterlogged=false,type=single" = wall tower guard chest, "type=single,waterlogged=false" = house
+                var table = !ps.contains("waterlogged") ? palaceLoot(rnd)
+                        : ps.contains("waterlogged=false,type") ? towerLoot(rnd) : houseLoot(rnd);
+                RandomizableContainer.setBlockEntityLootTable(level, rnd, p.immutable(), table);
             } else if (st.getBlock() instanceof net.minecraft.world.level.block.BarrelBlock) {
                 RandomizableContainer.setBlockEntityLootTable(level, rnd, p.immutable(),
-                        rnd.nextBoolean() ? BuiltInLootTables.VILLAGE_FISHER : rnd.nextBoolean() ? BuiltInLootTables.VILLAGE_BUTCHER : BuiltInLootTables.VILLAGE_TANNERY);
+                        rnd.nextInt(3) == 0 ? BuiltInLootTables.SIMPLE_DUNGEON : rnd.nextBoolean() ? BuiltInLootTables.VILLAGE_BUTCHER : BuiltInLootTables.VILLAGE_TANNERY);
             }
         }
     }
 
+    /** Palace treasury: the best tables in the game, a few of them end-game grade. */
     private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> palaceLoot(RandomSource rnd) {
-        int r = rnd.nextInt(10);
-        if (r == 0) return BuiltInLootTables.BASTION_TREASURE;
-        if (r < 4) return BuiltInLootTables.BASTION_OTHER;
-        if (r < 6) return BuiltInLootTables.STRONGHOLD_LIBRARY;
-        if (r < 8) return BuiltInLootTables.ABANDONED_MINESHAFT;
+        int r = rnd.nextInt(14);
+        if (r < 3) return BuiltInLootTables.BASTION_TREASURE;
+        if (r < 5) return BuiltInLootTables.END_CITY_TREASURE;
+        if (r < 8) return BuiltInLootTables.ANCIENT_CITY;
+        if (r < 10) return BuiltInLootTables.WOODLAND_MANSION;
+        if (r < 12) return BuiltInLootTables.BASTION_OTHER;
+        if (r < 13) return BuiltInLootTables.STRONGHOLD_LIBRARY;
         return BuiltInLootTables.DESERT_PYRAMID;
+    }
+
+    /** Wall tower guard chests: weapons and armor. */
+    private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> towerLoot(RandomSource rnd) {
+        int r = rnd.nextInt(8);
+        if (r < 2) return BuiltInLootTables.VILLAGE_WEAPONSMITH;
+        if (r < 4) return BuiltInLootTables.VILLAGE_ARMORER;
+        if (r < 7) return BuiltInLootTables.BASTION_OTHER;
+        return BuiltInLootTables.BASTION_TREASURE;
+    }
+
+    /** Houses: village trade goods with a good chance of dungeon, mineshaft or bastion grade finds. */
+    private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> houseLoot(RandomSource rnd) {
+        int r = rnd.nextInt(12);
+        if (r == 0) return BuiltInLootTables.ANCIENT_CITY;
+        if (r == 1) return BuiltInLootTables.BASTION_OTHER;
+        if (r == 2) return BuiltInLootTables.WOODLAND_MANSION;
+        if (r < 5) return BuiltInLootTables.SIMPLE_DUNGEON;
+        if (r < 7) return BuiltInLootTables.ABANDONED_MINESHAFT;
+        if (r < 9) return BuiltInLootTables.VILLAGE_TOOLSMITH;
+        if (r < 10) return BuiltInLootTables.VILLAGE_MASON;
+        if (r < 11) return BuiltInLootTables.VILLAGE_WEAPONSMITH;
+        return BuiltInLootTables.VILLAGE_PLAINS_HOUSE;
     }
 
     /**

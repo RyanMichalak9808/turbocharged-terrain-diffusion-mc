@@ -159,7 +159,7 @@ final class KPalace {
                     c.set(x, F + base + S - 2, z, P.lantern(true));
                 }
                 // 3.16.4: treasury chests along the hall ring (palette string without "waterlogged" marks palace loot)
-                if (d >= 6 && rho > well + 4 && ((u + 40) % 6 == 3) && ((v + 40) % 6 == 3) && g.h3(x, base, z, 77) < 0.28f) {
+                if (d >= 6 && rho > well + 4 && ((u + 40) % 6 == 3) && ((v + 40) % 6 == 3) && g.h3(x, base, z, 77) < 0.5f) {
                     c.set(x, F + base + 1, z, "chest[facing=" + P.DIRS[(int) (g.h3(x, base, z, 78) * 4) & 3] + ",type=single]");
                 }
             }

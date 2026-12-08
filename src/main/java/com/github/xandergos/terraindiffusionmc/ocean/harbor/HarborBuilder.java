@@ -332,6 +332,15 @@ final class HarborBuilder {
                 }
             }
         }
+        // 3.16.4: guard chests (weapons and armor) on the floors of wall and bastion towers
+        if (kind == HarborElement.TOWER_ROUND || kind == HarborElement.TOWER_BASTION || kind == HarborElement.TOWER_KEEP) {
+            int solid = Math.max(ground(cx, cz), SEA + 1);
+            int k = 0;
+            for (int fy = solid + 6; fy < top - 2 && k < 3; fy += 6, k++) {
+                chest(cx - 1, fy + 1, cz, k == 0 ? BuiltInLootTables.VILLAGE_WEAPONSMITH
+                        : k == 1 ? BuiltInLootTables.VILLAGE_ARMORER : BuiltInLootTables.BASTION_OTHER, rnd);
+            }
+        }
         // Tops.
         switch (kind) {
             case HarborElement.TOWER_LIGHTHOUSE -> lanternRoom(cx, cz, top, Blocks.SEA_LANTERN);
@@ -755,8 +764,7 @@ final class HarborBuilder {
             set(px, y, pz, s);
             // 3.16.4: barrels in harbor houses hold loot
             if (s.is(Blocks.BARREL) && in(px, pz)) {
-                RandomizableContainer.setBlockEntityLootTable(level, hr, new BlockPos(px, y, pz), hr.nextBoolean() ? BuiltInLootTables.VILLAGE_FISHER
-                        : hr.nextBoolean() ? BuiltInLootTables.VILLAGE_BUTCHER : BuiltInLootTables.VILLAGE_PLAINS_HOUSE);
+                RandomizableContainer.setBlockEntityLootTable(level, hr, new BlockPos(px, y, pz), fishLoot(hr));
             }
         };
         switch (kind) {
@@ -765,7 +773,7 @@ final class HarborBuilder {
                     put.accept(new int[]{1, v}, hr.nextBoolean() ? st(Blocks.BARREL) : st(Blocks.HAY_BLOCK));
                     if (hr.nextFloat() < 0.5f) put.accept(new int[]{w - 2, v}, st(Blocks.BARREL));
                 }
-                chest(hx(ox, w - 2, 1, facing), y, hz(oz, w - 2, 1, facing), BuiltInLootTables.VILLAGE_FISHER, hr);
+                chest(hx(ox, w - 2, 1, facing), y, hz(oz, w - 2, 1, facing), fishLoot(hr), hr);
             }
             case HarborElement.HOUSE_TAVERN -> {
                 for (int v = 2; v < d - 2; v += 3) {
@@ -775,7 +783,7 @@ final class HarborBuilder {
                 put.accept(new int[]{1, 1}, st(Blocks.BARREL));
                 put.accept(new int[]{2, 1}, st(Blocks.BARREL));
                 put.accept(new int[]{w - 2, 1}, st(Blocks.SMOKER));
-                chest(hx(ox, w - 2, d - 3, facing), y, hz(oz, w - 2, d - 3, facing), BuiltInLootTables.VILLAGE_PLAINS_HOUSE, hr);
+                chest(hx(ox, w - 2, d - 3, facing), y, hz(oz, w - 2, d - 3, facing), fishLoot(hr), hr);
                 put.accept(new int[]{w / 2, d / 2}, st(Blocks.LANTERN));
                 spawnVillager(hx(ox, w / 2, d / 2 + 1, facing), y, hz(oz, w / 2, d / 2 + 1, facing));
                 spawnVillager(hx(ox, w / 2 - 1, 2, facing), y, hz(oz, w / 2 - 1, 2, facing));
@@ -802,7 +810,7 @@ final class HarborBuilder {
                 };
                 put.accept(new int[]{w - 2, 1}, job);
                 put.accept(new int[]{w - 2, d - 3}, st(Blocks.LANTERN));
-                chest(hx(ox, w - 2, 2, facing), y, hz(oz, w - 2, 2, facing), hr.nextBoolean() ? BuiltInLootTables.VILLAGE_FISHER : BuiltInLootTables.VILLAGE_PLAINS_HOUSE, hr);
+                chest(hx(ox, w - 2, 2, facing), y, hz(oz, w - 2, 2, facing), fishLoot(hr), hr);
                 if (hr.nextFloat() < 0.6f) spawnVillager(hx(ox, w / 2, d / 2, facing), y, hz(oz, w / 2, d / 2, facing));
             }
         }
@@ -814,6 +822,18 @@ final class HarborBuilder {
         BlockState b = st(Blocks.BED.pick(color)).setValue(BedBlock.FACING, along);
         set(x, y, z, b.setValue(BedBlock.PART, BedPart.FOOT));
         set(hx2, y, hz2, b.setValue(BedBlock.PART, BedPart.HEAD));
+    }
+
+    /** Harbor house loot: fishing gear, catches and sea salvage (3.16.4). */
+    static net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> fishLoot(RandomSource r) {
+        int k = r.nextInt(12);
+        if (k < 3) return BuiltInLootTables.VILLAGE_FISHER;
+        if (k < 5) return BuiltInLootTables.FISHING_FISH;
+        if (k < 6) return BuiltInLootTables.FISHING_TREASURE;
+        if (k < 8) return BuiltInLootTables.FISHING;
+        if (k < 10) return BuiltInLootTables.SHIPWRECK_SUPPLY;
+        if (k < 11) return BuiltInLootTables.UNDERWATER_RUIN_BIG;
+        return BuiltInLootTables.SHIPWRECK_TREASURE;
     }
 
     void chest(int x, int y, int z, net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> loot, RandomSource r) {

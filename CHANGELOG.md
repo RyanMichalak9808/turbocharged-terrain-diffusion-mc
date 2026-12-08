@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.16.5 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.16.6 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,9 +11,14 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer
 
 ## Downloads
-In `releases/3.16.5/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.16.5-cuda-jar.bat` (NVIDIA) or `get-3.16.5-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.16.5-jars.sh`, then check the jar against `SHA256SUMS-3.16.5.txt`.
+In `releases/3.16.6/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.16.6-cuda-jar.bat` (NVIDIA) or `get-3.16.6-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.16.6-jars.sh`, then check the jar against `SHA256SUMS-3.16.5.txt`.
+
+## 3.16.6 – Treasure Tiers
+- **Fishing loot in the harbor houses.** Barrels and chests in Bastion Harbor and Sea-Gate Citadel houses now draw on fishing tables: the fisher village table, fish, fishing treasure and junk, shipwreck supplies and treasure, underwater ruin loot. Taverns and homes gained chests.
+- **Wall tower loot.** Harbor wall, bastion and keep towers have weapon and armor chests on their floors (weaponsmith, armorer and bastion tables). Underkingdom wall towers have guard chests on both gallery landings.
+- **Richer Underkingdom loot.** The city is rare, so its loot is a tier up. Houses draw from village, dungeon, mineshaft, bastion, woodland mansion and ancient city tables (barrels include dungeon loot). The palace halls have about twice as many treasury chests, drawing on bastion treasure, end city, ancient city, mansion and library tables.
 
 ## 3.16.5 – Level Hoodoos
 - **No more stray 40-block spikes in badlands.** The eroded-badlands hoodoo pillars come from vanilla's surface rule, which builds them up to a fixed height above sea level (about y 64 to 130) because vanilla terrain is flat. On Terrain Diffusion terrain lower than that, they rose as thin terracotta-and-stone spikes 40 or more blocks above the ground, joined to nothing. Pillars are now capped at 12 blocks above the local surface. (Offline scans of the raw heights, the cave kernel and the 3D mountain erosion found no spikes, which is how the pillars were identified.)

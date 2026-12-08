@@ -234,6 +234,16 @@ final class KWall {
                 }
             }
         }
+        // 3.16.4: guard chests on both gallery landings (palette order "waterlogged=false,type" marks wall tower loot: weapons and armor)
+        for (int gl = 0; gl < 2; gl++) {
+            double ca = aC + 0.7;
+            int u = (int) Math.round(Math.cos(ca) * 3), v = (int) Math.round(Math.sin(ca) * 3);
+            double a = Math.atan2(v, u) - aC;
+            a = ((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+            double tau = a / (2 * Math.PI) + (gl == 0 ? 2 : 3);
+            int h = gl == 0 ? G1 + (int) Math.floor((tau - 2) * S) : G2 + (int) Math.floor((tau - 3) * S);
+            if (h < G3) c.set(px + u, F + h + 1, pz + v, "chest[facing=" + P.DIRS[(gl * 2 + 1) & 3] + ",waterlogged=false,type=single]");
+        }
         // corbelled gallery below the roof, with a lantern at each quarter
         for (int u = -R - 1; u <= R + 1; u++) for (int v = -R - 1; v <= R + 1; v++) {
             double r = Math.hypot(u, v);
