@@ -61,6 +61,24 @@ public final class WorldScaleSelectionState {
         return PENDING_SCALE.get() != null;
     }
 
+    /** Erosion and cave style picked on the Create World screen. */
+    public record StyleChoice(boolean erosion, boolean miningStrata) {
+    }
+
+    private static final AtomicReference<StyleChoice> PENDING_STYLE = new AtomicReference<>();
+
+    public static void setPendingStyle(boolean erosion, boolean miningStrata) {
+        PENDING_STYLE.set(new StyleChoice(erosion, miningStrata));
+    }
+
+    public static StyleChoice consumePendingStyle() {
+        return PENDING_STYLE.getAndSet(null);
+    }
+
+    public static StyleChoice peekPendingStyle() {
+        return PENDING_STYLE.get();
+    }
+
     private static final AtomicReference<Integer> PENDING_HORIZONTAL = new AtomicReference<>();
 
     /** Horizontal scale picked on the Create World screen (equal to the scale when not compressed). */

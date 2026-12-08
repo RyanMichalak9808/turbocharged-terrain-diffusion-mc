@@ -45,6 +45,8 @@ public final class WorldScaleSettingsScreen extends Screen {
     private final Screen parentScreen;
     private int scale;
     private boolean compress;
+    private boolean erosion;
+    private boolean miningStrata;
     private float scrunch;
     /** True once the player moved the slider; until then it follows the recommendation for the scale. */
     private boolean scrunchTouched;
@@ -75,6 +77,9 @@ public final class WorldScaleSettingsScreen extends Screen {
             this.horizontal = WorldCompression.horizontalForFactor(scale, configured > 1.0 ? configured : 0);
         }
         if (horizontal >= scale) horizontal = WorldCompression.recommendedHorizontal(scale);
+        WorldScaleSelectionState.StyleChoice style = WorldScaleSelectionState.peekPendingStyle();
+        this.erosion = style != null ? style.erosion() : TerrainDiffusionConfig.erosionEnabled();
+        this.miningStrata = style != null ? style.miningStrata() : TerrainDiffusionConfig.newWorldMiningStrata();
         WorldScaleSelectionState.BiomeChoice pending = WorldScaleSelectionState.peekPendingBiomes();
         if (pending != null) {
             this.compress = pending.compress();
@@ -178,6 +183,28 @@ public final class WorldScaleSettingsScreen extends Screen {
                 .tooltip(Tooltip.create(Component.literal("Use the recommended factor for this world scale.")))
                 .build();
         addRenderableWidget(recommendButton);
+        y += ROW_HEIGHT;
+
+        addLabel("Mountain Erosion", left, y);
+        CycleButton<Boolean> erosionButton = CycleButton.onOffBuilder(erosion)
+                .displayOnlyValue()
+                .create(x, y, CONTROL_WIDTH, 20, Component.literal("Mountain Erosion"), (b, v) -> erosion = v);
+        erosionButton.setTooltip(Tooltip.create(Component.literal(
+                "3D erosion on steep mountains: overhangs, couloirs, natural arches and karst sinkholes. "
+                        + "Off gives smooth heightmap mountains. Needs the Biome Classifier V2 (on by default).")));
+        addRenderableWidget(erosionButton);
+        y += ROW_HEIGHT;
+
+        addLabel("Caves", left, y);
+        CycleButton<Boolean> cavesButton = CycleButton.booleanBuilder(
+                        Component.literal("Mining strata"), Component.literal("Classic"), miningStrata)
+                .displayOnlyValue()
+                .create(x, y, CONTROL_WIDTH, 20, Component.literal("Caves"), (b, v) -> miningStrata = v);
+        cavesButton.setTooltip(Tooltip.create(Component.literal(
+                "Mining strata: a solid crust under the surface for branch and strip mining, with ravines, "
+                        + "alpine ores, cliff scaffolding and mineshaft towers. Classic: the caverns from before "
+                        + "the mining strata, with no crust shelf, no ravines and no towers.")));
+        addRenderableWidget(cavesButton);
         y += ROW_HEIGHT + 4;
 
         worldLine = new StringWidget(0, y, this.width, 9, Component.empty(), this.font);
@@ -288,6 +315,7 @@ public final class WorldScaleSettingsScreen extends Screen {
         WorldScaleSelectionState.setPendingScale(scale);
         WorldScaleSelectionState.setPendingHorizontal(effectiveHorizontal());
         WorldScaleSelectionState.setPendingBiomes(compress, scrunch);
+        WorldScaleSelectionState.setPendingStyle(erosion, miningStrata);
         onClose();
     }
 

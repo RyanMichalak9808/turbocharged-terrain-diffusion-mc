@@ -145,14 +145,16 @@ public class TerrainDiffusionMc implements ModInitializer {
         com.github.xandergos.terraindiffusionmc.twinscroll.VramBudgetManager.logBudget();
         com.github.xandergos.terraindiffusionmc.underlands.TurbineV3.configure(layout);
         {
-            boolean caves = com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.noiseCavesEnabled();
+            boolean caves = com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.noiseCavesEnabled()
+                    && com.github.xandergos.terraindiffusionmc.world.WorldStyle.miningStrata();
             com.github.xandergos.terraindiffusionmc.underlands.MiningStrata.Options so =
                     new com.github.xandergos.terraindiffusionmc.underlands.MiningStrata.Options(
                             caves && com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.strataUpperShelf(),
                             caves && com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.strataMidShelf(),
                             caves && com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.strataOverhangs(),
                             caves ? com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.strataRavines() : 0,
-                            com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.strataAlpineOres());
+                            com.github.xandergos.terraindiffusionmc.world.WorldStyle.miningStrata()
+                                    && com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.strataAlpineOres());
             var strata = new com.github.xandergos.terraindiffusionmc.underlands.MiningStrata(world.getSeed(), layout, so,
                     com.github.xandergos.terraindiffusionmc.world.TerrainColumns::surfaceY);
             com.github.xandergos.terraindiffusionmc.underlands.MiningStrata.configure(strata);

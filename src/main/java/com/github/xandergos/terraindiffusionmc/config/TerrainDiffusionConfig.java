@@ -819,6 +819,11 @@ public final class TerrainDiffusionConfig {
         return readBoolean("worldgen.biome_classifier_v2", true);
     }
 
+    /** Default for new worlds: strip-mining friendly mining strata (true) or the classic caverns (false). */
+    public static boolean newWorldMiningStrata() {
+        return readBoolean("caves.mining_strata", true);
+    }
+
     public static boolean erosionEnabled() {
         return readBoolean("erosion.enabled", true);
     }

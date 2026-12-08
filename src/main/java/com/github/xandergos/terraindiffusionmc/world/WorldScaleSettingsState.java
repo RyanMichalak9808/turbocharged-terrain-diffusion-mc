@@ -23,7 +23,10 @@ public final class WorldScaleSettingsState extends SavedData {
             // Since 3.9.1: blocks per terrain pixel (0 = the world scale, i.e. not compressed).
             Codec.INT.optionalFieldOf("horizontal_scale", 0).forGetter(st -> st.horizontalScale),
             // Since 3.12.0: ocean geography version (-1 = world saved before it existed).
-            Codec.INT.optionalFieldOf("ocean_geography", -1).forGetter(st -> st.oceanGeography)
+            Codec.INT.optionalFieldOf("ocean_geography", -1).forGetter(st -> st.oceanGeography),
+            // Since 3.16.0: 3D mountain erosion and mining-strata caves (-1 = not decided yet, 0 = off, 1 = on).
+            Codec.INT.optionalFieldOf("erosion", -1).forGetter(st -> st.erosion),
+            Codec.INT.optionalFieldOf("mining_strata", -1).forGetter(st -> st.miningStrata)
     ).apply(instance, WorldScaleSettingsState::new));
 
     private int scale;
@@ -33,10 +36,15 @@ public final class WorldScaleSettingsState extends SavedData {
     private boolean explicitBiomes;
     private int horizontalScale;
     private int oceanGeography;
+    private int erosion;
+    private int miningStrata;
 
     private WorldScaleSettingsState(int configuredScale, boolean hasExplicitScale,
                                     boolean compressBiomes, float biomeScrunch, boolean explicitBiomes,
-                                    int horizontalScale, int oceanGeography) {
+                                    int horizontalScale, int oceanGeography,
+                                    int erosion, int miningStrata) {
+        this.erosion = erosion;
+        this.miningStrata = miningStrata;
         this.horizontalScale = Math.max(0, horizontalScale);
         this.oceanGeography = oceanGeography;
         this.scale = WorldScaleManager.clampScale(configuredScale);
@@ -50,7 +58,7 @@ public final class WorldScaleSettingsState extends SavedData {
      * Creates a default state for worlds that do not yet have saved terrain diffusion settings.
      */
     public static WorldScaleSettingsState createDefault() {
-        return new WorldScaleSettingsState(WorldScaleManager.DEFAULT_SCALE, false, false, 1.0f, false, 0, -1);
+        return new WorldScaleSettingsState(WorldScaleManager.DEFAULT_SCALE, false, false, 1.0f, false, 0, -1, -1, -1);
     }
 
     /**
@@ -120,6 +128,22 @@ public final class WorldScaleSettingsState extends SavedData {
     /** Ocean geography version, or -1 when the world was saved before 3.12.0. */
     public int oceanGeography() {
         return oceanGeography;
+    }
+
+    /** 3D mountain erosion: -1 not decided, 0 off, 1 on. */
+    public int erosion() {
+        return erosion;
+    }
+
+    /** Mining-strata caves: -1 not decided, 0 off (classic caves), 1 on. */
+    public int miningStrata() {
+        return miningStrata;
+    }
+
+    public void setStyle(boolean erosionOn, boolean miningStrataOn) {
+        this.erosion = erosionOn ? 1 : 0;
+        this.miningStrata = miningStrataOn ? 1 : 0;
+        setDirty();
     }
 
     public void setOceanGeography(int version) {

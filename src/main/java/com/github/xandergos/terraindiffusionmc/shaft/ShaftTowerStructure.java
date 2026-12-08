@@ -49,7 +49,7 @@ public class ShaftTowerStructure extends Structure {
 
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
-        if (!TerrainDiffusionConfig.shaftTowersEnabled()) return Optional.empty();
+        if (!TerrainDiffusionConfig.shaftTowersEnabled() || !com.github.xandergos.terraindiffusionmc.world.WorldStyle.miningStrata()) return Optional.empty();
         UnderlandsLayout ul = UnderlandsLayout.current();
         int cx = context.chunkPos().getMinBlockX() + 8, cz = context.chunkPos().getMinBlockZ() + 8;
         ShaftLayout layout = plan(cx, cz, ul, new NoiseProbe(context, cx, cz),

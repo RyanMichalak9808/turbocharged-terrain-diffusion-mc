@@ -45,7 +45,7 @@ public final class UnderlandsDecorator {
         // an Underkingdom is dressed by its own design: no scaffolding, vault or lichen clutter inside it
         if (inKingdom(level, chunk)) return;
         if (TerrainDiffusionConfig.motherlodesEnabled()) lichen(level, chunk, layout, random, cx, cz);
-        double scaffolding = TerrainDiffusionConfig.strataScaffolding();
+        double scaffolding = com.github.xandergos.terraindiffusionmc.world.WorldStyle.miningStrata() ? TerrainDiffusionConfig.strataScaffolding() : 0;
         if (scaffolding > 0) {
             // Own random stream, so vault placement is unchanged from 3.9.x.
             RandomSource sr = RandomSource.create(UnderlandsSeed.mix(seed.seed ^ 0x5CAFL ^ (cx * 341873128712L) ^ (cz * 132897987541L)));

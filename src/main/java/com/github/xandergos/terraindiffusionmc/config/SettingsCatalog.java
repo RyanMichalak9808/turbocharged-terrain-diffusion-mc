@@ -267,9 +267,14 @@ public final class SettingsCatalog {
         bool("worldgen.biome_classifier_v2", WORLD, "Biome Classifier V2", Applies.NEW_WORLDS,
                 "62 ecological and geological zones (reefs, trenches, sea cliffs, salt pans, cloud forests, arêtes ...) on vanilla base biomes, "
                         + "with strata, talus and surface scatter. Existing worlds keep their own setting (older ones are off).");
-        bool("erosion.enabled", WORLD, "3D mountain erosion", Applies.NEW_CHUNKS,
+        bool("erosion.enabled", WORLD, "3D mountain erosion", Applies.NEW_WORLDS,
                 "Overhangs, couloirs, arches, honeycomb weathering and karst dolines on steep mountains. Flat chunks skip it. "
-                        + "Only in worlds that use Biome Classifier V2.");
+                        + "Only in worlds that use Biome Classifier V2. Each world remembers its own choice "
+                        + "(Create World > Customize); this is the default for new worlds on a server.");
+        bool("caves.mining_strata", CAVES, "Mining-strata caves", Applies.NEW_WORLDS,
+                "On: the strip-mining friendly cave layout (crust shelves, ravines, alpine ores, cliff scaffolding, mineshaft towers). "
+                        + "Off: the classic caverns from before 3.10.0. Each world remembers its own choice "
+                        + "(Create World > Customize); this is the default for new worlds on a server.");
         doubleSetting("erosion.overhang_strength", WORLD, "Overhang strength", Applies.NEW_CHUNKS, 0, 2,
                 "How deep soft rock bands erode under hard caprock (1 = default, 0 = none).");
         bool("erosion.arches", WORLD, "Natural arches", Applies.NEW_CHUNKS,

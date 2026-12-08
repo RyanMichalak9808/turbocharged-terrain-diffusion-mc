@@ -100,7 +100,7 @@ public final class MountainErosion3D {
             }
         }
         if (maxH <= 0.18f || (maxSlope <= 28.0f && maxTpi <= 5.0f)) return false;
-        if (!TerrainDiffusionConfig.erosionEnabled()) return false;
+        if (!com.github.xandergos.terraindiffusionmc.world.WorldStyle.erosion()) return false;
         eroded.incrementAndGet();
 
         final float overhang = TerrainDiffusionConfig.erosionOverhangStrength();
