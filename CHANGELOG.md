@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.16.3 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.16.4 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,9 +11,18 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer
 
 ## Downloads
-In `releases/3.16.3/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.16.3-cuda-jar.bat` (NVIDIA) or `get-3.16.3-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.16.3-jars.sh`, then check the jar against `SHA256SUMS-3.16.3.txt`.
+In `releases/3.16.4/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.16.4-cuda-jar.bat` (NVIDIA) or `get-3.16.4-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.16.4-jars.sh`, then check the jar against `SHA256SUMS-3.16.3.txt`.
+
+## 3.16.4 – Loot and Landings
+- **Loot in the Underkingdom.** Every house now holds a chest and a barrel (two-storey houses a second chest upstairs), filled from village loot tables. The palace halls have treasury chests with better tables (bastion, stronghold library, mineshaft, desert pyramid).
+- **Loot in the harbor houses.** Barrels in Bastion Harbor and Sea-Gate Citadel houses now hold loot, and the taverns and homes gained chests.
+- **Mineshaft tower spawn rate.** New setting `shafts.tower_rate` (Settings menu > Overboost, "Mineshaft tower rate"): the chance that each tower candidate chunk (one per 44x44 chunks) holds a tower. Default 0.25, so towers are 4x rarer than before; 1 restores the old rate, 0 turns them off. Applies to new chunks.
+- **Rails you can ride all the way.** Where an incline run is exposed, support posts no longer drop through the tunnel of the run below, and beams keep out of every run's rail tunnel plus 3 extra blocks of air.
+- **Cliff scaffolding never lands in a shaft.** No scaffolding is built within 32 blocks of a mineshaft tower or its incline.
+- **Hoist Bell skips locked landings.** Ringing the bell rides to the nearest unlocked landing in that direction, so unlocking landing 2 alone is enough to travel to it from the others. If no unlocked landing exists that way, the bell says so.
+- **No deepslate disc under deep ocean.** The Underkingdom's fluid sweep replaced the ocean water above the sea floor with deepslate up to 140 blocks above the city floor. It now only clears fluid below the surface.
 
 ## 3.16.3 – Scroll Room
 - **Create World > Customize scrolls.** With the Mountain Erosion, Caves and Mineshaft Towers rows added in 3.16.0 and 3.16.1 the screen no longer fit small windows or big GUI scales, and Done sat below the bottom edge. The option rows now sit in a scrolling area (mouse wheel, Page Up and Page Down); rows that would be cut off are hidden until you scroll to them. The explanation lines, Done and Cancel are pinned to the bottom of the screen at any window size or GUI scale.

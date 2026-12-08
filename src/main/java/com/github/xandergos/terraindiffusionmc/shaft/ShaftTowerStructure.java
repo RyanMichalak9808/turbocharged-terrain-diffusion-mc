@@ -50,6 +50,14 @@ public class ShaftTowerStructure extends Structure {
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
         if (!com.github.xandergos.terraindiffusionmc.world.WorldStyle.shaftTowers()) return Optional.empty();
+        // Spawn rate: the structure set offers one candidate per 44-chunk cell; this keeps only a
+        // configurable fraction of them (shafts.tower_rate, default 0.25 = 4x rarer than 3.16.3).
+        double rate = TerrainDiffusionConfig.shaftTowerRate();
+        if (rate < 1.0) {
+            long h = context.seed() ^ ((long) context.chunkPos().x() * 0x9E3779B97F4A7C15L) ^ ((long) context.chunkPos().z() * 0xC2B2AE3D27D4EB4FL) ^ 0x70E4A7L;
+            h ^= h >>> 33; h *= 0xff51afd7ed558ccdL; h ^= h >>> 33;
+            if (((h >>> 11) * 0x1.0p-53) >= rate) return Optional.empty();
+        }
         UnderlandsLayout ul = UnderlandsLayout.current();
         int cx = context.chunkPos().getMinBlockX() + 8, cz = context.chunkPos().getMinBlockZ() + 8;
         ShaftLayout layout = plan(cx, cz, ul, new NoiseProbe(context, cx, cz),

@@ -750,7 +750,15 @@ final class HarborBuilder {
     private void furnish(int ox, int oz, int w, int d, int floorY, int facing, int kind, RandomSource hr) {
         int y = floorY + 1;
         Direction sd = side(facing);
-        java.util.function.BiConsumer<int[], BlockState> put = (uv, s) -> set(hx(ox, uv[0], uv[1], facing), y, hz(oz, uv[0], uv[1], facing), s);
+        java.util.function.BiConsumer<int[], BlockState> put = (uv, s) -> {
+            int px = hx(ox, uv[0], uv[1], facing), pz = hz(oz, uv[0], uv[1], facing);
+            set(px, y, pz, s);
+            // 3.16.4: barrels in harbor houses hold loot
+            if (s.is(Blocks.BARREL) && in(px, pz)) {
+                RandomizableContainer.setBlockEntityLootTable(level, hr, new BlockPos(px, y, pz), hr.nextBoolean() ? BuiltInLootTables.VILLAGE_FISHER
+                        : hr.nextBoolean() ? BuiltInLootTables.VILLAGE_BUTCHER : BuiltInLootTables.VILLAGE_PLAINS_HOUSE);
+            }
+        };
         switch (kind) {
             case HarborElement.HOUSE_WAREHOUSE -> {
                 for (int v = 1; v < d - 2; v++) {
@@ -767,6 +775,7 @@ final class HarborBuilder {
                 put.accept(new int[]{1, 1}, st(Blocks.BARREL));
                 put.accept(new int[]{2, 1}, st(Blocks.BARREL));
                 put.accept(new int[]{w - 2, 1}, st(Blocks.SMOKER));
+                chest(hx(ox, w - 2, d - 3, facing), y, hz(oz, w - 2, d - 3, facing), BuiltInLootTables.VILLAGE_PLAINS_HOUSE, hr);
                 put.accept(new int[]{w / 2, d / 2}, st(Blocks.LANTERN));
                 spawnVillager(hx(ox, w / 2, d / 2 + 1, facing), y, hz(oz, w / 2, d / 2 + 1, facing));
                 spawnVillager(hx(ox, w / 2 - 1, 2, facing), y, hz(oz, w / 2 - 1, 2, facing));
@@ -793,6 +802,7 @@ final class HarborBuilder {
                 };
                 put.accept(new int[]{w - 2, 1}, job);
                 put.accept(new int[]{w - 2, d - 3}, st(Blocks.LANTERN));
+                chest(hx(ox, w - 2, 2, facing), y, hz(oz, w - 2, 2, facing), hr.nextBoolean() ? BuiltInLootTables.VILLAGE_FISHER : BuiltInLootTables.VILLAGE_PLAINS_HOUSE, hr);
                 if (hr.nextFloat() < 0.6f) spawnVillager(hx(ox, w / 2, d / 2, facing), y, hz(oz, w / 2, d / 2, facing));
             }
         }

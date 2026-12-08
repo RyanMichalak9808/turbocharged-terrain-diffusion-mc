@@ -46,7 +46,7 @@ public final class UnderlandsDecorator {
         if (inKingdom(level, chunk)) return;
         if (TerrainDiffusionConfig.motherlodesEnabled()) lichen(level, chunk, layout, random, cx, cz);
         double scaffolding = com.github.xandergos.terraindiffusionmc.world.WorldStyle.miningStrata() ? TerrainDiffusionConfig.strataScaffolding() : 0;
-        if (scaffolding > 0) {
+        if (scaffolding > 0 && !nearShaftTower(level, chunk)) {
             // Own random stream, so vault placement is unchanged from 3.9.x.
             RandomSource sr = RandomSource.create(UnderlandsSeed.mix(seed.seed ^ 0x5CAFL ^ (cx * 341873128712L) ^ (cz * 132897987541L)));
             CaveScaffolding.tryBuild(level, layout, sr, cx, cz, scaffolding);
@@ -70,6 +70,30 @@ public final class UnderlandsDecorator {
         if (rate <= 0) return false;
         if (Math.floorMod(chunkX, VAULT_SPACING) != 0 || Math.floorMod(chunkZ, VAULT_SPACING) != 0) return false;
         return random.nextDouble() < rate * VAULT_SPACING * VAULT_SPACING / VAULT_RARITY;
+    }
+
+    /**
+     * Whether a mineshaft tower (shaft, stairway or rail incline, with its lava margin) comes within
+     * 32 blocks of this chunk: cliff scaffolding built there could land inside the shaft (3.16.4).
+     */
+    private static boolean nearShaftTower(WorldGenLevel level, ChunkAccess chunk) {
+        try {
+            var cp = chunk.getPos();
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    for (var start : level.getLevel().structureManager().startsForStructure(
+                            cp.x() + dx, cp.z() + dz,
+                            st -> st instanceof com.github.xandergos.terraindiffusionmc.shaft.ShaftTowerStructure)) {
+                        var b = start.getBoundingBox();
+                        if (b.maxX() + 32 >= cp.getMinBlockX() && b.minX() - 32 <= cp.getMaxBlockX()
+                                && b.maxZ() + 32 >= cp.getMinBlockZ() && b.minZ() - 32 <= cp.getMaxBlockZ()) return true;
+                    }
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // structure data not readable here: build as usual
+        }
+        return false;
     }
 
     private static boolean inKingdom(WorldGenLevel level, ChunkAccess chunk) {

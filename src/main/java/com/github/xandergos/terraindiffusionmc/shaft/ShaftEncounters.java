@@ -304,18 +304,22 @@ public final class ShaftEncounters {
         int f = tower.floorAtY(pos.getY() - 1);
         if (f < 0) return InteractionResult.PASS;
         boolean up = player.isShiftKeyDown();
-        int target = up ? f - 1 : f + 1;
+        int step = up ? -1 : 1;
+        ShaftState st = state(level);
         level.playSound(null, pos, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 1f, up ? 1.2f : 0.8f);
-        if (target < 0 || target >= tower.floorCount()) {
+        int adjacent = f + step;
+        if (adjacent < 0 || adjacent >= tower.floorCount()) {
             player.sendOverlayMessage(Component.literal(up ? "This is the top landing." : "This is the bottom landing."));
             return InteractionResult.SUCCESS;
         }
-        ShaftState st = state(level);
-        int alive = st.alive(tower.id(), target, tower.floorCount());
-        if (alive != 0) {
-            player.sendOverlayMessage(Component.literal(alive == ShaftState.UNVISITED
-                    ? "Landing " + target + " is locked: reach it on foot and clear its guards first."
-                    : "Landing " + target + " is locked: " + alive + " guard" + (alive == 1 ? "" : "s") + " left."));
+        // Skip locked landings: ride to the nearest cleared one in that direction.
+        int target = adjacent;
+        while (target >= 0 && target < tower.floorCount() && st.alive(tower.id(), target, tower.floorCount()) != 0) target += step;
+        if (target < 0 || target >= tower.floorCount()) {
+            int alive = st.alive(tower.id(), adjacent, tower.floorCount());
+            player.sendOverlayMessage(Component.literal("No unlocked landing " + (up ? "above" : "below") + ". Landing " + adjacent
+                    + (alive == ShaftState.UNVISITED ? " is locked: reach it on foot and clear its guards first."
+                    : " is locked: " + alive + " guard" + (alive == 1 ? "" : "s") + " left.")));
             return InteractionResult.SUCCESS;
         }
         level.playSound(null, player.blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 1f, 0.7f);

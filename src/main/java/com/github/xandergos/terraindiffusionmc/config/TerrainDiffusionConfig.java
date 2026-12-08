@@ -791,6 +791,11 @@ public final class TerrainDiffusionConfig {
         return readBoolean("shafts.towers", true);
     }
 
+    /** Fraction of tower candidate chunks (one per 44-chunk cell) that get a tower. 1 = every candidate (3.16.3), default 0.25. */
+    public static double shaftTowerRate() {
+        return clampDouble(readDouble("shafts.tower_rate", 0.25), 0.0, 1.0);
+    }
+
     /** Guard squads on shaft tower landings (spawned once, the first time a player reaches a landing). */
     public static boolean shaftGuardsEnabled() {
         return readBoolean("shafts.guards", true);

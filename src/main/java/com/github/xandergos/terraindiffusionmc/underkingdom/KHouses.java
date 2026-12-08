@@ -179,11 +179,11 @@ final class KHouses {
         // interior
         c.set(mx, F + top, mz, P.lantern(true));
         c.set(mx, F + top + 1, mz, "dark_oak_planks");
-        if (w >= 6 && d >= 6) {
-            c.set(x0 + 1, F + 1, z0 + 1, "chest[facing=" + P.DIRS[f] + ",type=single,waterlogged=false]");
-            c.set(x0 + w - 2, F + 1, z0 + d - 2, "red_bed[facing=" + P.DIRS[(f + 2) & 3] + ",part=foot,occupied=false]");
-            c.set(x0 + w - 2 + (f == 1 ? 1 : f == 3 ? -1 : 0) * 0, F + 1, z0 + d - 2, "red_bed[facing=" + P.DIRS[(f + 2) & 3] + ",part=foot,occupied=false]");
-        }
+        // 3.16.4: loot in every house (a chest and a barrel; the Underkingdom piece fills them from loot tables).
+        // The bed sits in the far corner; the chest and barrel against the back wall, clear of the stair at x0+1.
+        c.set(x0 + w - 2, F + 1, z0 + d - 2, "red_bed[facing=" + P.DIRS[(f + 2) & 3] + ",part=foot,occupied=false]");
+        c.set(x0 + w - 2, F + 1, z0 + 1, "chest[facing=" + P.DIRS[f] + ",type=single,waterlogged=false]");
+        c.set(x0 + w - 3, F + 1, z0 + 1, "barrel[facing=up,open=false]");
         // stair to the upper floor
         if (stories == 2) {
             for (int i = 0; i < 4; i++) {
@@ -193,6 +193,10 @@ final class KHouses {
             for (int i = 0; i < 4; i++) c.air(x0 + 1, F + 5, z0 + 1 + i);
             c.air(x0 + 1, F + 5, z0 + 5);
             c.set(x0 + 1, F + 5, z0 + 5, "spruce_planks");
+        }
+        if (stories == 2) {
+            c.set(x0 + w - 2, F + 6, z0 + 1, "chest[facing=" + P.DIRS[f] + ",type=single,waterlogged=false]");
+            if (rnd.nextBoolean()) c.set(x0 + w - 2, F + 6, z0 + d - 2, "barrel[facing=up,open=false]");
         }
         roof(x0, z0, w, d, top, ridgeX, tier);
         // a balcony on the street side of the upper floor

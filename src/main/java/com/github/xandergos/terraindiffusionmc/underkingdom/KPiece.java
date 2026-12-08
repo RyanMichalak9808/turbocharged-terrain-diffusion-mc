@@ -88,10 +88,23 @@ public class KPiece extends StructurePiece {
                 level.getChunk(p).markPosForPostProcessing(p.immutable());
             }
             if (st.getBlock() instanceof ChestBlock) {
-                RandomizableContainer.setBlockEntityLootTable(level, rnd, p.immutable(), rnd.nextInt(3) == 0
-                        ? BuiltInLootTables.VILLAGE_TOOLSMITH : rnd.nextBoolean() ? BuiltInLootTables.VILLAGE_MASON : BuiltInLootTables.VILLAGE_PLAINS_HOUSE);
+                boolean palace = !built.palette[id].contains("waterlogged");
+                RandomizableContainer.setBlockEntityLootTable(level, rnd, p.immutable(), palace ? palaceLoot(rnd)
+                        : rnd.nextInt(3) == 0 ? BuiltInLootTables.VILLAGE_TOOLSMITH : rnd.nextBoolean() ? BuiltInLootTables.VILLAGE_MASON : BuiltInLootTables.VILLAGE_PLAINS_HOUSE);
+            } else if (st.getBlock() instanceof net.minecraft.world.level.block.BarrelBlock) {
+                RandomizableContainer.setBlockEntityLootTable(level, rnd, p.immutable(),
+                        rnd.nextBoolean() ? BuiltInLootTables.VILLAGE_FISHER : rnd.nextBoolean() ? BuiltInLootTables.VILLAGE_BUTCHER : BuiltInLootTables.VILLAGE_TANNERY);
             }
         }
+    }
+
+    private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> palaceLoot(RandomSource rnd) {
+        int r = rnd.nextInt(10);
+        if (r == 0) return BuiltInLootTables.BASTION_TREASURE;
+        if (r < 4) return BuiltInLootTables.BASTION_OTHER;
+        if (r < 6) return BuiltInLootTables.STRONGHOLD_LIBRARY;
+        if (r < 8) return BuiltInLootTables.ABANDONED_MINESHAFT;
+        return BuiltInLootTables.DESERT_PYRAMID;
     }
 
     /**
@@ -109,6 +122,9 @@ public class KPiece extends StructurePiece {
                 int ceil = model.ceilY(x, z);
                 if (ceil == Integer.MAX_VALUE) continue;
                 int top = Math.min(hi, model.f + 140);
+                // 3.16.4: water standing on the sea floor (or lava on the surface) is not cave fluid. Sealing it with
+                // deepslate left a solid disc on the sea floor of a city under deep ocean. Only fluid below the surface goes.
+                top = Math.min(top, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1);
                 for (int y = Math.max(lo, model.f + 1); y <= top; y++) {
                     q.set(x, y, z);
                     BlockState st = level.getBlockState(q);

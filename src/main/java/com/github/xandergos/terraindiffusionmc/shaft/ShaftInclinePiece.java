@@ -243,6 +243,9 @@ public class ShaftInclinePiece extends StructurePiece {
             if (Math.floorMod(rel, 4) != 0 && rel != X0 - 1 && rel != X1 + 1) continue;
             if (!chunkBB.isInside(p.set(c.x(), c.y() - 2, c.z()))) continue;
             if (!level.getBlockState(p).isAir()) continue;
+            // 3.16.4: no timber inside another run's rider envelope (posts used to drop right beside
+            // the rails of the run below and block riding down or up).
+            if (crossesOtherRun(c)) continue;
             // Posts reach the floor of even a huge cavern (3.14.4: up to 240 blocks, so the track no
             // longer hangs in mid-air); long ones are log columns.
             int drop = 0;
@@ -336,6 +339,27 @@ public class ShaftInclinePiece extends StructurePiece {
         }
     }
 
+    /** Extra air blocks kept above the 3-block rail tunnel of every run (3.16.4). */
+    static final int RIDER_GAP = 3;
+
+    /** Whether (x, y) lies in the rider envelope (rail tunnel plus RIDER_GAP) of a run cell other than {@code self}. */
+    private boolean inOtherEnvelope(Cell self, int x, int y) {
+        for (Cell o : cells()) {
+            if (o == self || o.x() != x) continue;
+            if (y >= o.y() && y <= o.y() + 3 + RIDER_GAP) return true;
+        }
+        return false;
+    }
+
+    /** Whether a post under {@code c} would pass through the rider envelope of a lower rail at the same x. */
+    private boolean crossesOtherRun(Cell c) {
+        for (Cell o : cells()) {
+            if (o == c || o.x() != c.x() || o.y() >= c.y() - 1) continue;
+            return true;
+        }
+        return false;
+    }
+
     private void pinToWall(WorldGenLevel level, BoundingBox chunkBB, BlockPos.MutableBlockPos p, Cell c) {
         for (int dir : new int[]{-1, 1}) {
             int start = dir < 0 ? layout.cz() + 3 : layout.cz() + 6;
@@ -348,7 +372,7 @@ public class ShaftInclinePiece extends StructurePiece {
                     int from = Math.min(z, c.z()), to = Math.max(z, c.z());
                     for (int zz = from; zz <= to; zz++) {
                         if (zz == z || zz == c.z()) continue;
-                        if (level.getBlockState(p.set(c.x(), c.y() - 1, zz)).isAir()) {
+                        if (level.getBlockState(p.set(c.x(), c.y() - 1, zz)).isAir() && !inOtherEnvelope(c, c.x(), c.y() - 1)) {
                             set(level, chunkBB, p, Blocks.SPRUCE_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Z));
                         }
                     }

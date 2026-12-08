@@ -196,6 +196,9 @@ public final class SettingsCatalog {
                 "Default for new worlds (each world remembers its own choice on Create World > Customize), with either cave style. 13x13 shaft towers from a surface headframe down to the deep underlands floor: wrap-around "
                         + "stairway, static chain hoists, station decks and a switchback rail incline. /locate structure "
                         + "terrain-diffusion-mc:mineshaft_tower finds one.");
+        doubleSetting("shafts.tower_rate", OVERBOOST, "Mineshaft tower rate", Applies.NEW_CHUNKS, 0, 1,
+                "Chance that each tower candidate chunk (one per 44x44 chunks) holds a tower. 0.25 = default (4x rarer than "
+                        + "before 3.16.4), 1 = every candidate, 0 = none.");
         bool("shafts.guards", OVERBOOST, "Shaft tower guards", Applies.NOW,
                 "3-5 guards spawn once on each landing the first time a player reaches it. Clearing them unlocks the landing.");
         bool("shafts.hoist_bells", OVERBOOST, "Hoist Bell travel", Applies.NOW,

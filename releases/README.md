@@ -2,7 +2,8 @@
 
 Each release has its own folder. Inside it, a build that has several files (jar parts plus a download script) gets its own subfolder, such as `3.5.1/cuda/`. A build that is a single jar sits directly in the release folder.
 
-- [`3.16.3/`](3.16.3/): Minecraft 26.3 (current; includes 3.16.2, 3.16.1, 3.16.0, 3.15.0, 3.14.4, 3.14.3, 3.14.2, 3.14.1, 3.14.0, 3.13.0, 3.12.0 and 3.11.0)
+- [`3.16.4/`](3.16.4/): Minecraft 26.3 (current; includes 3.16.3, 3.16.2, 3.16.1, 3.16.0, 3.15.0, 3.14.4, 3.14.3, 3.14.2, 3.14.1, 3.14.0, 3.13.0, 3.12.0 and 3.11.0)
+- [`3.16.3/`](3.16.3/): Minecraft 26.3 (includes 3.16.2, 3.16.1, 3.16.0, 3.15.0, 3.14.4, 3.14.3, 3.14.2, 3.14.1, 3.14.0, 3.13.0, 3.12.0 and 3.11.0)
 - [`3.16.2/`](3.16.2/): Minecraft 26.3 (includes 3.16.1, 3.16.0, 3.15.0, 3.14.4, 3.14.3, 3.14.2, 3.14.1, 3.14.0, 3.13.0, 3.12.0 and 3.11.0)
 - [`3.16.1/`](3.16.1/): Minecraft 26.3 (includes 3.16.0, 3.15.0, 3.14.4, 3.14.3, 3.14.2, 3.14.1, 3.14.0, 3.13.0, 3.12.0 and 3.11.0)
 - [`3.16.0/`](3.16.0/): Minecraft 26.3 (includes 3.15.0, 3.14.4, 3.14.3, 3.14.2, 3.14.1, 3.14.0, 3.13.0, 3.12.0 and 3.11.0)
@@ -36,15 +37,15 @@ Each release has its own folder. Inside it, a build that has several files (jar 
 
 ## 3.15.0 – Weathered Rock, for Minecraft 26.3 (current)
 
-Files are in [`3.16.3/`](3.15.0/): the CUDA and CPU builds each have their own subfolder ([`cuda/`](3.15.0/cuda/), [`cpu/`](3.15.0/cpu/)) with their parts and download script. Needs Fabric Loader 0.20.1+, Fabric API and **Java 25**. Each jar is split into parts because GitHub refuses files over 100 MB.
+Files are in [`3.16.4/`](3.16.4/): the CUDA and CPU builds each have their own subfolder ([`cuda/`](3.16.4/cuda/), [`cpu/`](3.16.4/cpu/)) with their parts and download script. Needs Fabric Loader 0.20.1+, Fabric API and **Java 25**. Each jar is split into parts because GitHub refuses files over 100 MB.
 
 **Windows:** download the script for the jar you want and double-click it. It downloads the parts, joins them and checks the result. The finished jar appears next to the script, ready for your `mods` folder.
 
 | Build | Script | Needs |
 |-------|--------|-------|
-| **CUDA** (NVIDIA, GTX 1070 / 10-series OK) | [`get-3.16.3-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.16.3/cuda/get-3.16.3-cuda-jar.bat) (4 parts, 374 MB) | CUDA 12.x + **cuDNN 8.9.7** on PATH, see [`CUDA_INSTALL.md`](../CUDA_INSTALL.md) |
-| **CPU** (any machine, slower) | [`get-3.16.3-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.16.3/cpu/get-3.16.3-cpu-jar.bat) (2 parts, 103 MB) | Nothing |
-| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.16.3-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.16.3/terrain-diffusion-mc-3.16.3-windows%2B26.3.jar) (single file, 14 MB, no script needed) | Nothing |
+| **CUDA** (NVIDIA, GTX 1070 / 10-series OK) | [`get-3.16.4-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.16.4/cuda/get-3.16.4-cuda-jar.bat) (4 parts, 374 MB) | CUDA 12.x + **cuDNN 8.9.7** on PATH, see [`CUDA_INSTALL.md`](../CUDA_INSTALL.md) |
+| **CPU** (any machine, slower) | [`get-3.16.4-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.16.4/cpu/get-3.16.4-cpu-jar.bat) (2 parts, 102 MB) | Nothing |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.16.4-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.16.4/terrain-diffusion-mc-3.16.4-windows%2B26.3.jar) (single file, 14 MB, no script needed) | Nothing |
 
 **Linux/macOS, or if you cloned the repo:** run `3.15.0/join-3.15.0-jars.sh`. It joins whichever parts are present and checks them against [`SHA256SUMS-3.15.0.txt`](3.15.0/SHA256SUMS-3.15.0.txt).
 
@@ -59,7 +60,7 @@ Files are in [`3.14.4/`](3.14.4/): the CUDA and CPU builds each have their own s
 | Build | Script | Needs |
 |-------|--------|-------|
 | **CUDA** (NVIDIA, GTX 1070 / 10-series OK) | [`get-3.14.4-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.14.4/cuda/get-3.14.4-cuda-jar.bat) (4 parts, 374 MB) | CUDA 12.x + **cuDNN 8.9.7** on PATH, see [`CUDA_INSTALL.md`](../CUDA_INSTALL.md) |
-| **CPU** (any machine, slower) | [`get-3.14.4-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.14.4/cpu/get-3.14.4-cpu-jar.bat) (2 parts, 103 MB) | Nothing |
+| **CPU** (any machine, slower) | [`get-3.14.4-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.14.4/cpu/get-3.14.4-cpu-jar.bat) (2 parts, 102 MB) | Nothing |
 | **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.14.4-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.14.4/terrain-diffusion-mc-3.14.4-windows%2B26.3.jar) (single file, 14 MB, no script needed) | Nothing |
 
 **Linux/macOS, or if you cloned the repo:** run `3.14.4/join-3.14.4-jars.sh`. It joins whichever parts are present and checks them against [`SHA256SUMS-3.14.4.txt`](3.14.4/SHA256SUMS-3.14.4.txt).
@@ -75,7 +76,7 @@ Files are in [`3.14.3/`](3.14.3/): the CUDA and CPU builds each have their own s
 | Build | Script | Needs |
 |-------|--------|-------|
 | **CUDA** (NVIDIA, GTX 1070 / 10-series OK) | [`get-3.14.3-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.14.3/cuda/get-3.14.3-cuda-jar.bat) (4 parts, 374 MB) | CUDA 12.x + **cuDNN 8.9.7** on PATH, see [`CUDA_INSTALL.md`](../CUDA_INSTALL.md) |
-| **CPU** (any machine, slower) | [`get-3.14.3-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.14.3/cpu/get-3.14.3-cpu-jar.bat) (2 parts, 103 MB) | Nothing |
+| **CPU** (any machine, slower) | [`get-3.14.3-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.14.3/cpu/get-3.14.3-cpu-jar.bat) (2 parts, 102 MB) | Nothing |
 | **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.14.3-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.14.3/terrain-diffusion-mc-3.14.3-windows%2B26.3.jar) (single file, 14 MB, no script needed) | Nothing |
 
 **Linux/macOS, or if you cloned the repo:** run `3.14.3/join-3.14.3-jars.sh`. It joins whichever parts are present and checks them against [`SHA256SUMS-3.14.3.txt`](3.14.3/SHA256SUMS-3.14.3.txt).
