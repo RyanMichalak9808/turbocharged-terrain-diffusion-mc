@@ -78,10 +78,12 @@ public final class UnderlandsDecorator {
      */
     private static boolean nearShaftTower(WorldGenLevel level, ChunkAccess chunk) {
         try {
+            var sm = regionStructures(level);
+            if (sm == null) return false;
             var cp = chunk.getPos();
             for (int dx = -2; dx <= 2; dx++) {
                 for (int dz = -2; dz <= 2; dz++) {
-                    for (var start : level.getLevel().structureManager().startsForStructure(
+                    for (var start : sm.startsForStructure(
                             cp.x() + dx, cp.z() + dz,
                             st -> st instanceof com.github.xandergos.terraindiffusionmc.shaft.ShaftTowerStructure)) {
                         var b = start.getBoundingBox();
@@ -96,10 +98,24 @@ public final class UnderlandsDecorator {
         return false;
     }
 
+    /**
+     * Structure data limited to the chunks this generation region already holds. The level's own
+     * StructureManager asks the chunk system for neighbours and blocks the worker until they exist;
+     * with every worker waiting like that the server deadlocked (3.16.4 to 3.16.7).
+     */
+    private static net.minecraft.world.level.StructureManager regionStructures(WorldGenLevel level) {
+        if (level instanceof net.minecraft.server.level.WorldGenRegion region) {
+            return level.getLevel().structureManager().forWorldGenRegion(region);
+        }
+        return null;
+    }
+
     private static boolean inKingdom(WorldGenLevel level, ChunkAccess chunk) {
         try {
+            var sm = regionStructures(level);
+            if (sm == null) return false;
             var cp = chunk.getPos();
-            for (var start : level.getLevel().structureManager().startsForStructure(cp.x(), cp.z(), st -> st instanceof com.github.xandergos.terraindiffusionmc.underkingdom.KStructure)) {
+            for (var start : sm.startsForStructure(cp.x(), cp.z(), st -> st instanceof com.github.xandergos.terraindiffusionmc.underkingdom.KStructure)) {
                 var b = start.getBoundingBox();
                 if (b.maxX() >= cp.getMinBlockX() && b.minX() <= cp.getMaxBlockX() && b.maxZ() >= cp.getMinBlockZ() && b.minZ() <= cp.getMaxBlockZ()) return true;
             }

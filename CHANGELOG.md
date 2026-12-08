@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.16.7 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.16.8 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,9 +11,12 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer
 
 ## Downloads
-In `releases/3.16.7/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.16.7-cuda-jar.bat` (NVIDIA) or `get-3.16.7-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.16.7-jars.sh`, then check the jar against `SHA256SUMS-3.16.7.txt`.
+In `releases/3.16.8/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.16.8-cuda-jar.bat` (NVIDIA) or `get-3.16.8-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.16.8-jars.sh`, then check the jar against `SHA256SUMS-3.16.8.txt`.
+
+## 3.16.8 – Unstuck Chunks
+- **Fixed the world-generation freeze.** Since 3.16.4 the check that keeps cliff scaffolding away from mineshaft towers (and the Underkingdom check) asked the server's chunk system for neighbouring chunks' structure data from inside a generation worker. When every worker did that at once, they all waited on each other: server ticks grew to 40 s, 81 s, 122 s and the game "overloaded". The checks now read only the chunks the generation region already holds and never wait.
 
 ## 3.16.7 – Steady Reload
 - **Live settings changes no longer stall world generation.** Applying a preset or changing a setting while chunks were generating rebuilt the Turbine v3 sessions. Workers that were mid-request on the old session counted that as a GPU failure and switched the new session off, so every chunk after the change fell back to the slow Java kernel. A replaced session no longer disables its successor, and the old session now finishes its running batch (up to 30 s) before its GPU memory is freed.
