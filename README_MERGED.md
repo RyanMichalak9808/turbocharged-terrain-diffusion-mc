@@ -54,14 +54,14 @@ The current version on `master` is **3.16.2 (Ancient Depths) for Minecraft 26.3*
 | Build | Jar | Setup |
 |-------|-----|-------|
 | **CUDA** (NVIDIA) | `terrain-diffusion-mc-3.16.2-cuda+26.3.jar` | CUDA 12.x + **cuDNN 8.9.7**, see [CUDA_INSTALL.md](CUDA_INSTALL.md) |
-| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.16.2-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.16.2/terrain-diffusion-mc-3.16.2-windows%2B26.3.jar) | None |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.16.2-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.2/terrain-diffusion-mc-3.16.2-windows%2B26.3.jar) | None |
 | **CPU** (any machine, slower) | `terrain-diffusion-mc-3.16.2-cpu+26.3.jar` | None |
 
-On Windows, download [`get-3.16.2-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.16.2/cuda/get-3.16.2-cuda-jar.bat) (or [`get-3.16.2-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.16.2/cpu/get-3.16.2-cpu-jar.bat)) and double-click it. It downloads the jar's parts from [`releases/3.16.2/`](releases/3.16.2/), joins them and checks the result. You can also build them yourself with `./gradlew build` (Java 25). Put the jar in your Minecraft `mods/` folder.
+On Windows, download [`get-3.16.2-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.2/cuda/get-3.16.2-cuda-jar.bat) (or [`get-3.16.2-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.2/cpu/get-3.16.2-cpu-jar.bat)) and double-click it. It downloads the jar's parts from [`releases/archived releases/3.16.2/`](releases/archived%20releases/3.16.2/), joins them and checks the result. You can also build them yourself with `./gradlew build` (Java 25). Put the jar in your Minecraft `mods/` folder.
 
 Earlier 26.3 builds are kept in [`releases/`](releases/README.md).
 
-The older 1.21.11 jars (mod 2.2.0) are still in [`releases/2.2.0/`](releases/2.2.0/) and on the [v1.0 release page](https://github.com/RyanMichalak9808/terrain-diffusion-mc/releases/tag/v1.0); their source is on the `cudnn-8.9-backup` branch.
+The older 1.21.11 jars (mod 2.2.0) are still in [`releases/archived releases/2.2.0/`](releases/archived%20releases/2.2.0/) and on the [v1.0 release page](https://github.com/RyanMichalak9808/terrain-diffusion-mc/releases/tag/v1.0); their source is on the `cudnn-8.9-backup` branch.
 
 ### ✅ Tested: GTX 1070 + CUDA build
 

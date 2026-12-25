@@ -6,19 +6,19 @@ This is a Minecraft Fabric mod integrating [Terrain Diffusion](https://github.co
 
 ## Downloads for this fork (GTX 1070 / GTX 10-series compatible)
 
-The current version on `master` is **3.5.4 for Minecraft 26.3** (Fabric Loader 0.20.1+, Fabric API, **Java 25**). The CUDA build still uses ONNX Runtime 1.18.0 (CUDA 12 + cuDNN 8), so it works on older NVIDIA cards such as the GTX 1070.
+The current version on `master` is **3.16.11 for Minecraft 26.3** (Fabric Loader 0.20.1+, Fabric API, **Java 25**). The CUDA build still uses ONNX Runtime 1.18.0 (CUDA 12 + cuDNN 8), so it works on older NVIDIA cards such as the GTX 1070.
 
 | Build | Jar | Setup |
 |-------|-----|-------|
-| **CUDA** (NVIDIA) | `terrain-diffusion-mc-3.5.4-cuda+26.3.jar` | CUDA 12.x + **cuDNN 8.9.7**, see [CUDA_INSTALL.md](CUDA_INSTALL.md) |
-| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.5.4-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.5.4/terrain-diffusion-mc-3.5.4-windows%2B26.3.jar) | None |
-| **CPU** (any machine, slower) | `terrain-diffusion-mc-3.5.4-cpu+26.3.jar` | None |
+| **CUDA** (NVIDIA) | `terrain-diffusion-mc-3.16.11-cuda+26.3.jar` | CUDA 12.x + **cuDNN 8.9.7**, see [CUDA_INSTALL.md](CUDA_INSTALL.md) |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.16.11-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.16.11/terrain-diffusion-mc-3.16.11-windows%2B26.3.jar) | None |
+| **CPU** (any machine, slower) | `terrain-diffusion-mc-3.16.11-cpu+26.3.jar` | None |
 
-On Windows, download [`get-3.5.4-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.5.4/cuda/get-3.5.4-cuda-jar.bat) (or [`get-3.5.4-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.5.4/cpu/get-3.5.4-cpu-jar.bat)) and double-click it. It downloads the jar's parts from [`releases/3.5.4/`](releases/3.5.4/), joins them and checks the result. You can also build them yourself with `./gradlew build` (Java 25). Put the jar in your Minecraft `mods/` folder.
+On Windows, download [`get-3.16.11-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.16.11/cuda/get-3.16.11-cuda-jar.bat) (or [`get-3.16.11-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.16.11/cpu/get-3.16.11-cpu-jar.bat)) and double-click it. It downloads the jar's parts from [`releases/3.16.11/`](releases/3.16.11/), joins them and checks the result. You can also build them yourself with `./gradlew build` (Java 25). Put the jar in your Minecraft `mods/` folder.
 
-Earlier 26.3 builds (3.5.3 with cave entrances, 3.5.2 with the Voxy bridge, 3.5.1) are kept in [`releases/`](releases/README.md).
+Every earlier build is kept in [`releases/archived releases/`](releases/archived%20releases/); see [`releases/README.md`](releases/README.md).
 
-The older 1.21.11 jars (mod 2.2.0) are still in [`releases/2.2.0/`](releases/2.2.0/) and on the [v1.0 release page](https://github.com/RyanMichalak9808/terrain-diffusion-mc/releases/tag/v1.0); their source is on the `cudnn-8.9-backup` branch.
+The older 1.21.11 jars (mod 2.2.0) are still in [`releases/archived releases/2.2.0/`](releases/archived%20releases/2.2.0/) and on the [v1.0 release page](https://github.com/RyanMichalak9808/terrain-diffusion-mc/releases/tag/v1.0); their source is on the `cudnn-8.9-backup` branch.
 
 ### ✅ Tested: GTX 1070 + CUDA build
 
@@ -94,7 +94,7 @@ TTD's own GPU models live under one engine, **TwinScroll**, separate from the th
 - **Turbine** (`turbine_v1.onnx`): the cave and ore motherlode graph from 3.1.0, renamed. Settings are `twinscroll.turbine.backend`, `.gpu_batch`, `.batch_window_us` and `.gpu_min_points`. The old `underlands.*` names still work in existing config files.
 - **Overboost** (`overboost_v1.onnx`): the mega-structure model, see below.
 
-## Telemetry (3.5.4)
+## Telemetry (3.16.11)
 
 `latest.log` now says where generation time goes. Each `finished generating region` line ends with its time split into model time (base, decoder, coarse) and CPU time, and every 60 s (or 100 tiles) during generation an `Inference summary` line gives region-cache hits, tiles rebuilt from already computed windows vs fresh inference, model time per window, model switches caused by `inference.offload_models=true`, queue and chunk-worker waits, Turbine totals, heap, and on NVIDIA cards VRAM, GPU load, temperature and power (from `nvidia-smi`). Settings: `telemetry.enabled`, `telemetry.summary_seconds`, `telemetry.summary_tiles`, `telemetry.gpu_query`.
 
@@ -117,7 +117,7 @@ With [Distant Horizons](https://modrinth.com/mod/distanthorizons) 3.3.x installe
 
 - `distant_horizons.enabled=true` (default). Set it to `false` and TTD registers nothing with DH and starts no LOD threads, so DH generates LODs its own (much slower) way.
 - `distant_horizons.threads=2`: the most background threads building LODs at once. Each can hold one terrain tile in the inference queue, so a small number leaves the GPU to the chunks around players.
-- `distant_horizons.include_underlands=false` (3.5.4): set to true to cut coarse underlands cavern air (4 blocks across, 8 down) into the LODs, so deep caverns are not drawn as solid rock past render distance. Costs one extra cave-field pass per LOD. DH keeps LODs it already built, so use a new world or clear its data to see it on covered terrain.
+- `distant_horizons.include_underlands=false` (3.16.11): set to true to cut coarse underlands cavern air (4 blocks across, 8 down) into the LODs, so deep caverns are not drawn as solid rock past render distance. Costs one extra cave-field pass per LOD. DH keeps LODs it already built, so use a new world or clear its data to see it on covered terrain.
 - Works on dedicated servers (DH sends the LODs to DH clients; vanilla clients are unaffected) and in single player. On a server, `/dh pregen start minecraft:overworld <x> <z> <radius>` builds LODs ahead of time.
 - `/td-status` shows the bridge state and how many LODs were built.
 - Distant terrain only: caves, structures, trees and flowers are not in the LODs.
