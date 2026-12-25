@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.16.10 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.16.11 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,9 +11,13 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer
 
 ## Downloads
-In `releases/3.16.10/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.16.10-cuda-jar.bat` (NVIDIA) or `get-3.16.10-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.16.10-jars.sh`, then check the jar against `SHA256SUMS-3.16.10.txt`.
+In `releases/3.16.11/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.16.11-cuda-jar.bat` (NVIDIA) or `get-3.16.11-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.16.11-jars.sh`, then check the jar against `SHA256SUMS-3.16.11.txt`.
+
+## 3.16.11 – Clear Spawn
+- **New worlds no longer hang at "Preparing spawn area".** The 3.16.8 fix for the scaffolding and Underkingdom checks still asked for structure data two chunks away, which the generation region does not hold. Every such request made Minecraft build a full crash report in the background, and the code then quietly caught it. On Linux that is cheap. On Windows PCs with broken performance counters, each report took about 6 seconds, and all generation workers queued behind it. A CUDA 3.16.10 world sat at "Preparing spawn area: 16%" for over 8 minutes. The checks now read only the structure markers that the chunks in the region already carry, and never ask for a chunk the region does not hold. On a cloud test server (169 chunks), hidden crash reports went from 106 to 0. Generation speed on Linux is unchanged (1089 chunks in 3:07 before, 3:09 after).
+- Cliff scaffolding now keeps clear of any mineshaft tower that reaches this chunk or a neighbouring one (within 16 blocks; scaffolding stays within 14 blocks of the chunk centre). In 3.16.8 to 3.16.10 the tower check failed every time, so it never actually kept scaffolding away.
 
 ## 3.16.10 – True Depths
 Found by an in-world test of every change since 3.13.0 on a real 26.3 server (CPU, with C2ME installed).

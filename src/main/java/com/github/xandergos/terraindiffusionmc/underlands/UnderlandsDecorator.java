@@ -73,54 +73,55 @@ public final class UnderlandsDecorator {
     }
 
     /**
-     * Whether a mineshaft tower (shaft, stairway or rail incline, with its lava margin) comes within
-     * 32 blocks of this chunk: cliff scaffolding built there could land inside the shaft (3.16.4).
+     * Whether a mineshaft tower (shaft, stairway or rail incline, with its lava margin) reaches this
+     * chunk or one of its eight neighbours, so it comes within 16 blocks of this chunk: cliff
+     * scaffolding (which stays within 14 blocks of the chunk centre) built there could land inside
+     * the shaft (3.16.4).
      */
     private static boolean nearShaftTower(WorldGenLevel level, ChunkAccess chunk) {
-        try {
-            var sm = regionStructures(level);
-            if (sm == null) return false;
-            var cp = chunk.getPos();
-            for (int dx = -2; dx <= 2; dx++) {
-                for (int dz = -2; dz <= 2; dz++) {
-                    for (var start : sm.startsForStructure(
-                            cp.x() + dx, cp.z() + dz,
-                            st -> st instanceof com.github.xandergos.terraindiffusionmc.shaft.ShaftTowerStructure)) {
-                        var b = start.getBoundingBox();
-                        if (b.maxX() + 32 >= cp.getMinBlockX() && b.minX() - 32 <= cp.getMaxBlockX()
-                                && b.maxZ() + 32 >= cp.getMinBlockZ() && b.minZ() - 32 <= cp.getMaxBlockZ()) return true;
-                    }
-                }
-            }
-        } catch (RuntimeException ignored) {
-            // structure data not readable here: build as usual
-        }
-        return false;
+        return referencedNear(level, chunk, 1,
+                st -> st instanceof com.github.xandergos.terraindiffusionmc.shaft.ShaftTowerStructure);
+    }
+
+    /** Whether an Underkingdom's bounds cover this chunk. */
+    private static boolean inKingdom(WorldGenLevel level, ChunkAccess chunk) {
+        return referencedNear(level, chunk, 0,
+                st -> st instanceof com.github.xandergos.terraindiffusionmc.underkingdom.KStructure);
     }
 
     /**
-     * Structure data limited to the chunks this generation region already holds. The level's own
-     * StructureManager asks the chunk system for neighbours and blocks the worker until they exist;
-     * with every worker waiting like that the server deadlocked (3.16.4 to 3.16.7).
+     * Whether a structure matching {@code wanted} has its bounding box over any chunk within
+     * {@code radius} chunks of this one. It reads only the structure references those chunks
+     * already carry (a reference marks every chunk a start's box covers), and only chunks this
+     * generation region holds.
+     *
+     * <p>3.16.8 to 3.16.10 asked the region's StructureManager for starts two chunks out. The
+     * region does not hold those chunks during the features step, so every call made Minecraft
+     * build a full crash report (with system details) before the exception was caught. On Windows
+     * with broken performance counters each report took about 6 s, all generation workers queued
+     * behind it, and new worlds sat at "Preparing spawn area" for many minutes (3.16.11). The
+     * level's own StructureManager is no answer either: it blocks the worker until the neighbours
+     * exist (the 3.16.4 to 3.16.7 deadlock).</p>
      */
-    private static net.minecraft.world.level.StructureManager regionStructures(WorldGenLevel level) {
-        if (level instanceof net.minecraft.server.level.WorldGenRegion region) {
-            return level.getLevel().structureManager().forWorldGenRegion(region);
-        }
-        return null;
-    }
-
-    private static boolean inKingdom(WorldGenLevel level, ChunkAccess chunk) {
-        try {
-            var sm = regionStructures(level);
-            if (sm == null) return false;
-            var cp = chunk.getPos();
-            for (var start : sm.startsForStructure(cp.x(), cp.z(), st -> st instanceof com.github.xandergos.terraindiffusionmc.underkingdom.KStructure)) {
-                var b = start.getBoundingBox();
-                if (b.maxX() >= cp.getMinBlockX() && b.minX() <= cp.getMaxBlockX() && b.maxZ() >= cp.getMinBlockZ() && b.minZ() <= cp.getMaxBlockZ()) return true;
+    private static boolean referencedNear(WorldGenLevel level, ChunkAccess chunk, int radius,
+                                          java.util.function.Predicate<net.minecraft.world.level.levelgen.structure.Structure> wanted) {
+        var cp = chunk.getPos();
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                ChunkAccess c;
+                if (dx == 0 && dz == 0) {
+                    c = chunk;
+                } else if (level instanceof net.minecraft.server.level.WorldGenRegion region
+                        && region.hasChunk(cp.x() + dx, cp.z() + dz)) {
+                    c = region.getChunk(cp.x() + dx, cp.z() + dz);
+                } else {
+                    continue;
+                }
+                if (c == null) continue;
+                for (var e : c.getAllReferences().entrySet()) {
+                    if (!e.getValue().isEmpty() && wanted.test(e.getKey())) return true;
+                }
             }
-        } catch (RuntimeException ignored) {
-            // structure data not readable here: decorate as usual
         }
         return false;
     }
