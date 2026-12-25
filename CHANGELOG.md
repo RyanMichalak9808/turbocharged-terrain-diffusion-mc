@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.16.11 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.16.12 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,9 +11,19 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer
 
 ## Downloads
-In `releases/3.16.11/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.16.11-cuda-jar.bat` (NVIDIA) or `get-3.16.11-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.16.11-jars.sh`, then check the jar against `SHA256SUMS-3.16.11.txt`.
+In `releases/3.16.12/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.16.12-cuda-jar.bat` (NVIDIA) or `get-3.16.12-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.16.12-jars.sh`, then check the jar against `SHA256SUMS-3.16.12.txt`.
+
+## 3.16.12 – Fine Tuning
+Small speed-ups inside world generation. Same worlds as 3.16.11 apart from the climate note below.
+- **Terrain tile lookups are cheaper.** Every block column asks for its terrain tile many times (biomes alone ask thousands of times per chunk). A repeat request for the same tile now returns straight from a per-thread shortcut, without re-reading the config file values or locking the inference queue to count it. Settings that are read per column (tile size, telemetry, cave and ore switches) are parsed once per reload instead of on every call.
+- **Biome lookups use a plain array** instead of a map keyed by boxed numbers, and the deep dark region noise is worked out once per lookup instead of twice.
+- **One decode less per terrain tile.** The climate step used to decode the tile's heights a second time; it now reuses the heights already decoded for the tile. The climate smoothing and resize steps were rewritten to do less work (checked equal on 368,000 test values). Because the old second decode filled the tile border differently, temperature (and, on scale 1 worlds, heights) can differ slightly within a few blocks of a tile edge. A 128-chunk test world matched 3.16.11 in terrain, biomes and surface heights, except one tree.
+- **Structure blending is worked out once per chunk** instead of twice (once for the Turbine fill check, once again by vanilla).
+- Ore-blob filtering, the lava level check under the underlands, height conversion and the worldgen telemetry counters no longer allocate or re-test strings per call.
+- **Cliff scaffolding checks for mineshaft towers in three cheap steps.** First it checks whether the chunk would build scaffolding at all (most do not), then it works out from the tower placement rules whether any tower can reach the chunk, and only then reads the structure markers the generation region already holds. It never asks for a chunk outside the region, so the 3.16.8 to 3.16.10 spawn hang cannot come back this way.
+- Generation speed on a CPU cloud test server was the same within run-to-run noise (128 chunks: 135 s on 3.16.12, 152 s on 3.16.11, 144 s on a second 3.16.12 run).
 
 ## 3.16.11 – Clear Spawn
 - **New worlds no longer hang at "Preparing spawn area".** The 3.16.8 fix for the scaffolding and Underkingdom checks still asked for structure data two chunks away, which the generation region does not hold. Every such request made Minecraft build a full crash report in the background, and the code then quietly caught it. On Linux that is cheap. On Windows PCs with broken performance counters, each report took about 6 seconds, and all generation workers queued behind it. A CUDA 3.16.10 world sat at "Preparing spawn area: 16%" for over 8 minutes. The checks now read only the structure markers that the chunks in the region already carry, and never ask for a chunk the region does not hold. On a cloud test server (169 chunks), hidden crash reports went from 106 to 0. Generation speed on Linux is unchanged (1089 chunks in 3:07 before, 3:09 after).

@@ -26,6 +26,52 @@ public final class TerrainDiffusionConfig {
     /** Values of the restart-only settings as the game started; reloads keep these until a restart. */
     private static final Properties STARTUP = new Properties();
 
+    // ---------------------------------------------------------------------
+    // Parsed values of the settings worldgen reads per block column or per biome cell. Parsing them
+    // from the properties text on every call was a hash lookup plus Integer.parseInt or a trim each
+    // time (3.16.12); they are parsed once per config change instead.
+    // ---------------------------------------------------------------------
+
+    /** Bumped whenever the settings change (load, /td-reload, settings menu, runtime override). */
+    private static volatile int generation;
+    private static volatile Hot hot;
+
+    private static void changed() {
+        generation++;
+    }
+
+    private static final class Hot {
+        final int gen;
+        final int tileSize;
+        final boolean telemetry;
+        final int summarySeconds, summaryTiles;
+        final long slowChunkMs;
+        final boolean noiseCaves, motherlodes;
+        final String oreBlobs;
+
+        Hot(int gen) {
+            this.gen = gen;
+            this.tileSize = parseTileSize();
+            this.telemetry = readBoolean("telemetry.enabled", true);
+            this.summarySeconds = Math.max(10, Math.min(3600, readInt("telemetry.summary_seconds", 60)));
+            this.summaryTiles = Math.max(10, readInt("telemetry.summary_tiles", 100));
+            this.slowChunkMs = Math.max(0, readInt("telemetry.slow_chunk_ms", 3000));
+            this.noiseCaves = readBoolean("caves.noise_caves", true);
+            this.motherlodes = readBoolean("ores.motherlodes", true);
+            this.oreBlobs = readString("ores.vanilla_blobs", "reduced");
+        }
+    }
+
+    private static Hot hot() {
+        Hot h = hot;
+        int g = generation;
+        if (h == null || h.gen != g) {
+            h = new Hot(g);
+            hot = h;
+        }
+        return h;
+    }
+
     static {
         loadDefaults();
         Path configPath = resolveConfigPath();
@@ -72,6 +118,7 @@ public final class TerrainDiffusionConfig {
         PROPERTIES.putAll(fresh);
         USER.clear();
         USER.putAll(user);
+        changed();
     }
 
     /** Whether this launch created the config file (a fresh install). */
@@ -98,6 +145,7 @@ public final class TerrainDiffusionConfig {
                 PROPERTIES.setProperty(key, v);
             }
         }
+        changed();
     }
 
     /** The value the running game uses for {@code key} (file value, or the bundled default). */
@@ -253,6 +301,10 @@ public final class TerrainDiffusionConfig {
 
     /** Region side length in blocks. Must be a positive power of 2 (128, 256, 512, ...). */
     public static int tileSize() {
+        return hot().tileSize;
+    }
+
+    private static int parseTileSize() {
         int configuredTileSize = readInt("tile_size", DEFAULT_TILE_SIZE);
         if (configuredTileSize <= 0 || !isPowerOfTwo(configuredTileSize)) {
             System.err.println("Invalid tile_size: " + configuredTileSize + ", using default " + DEFAULT_TILE_SIZE);
@@ -282,7 +334,7 @@ public final class TerrainDiffusionConfig {
      * {@code terrain-diffusion-mc:cave_density} density function.
      */
     public static boolean noiseCavesEnabled() {
-        return readBoolean("caves.noise_caves", true);
+        return hot().noiseCaves;
     }
 
     /**
@@ -583,7 +635,7 @@ public final class TerrainDiffusionConfig {
 
     /** Ore motherlodes, host rock and cave lighting from the underlands material rule. */
     public static boolean motherlodesEnabled() {
-        return readBoolean("ores.motherlodes", true);
+        return hot().motherlodes;
     }
 
     /**
@@ -591,7 +643,7 @@ public final class TerrainDiffusionConfig {
      * {@code reduced} (one in four kept, diamonds one in eight) or {@code off}.
      */
     public static String vanillaOreBlobs() {
-        return readString("ores.vanilla_blobs", "reduced");
+        return hot().oreBlobs;
     }
 
     // ---------------------------------------------------------------------
@@ -600,17 +652,17 @@ public final class TerrainDiffusionConfig {
 
     /** Per-tile timing on the "finished generating region" lines plus the periodic summary. */
     public static boolean telemetryEnabled() {
-        return readBoolean("telemetry.enabled", true);
+        return hot().telemetry;
     }
 
     /** Seconds between inference summaries while tiles are being requested (10 to 3600). */
     public static int telemetrySummarySeconds() {
-        return Math.max(10, Math.min(3600, readInt("telemetry.summary_seconds", 60)));
+        return hot().summarySeconds;
     }
 
     /** A summary is also printed after this many built tiles, whichever comes first. */
     public static int telemetrySummaryTiles() {
-        return Math.max(10, readInt("telemetry.summary_tiles", 100));
+        return hot().summaryTiles;
     }
 
     /** Read VRAM and GPU load from nvidia-smi for the summaries (NVIDIA cards only). */
@@ -620,7 +672,7 @@ public final class TerrainDiffusionConfig {
 
     /** A chunk stage slower than this many ms gets a warning with the likely cause (0 = off). */
     public static long telemetrySlowChunkMs() {
-        return Math.max(0, readInt("telemetry.slow_chunk_ms", 3000));
+        return hot().slowChunkMs;
     }
 
     /** Stop-the-world GC pauses longer than this many ms are logged with heap before/after (0 = off). */
@@ -909,6 +961,7 @@ public final class TerrainDiffusionConfig {
      */
     public static synchronized String setRuntimeOverride(String key, String value) {
         Object previous = value == null ? PROPERTIES.remove(key) : PROPERTIES.setProperty(key, value);
+        changed();
         return previous == null ? null : previous.toString();
     }
 

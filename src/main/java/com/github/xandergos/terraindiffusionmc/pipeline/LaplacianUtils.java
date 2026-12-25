@@ -78,6 +78,42 @@ public final class LaplacianUtils {
     }
 
     /**
+     * Rows {@code r0..r0+H-1} and columns {@code c0..c0+W-1} of {@code bilinearResize(src, dstH, dstW)},
+     * computed with the same arithmetic (so bit-for-bit the same values) without building the rest.
+     */
+    public static void bilinearResizeWindow(float[][] src, int dstH, int dstW, int r0, int c0, int H, int W,
+                                            float[] out, int outOffset) {
+        int srcH = src.length, srcW = src[0].length;
+        int[] cc0 = new int[W], cc1 = new int[W];
+        float[] wcs = new float[W];
+        for (int k = 0; k < W; k++) {
+            int c = c0 + k;
+            float srcC = ((c + 0.5f) * srcW / dstW) - 0.5f;
+            int a = (int) Math.floor(srcC);
+            wcs[k] = srcC - a;
+            cc0[k] = Math.max(0, Math.min(srcW - 1, a));
+            cc1[k] = Math.max(0, Math.min(srcW - 1, a + 1));
+        }
+        for (int k = 0; k < H; k++) {
+            int r = r0 + k;
+            float srcR = ((r + 0.5f) * srcH / dstH) - 0.5f;
+            int a = (int) Math.floor(srcR);
+            float wr = srcR - a;
+            float[] row0 = src[Math.max(0, Math.min(srcH - 1, a))];
+            float[] row1 = src[Math.max(0, Math.min(srcH - 1, a + 1))];
+            int o = outOffset + k * W;
+            for (int j = 0; j < W; j++) {
+                float wc = wcs[j];
+                int x0 = cc0[j], x1 = cc1[j];
+                out[o + j] = (1 - wr) * (1 - wc) * row0[x0]
+                        + (1 - wr) * wc * row0[x1]
+                        + wr * (1 - wc) * row1[x0]
+                        + wr * wc * row1[x1];
+            }
+        }
+    }
+
+    /**
      * Bilinear resize with linear extrapolation padding (for laplacian_denoise extrapolate=True).
      * Pads by 1 pixel on each side using linear extrapolation before resizing.
      */
@@ -185,21 +221,41 @@ public final class LaplacianUtils {
         float betaMin = -0.012f, betaMax = 0.0f;
         float eps = 1e-6f;
 
+        // Summed-area tables of the five per-cell terms (3.16.12): each window sum is four reads
+        // instead of win*win. The per-cell products are the same float products as before and the
+        // sums are still doubles, so results match the direct sums to within double rounding.
+        int sw = W + 1;
+        double[] sT = new double[(H + 1) * sw], sE = new double[(H + 1) * sw], sE2 = new double[(H + 1) * sw];
+        double[] sET = new double[(H + 1) * sw], sW = new double[(H + 1) * sw];
+        for (int r = 0; r < H; r++) {
+            double rowT = 0, rowE = 0, rowE2 = 0, rowET = 0, rowW = 0;
+            for (int c = 0; c < W; c++) {
+                float ev = e[r][c], tv = T[r][c];
+                float land = (ev > 0) ? 1.0f : 0.0f;
+                rowT += tv * land;
+                rowE += ev * land;
+                rowE2 += ev * ev * land;
+                rowET += ev * tv * land;
+                rowW += land;
+                int i = (r + 1) * sw + (c + 1), up = r * sw + (c + 1);
+                sT[i] = sT[up] + rowT;
+                sE[i] = sE[up] + rowE;
+                sE2[i] = sE2[up] + rowE2;
+                sET[i] = sET[up] + rowET;
+                sW[i] = sW[up] + rowW;
+            }
+        }
+
+        int n = win * win;
+        int pad = (win - 1) / 2;
         for (int r = 0; r < outH; r++) {
             for (int c = 0; c < outW; c++) {
-                // Compute windowed weighted averages (weight = land mask = e > 0)
-                double muT = 0, muE = 0, muE2 = 0, muET = 0, sumW = 0;
-                int n = win * win;
-                for (int dr = 0; dr < win; dr++) {
-                    for (int dc = 0; dc < win; dc++) {
-                        float land = (e[r + dr][c + dc] > 0) ? 1.0f : 0.0f;
-                        muT += T[r + dr][c + dc] * land;
-                        muE += e[r + dr][c + dc] * land;
-                        muE2 += e[r + dr][c + dc] * e[r + dr][c + dc] * land;
-                        muET += e[r + dr][c + dc] * T[r + dr][c + dc] * land;
-                        sumW += land;
-                    }
-                }
+                int a = r * sw + c, b = r * sw + c + win, d = (r + win) * sw + c, f = (r + win) * sw + c + win;
+                double sumW = sW[f] - sW[b] - sW[d] + sW[a];
+                double muT = sT[f] - sT[b] - sT[d] + sT[a];
+                double muE = sE[f] - sE[b] - sE[d] + sE[a];
+                double muE2 = sE2[f] - sE2[b] - sE2[d] + sE2[a];
+                double muET = sET[f] - sET[b] - sET[d] + sET[a];
                 double den = sumW + eps;
                 muT /= den; muE /= den; muE2 /= den; muET /= den;
                 double varE = muE2 - muE * muE;
@@ -207,7 +263,6 @@ public final class LaplacianUtils {
                 double beta = (varE < 1.0 || sumW < fallbackThreshold * n) ? fallbackBeta : (covET / (varE + eps));
                 beta = Math.max(betaMin, Math.min(betaMax, beta));
 
-                int pad = (win - 1) / 2;
                 float Tc = T[r + pad][c + pad];
                 float ec = e[r + pad][c + pad];
                 result[0][r][c] = (float) (Tc - beta * ec);

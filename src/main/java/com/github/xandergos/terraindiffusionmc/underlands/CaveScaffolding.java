@@ -34,8 +34,16 @@ public final class CaveScaffolding {
     }
 
     /** Returns true when a scaffold was built. */
+    /**
+     * The first draw {@link #tryBuild} makes: whether this chunk tries for scaffolding at all. Call it
+     * on a copy of the stream (same seed) so tryBuild still sees the same draws.
+     */
+    public static boolean wouldTry(RandomSource random, double rate) {
+        return rate > 0 && random.nextDouble() < Math.min(1, BASE_CHANCE * rate);
+    }
+
     public static boolean tryBuild(WorldGenLevel level, UnderlandsLayout layout, RandomSource random, int chunkX, int chunkZ, double rate) {
-        if (rate <= 0 || random.nextDouble() >= Math.min(1, BASE_CHANCE * rate)) return false;
+        if (!wouldTry(random, rate)) return false;
         int mx = chunkX + 8, mz = chunkZ + 8;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         // Underlands caverns are wide, so walk a grid over the chunk's reach looking for a floor

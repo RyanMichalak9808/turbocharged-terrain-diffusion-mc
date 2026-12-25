@@ -4,7 +4,8 @@ Each release has its own folder. Inside it, a build that has several files (jar 
 
 Only the current release sits directly in `releases/`. Every older release is in [`archived releases/`](archived%20releases/).
 
-- [`3.16.11/`](3.16.11/): Minecraft 26.3 (current; includes 3.16.10, 3.16.9, 3.16.8, 3.16.7, 3.16.6, 3.16.5, 3.16.4, 3.16.3 and earlier)
+- [`3.16.12/`](3.16.12/): Minecraft 26.3 (current; includes 3.16.11, 3.16.10, 3.16.9, 3.16.8, 3.16.7, 3.16.6, 3.16.5, 3.16.4, 3.16.3 and earlier)
+- [`3.16.11/`](archived%20releases/3.16.11/): Minecraft 26.3 (includes 3.16.10, 3.16.9, 3.16.8, 3.16.7, 3.16.6, 3.16.5, 3.16.4, 3.16.3 and earlier)
 - [`3.16.10/`](archived%20releases/3.16.10/): Minecraft 26.3 (includes 3.16.9, 3.16.8, 3.16.7, 3.16.6, 3.16.5, 3.16.4, 3.16.3 and earlier)
 - [`3.16.9/`](archived%20releases/3.16.9/): Minecraft 26.3 (includes 3.16.8, 3.16.7, 3.16.6, 3.16.5, 3.16.4, 3.16.3 and earlier)
 - [`3.16.8/`](archived%20releases/3.16.8/): Minecraft 26.3 (includes 3.16.7, 3.16.6, 3.16.5, 3.16.4, 3.16.3 and earlier)
@@ -44,19 +45,35 @@ Only the current release sits directly in `releases/`. Every older release is in
 - [`3.5.1/`](archived%20releases/3.5.1/): Minecraft 26.3
 - [`2.2.0/`](archived%20releases/2.2.0/): Minecraft 1.21.11 (old)
 
-## 3.16.11 – Clear Spawn, for Minecraft 26.3 (current)
+## 3.16.12 – Fine Tuning, for Minecraft 26.3 (current)
 
-Files are in [`3.16.11/`](3.16.11/): the CUDA and CPU builds each have their own subfolder ([`cuda/`](3.16.11/cuda/), [`cpu/`](3.16.11/cpu/)) with their parts and download script. Needs Fabric Loader 0.20.1+, Fabric API and **Java 25**. Each jar is split into parts because GitHub refuses files over 100 MB.
+Files are in [`3.16.12/`](3.16.12/): the CUDA and CPU builds each have their own subfolder ([`cuda/`](3.16.12/cuda/), [`cpu/`](3.16.12/cpu/)) with their parts and download script. Needs Fabric Loader 0.20.1+, Fabric API and **Java 25**. Each jar is split into parts because GitHub refuses files over 100 MB.
 
 **Windows:** download the script for the jar you want and double-click it. It downloads the parts, joins them and checks the result. The finished jar appears next to the script, ready for your `mods` folder.
 
 | Build | Script | Needs |
 |-------|--------|-------|
-| **CUDA** (NVIDIA, GTX 1070 / 10-series OK) | [`get-3.16.11-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.16.11/cuda/get-3.16.11-cuda-jar.bat) (4 parts, 374 MB) | CUDA 12.x + **cuDNN 8.9.7** on PATH, see [`CUDA_INSTALL.md`](../CUDA_INSTALL.md) |
-| **CPU** (any machine, slower) | [`get-3.16.11-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.16.11/cpu/get-3.16.11-cpu-jar.bat) (2 parts, 102 MB) | Nothing |
-| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.16.11-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.16.11/terrain-diffusion-mc-3.16.11-windows%2B26.3.jar) (single file, 14 MB, no script needed) | Nothing |
+| **CUDA** (NVIDIA, GTX 1070 / 10-series OK) | [`get-3.16.12-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.16.12/cuda/get-3.16.12-cuda-jar.bat) (4 parts, 374 MB) | CUDA 12.x + **cuDNN 8.9.7** on PATH, see [`CUDA_INSTALL.md`](../CUDA_INSTALL.md) |
+| **CPU** (any machine, slower) | [`get-3.16.12-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.16.12/cpu/get-3.16.12-cpu-jar.bat) (2 parts, 102 MB) | Nothing |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.16.12-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.16.12/terrain-diffusion-mc-3.16.12-windows%2B26.3.jar) (single file, 14 MB, no script needed) | Nothing |
 
-**Linux/macOS, or if you cloned the repo:** run `3.16.11/join-3.16.11-jars.sh`. It joins whichever parts are present and checks them against [`SHA256SUMS-3.16.11.txt`](3.16.11/SHA256SUMS-3.16.11.txt).
+**Linux/macOS, or if you cloned the repo:** run `3.16.12/join-3.16.12-jars.sh`. It joins whichever parts are present and checks them against [`SHA256SUMS-3.16.12.txt`](3.16.12/SHA256SUMS-3.16.12.txt).
+
+3.16.12 – Fine Tuning: small world generation speed-ups (cheaper terrain tile and biome lookups, one decode less per tile, structure blending worked out once per chunk) and a cheaper mineshaft tower check for cliff scaffolding. These jars also include 3.16.11 – Clear Spawn and everything before it. See [`CHANGELOG.md`](../CHANGELOG.md).
+
+## 3.16.11 – Clear Spawn, for Minecraft 26.3
+
+Files are in [`3.16.11/`](archived%20releases/3.16.11/): the CUDA and CPU builds each have their own subfolder ([`cuda/`](archived%20releases/3.16.11/cuda/), [`cpu/`](archived%20releases/3.16.11/cpu/)) with their parts and download script. Needs Fabric Loader 0.20.1+, Fabric API and **Java 25**. Each jar is split into parts because GitHub refuses files over 100 MB.
+
+**Windows:** download the script for the jar you want and double-click it. It downloads the parts, joins them and checks the result. The finished jar appears next to the script, ready for your `mods` folder.
+
+| Build | Script | Needs |
+|-------|--------|-------|
+| **CUDA** (NVIDIA, GTX 1070 / 10-series OK) | [`get-3.16.11-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.11/cuda/get-3.16.11-cuda-jar.bat) (4 parts, 374 MB) | CUDA 12.x + **cuDNN 8.9.7** on PATH, see [`CUDA_INSTALL.md`](../CUDA_INSTALL.md) |
+| **CPU** (any machine, slower) | [`get-3.16.11-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.11/cpu/get-3.16.11-cpu-jar.bat) (2 parts, 102 MB) | Nothing |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.16.11-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.11/terrain-diffusion-mc-3.16.11-windows%2B26.3.jar) (single file, 14 MB, no script needed) | Nothing |
+
+**Linux/macOS, or if you cloned the repo:** run `archived releases/3.16.11/join-3.16.11-jars.sh`. It joins whichever parts are present and checks them against [`SHA256SUMS-3.16.11.txt`](archived%20releases/3.16.11/SHA256SUMS-3.16.11.txt).
 
 3.16.11 – Clear Spawn: new worlds no longer hang at "Preparing spawn area" (3.16.8 to 3.16.10 built a hidden crash report for almost every chunk, about 6 s each on some Windows PCs). These jars also include 3.16.10 – True Depths and everything before it. See [`CHANGELOG.md`](../CHANGELOG.md).
 

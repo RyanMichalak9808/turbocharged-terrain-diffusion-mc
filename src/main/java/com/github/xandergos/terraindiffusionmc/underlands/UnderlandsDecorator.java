@@ -46,10 +46,15 @@ public final class UnderlandsDecorator {
         if (inKingdom(level, chunk)) return;
         if (TerrainDiffusionConfig.motherlodesEnabled()) lichen(level, chunk, layout, random, cx, cz);
         double scaffolding = com.github.xandergos.terraindiffusionmc.world.WorldStyle.miningStrata() ? TerrainDiffusionConfig.strataScaffolding() : 0;
-        if (scaffolding > 0 && !nearShaftTower(level, chunk)) {
+        if (scaffolding > 0) {
             // Own random stream, so vault placement is unchanged from 3.9.x.
-            RandomSource sr = RandomSource.create(UnderlandsSeed.mix(seed.seed ^ 0x5CAFL ^ (cx * 341873128712L) ^ (cz * 132897987541L)));
-            CaveScaffolding.tryBuild(level, layout, sr, cx, cz, scaffolding);
+            long scaffoldSeed = UnderlandsSeed.mix(seed.seed ^ 0x5CAFL ^ (cx * 341873128712L) ^ (cz * 132897987541L));
+            // Cheapest test first (3.16.12): most chunks never roll for scaffolding, so they skip the
+            // tower check entirely. The roll is made on a copy of the stream, and tryBuild gets a fresh
+            // one with the same seed, so it sees exactly the draws it always did.
+            if (CaveScaffolding.wouldTry(RandomSource.create(scaffoldSeed), scaffolding) && !nearShaftTower(level, chunk)) {
+                CaveScaffolding.tryBuild(level, layout, RandomSource.create(scaffoldSeed), cx, cz, scaffolding);
+            }
         }
         if (TerrainDiffusionConfig.abyssalVaultsEnabled() && rollVault(random, chunk.getPos().x(), chunk.getPos().z())) {
             // Overboost's vault assembler grows a modular vault over whatever open floor is here.
@@ -79,6 +84,10 @@ public final class UnderlandsDecorator {
      * the shaft (3.16.4).
      */
     private static boolean nearShaftTower(WorldGenLevel level, ChunkAccess chunk) {
+        // Placement math first (3.16.12): towers are at most one per 44x44-chunk cell, so for nearly
+        // every chunk no tower start can be in reach and no chunk needs reading. Pure arithmetic: it
+        // never reads or waits for another chunk.
+        if (!com.github.xandergos.terraindiffusionmc.shaft.ShaftTowerReach.couldReach(level, chunk.getPos())) return false;
         return referencedNear(level, chunk, 1,
                 st -> st instanceof com.github.xandergos.terraindiffusionmc.shaft.ShaftTowerStructure);
     }

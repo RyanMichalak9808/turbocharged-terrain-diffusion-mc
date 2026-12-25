@@ -24,9 +24,18 @@ public abstract class UnderlandsFluidMixin {
         boolean ours = settings.aquifers().map(c -> c.exclusion() instanceof UnderlandsExclusionFunction).orElse(false);
         if (!ours) return;
         Aquifer.FluidStatus sea = new Aquifer.FluidStatus(settings.seaLevel(), settings.defaultFluid());
+        // The lava status is built once per world layout, not per query: the picker runs per block in
+        // chunks that keep the vanilla fill (3.16.12).
+        java.util.concurrent.atomic.AtomicReference<Object[]> lava = new java.util.concurrent.atomic.AtomicReference<>();
         cir.setReturnValue((x, y, z) -> {
-            int lavaLevel = UnderlandsLayout.current().minY() + 10;
-            return y < lavaLevel ? new Aquifer.FluidStatus(lavaLevel, Blocks.LAVA.defaultBlockState()) : sea;
+            UnderlandsLayout layout = UnderlandsLayout.current();
+            Object[] cached = lava.getAcquire();
+            if (cached == null || cached[0] != layout) {
+                int level = layout.minY() + 10;
+                cached = new Object[]{layout, level, new Aquifer.FluidStatus(level, Blocks.LAVA.defaultBlockState())};
+                lava.setRelease(cached);
+            }
+            return y < (Integer) cached[1] ? (Aquifer.FluidStatus) cached[2] : sea;
         });
     }
 }

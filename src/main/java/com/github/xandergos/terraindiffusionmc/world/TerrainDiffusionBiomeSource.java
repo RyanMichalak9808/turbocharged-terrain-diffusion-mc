@@ -49,6 +49,12 @@ public class TerrainDiffusionBiomeSource extends BiomeSource {
 
     private final HolderGetter<Biome> biomeLookup;
     private volatile Map<Short, Holder<Biome>> biomeIndexMap = null;
+    /**
+     * {@link #biomeIndexMap} as an array indexed by biome index, for the per-cell lookup: the map
+     * boxed every index above 127 into a new Short on each call (3.16.12). Published before the map.
+     */
+    private volatile Holder<Biome>[] biomeByIndex = null;
+    private volatile Holder<Biome> defaultBiome = null;
     /** The subset of {@link #biomeIndexMap} this source will actually ever return. */
     private volatile List<Holder<Biome>> possibleBiomes = null;
 
@@ -88,6 +94,15 @@ public class TerrainDiffusionBiomeSource extends BiomeSource {
                 }
             }
             possibleBiomes = Collections.unmodifiableList(possible);
+            int max = -1;
+            for (Short idx : resolved.keySet()) max = Math.max(max, idx);
+            @SuppressWarnings("unchecked")
+            Holder<Biome>[] byIndex = (Holder<Biome>[]) new Holder[max + 1];
+            for (Map.Entry<Short, Holder<Biome>> e : resolved.entrySet()) {
+                if (e.getKey() >= 0) byIndex[e.getKey()] = e.getValue();
+            }
+            biomeByIndex = byIndex;
+            defaultBiome = resolved.get(TerrainBiomeRegistry.instance().defaultBiomeIndex());
             biomeIndexMap = Collections.unmodifiableMap(resolved);
         }
     }
@@ -161,7 +176,7 @@ public class TerrainDiffusionBiomeSource extends BiomeSource {
     /** Resolves the biome at a quart position from the generated biome map; climate noise is not used. */
     public Holder<Biome> getNoiseBiome(int x, int y, int z) {
         requireBiomeIndexMap();
-        Holder<Biome> defaultEntry = biomeIndexMap.get(TerrainBiomeRegistry.instance().defaultBiomeIndex());
+        Holder<Biome>[] byIndex = biomeByIndex;
 
         // x, y, z are in quart coordinates (block / 4)
         int blockX = QuartPos.toBlock(x);
@@ -185,10 +200,11 @@ public class TerrainDiffusionBiomeSource extends BiomeSource {
             int localZ = Math.max(0, Math.min(data.height - 1, blockZ - blockStartZ));
             short surfaceBiomeIndex = data.biomeIds[localZ][localX];
             short caveBiomeIndex = selectUndergroundBiome(data, localX, localZ, blockX, blockZ, surfaceBiomeIndex, blockY);
-            Holder<Biome> entry = biomeIndexMap.get(caveBiomeIndex);
+            Holder<Biome> entry = caveBiomeIndex >= 0 && caveBiomeIndex < byIndex.length ? byIndex[caveBiomeIndex] : null;
             if (entry != null) return entry;
         }
 
+        Holder<Biome> defaultEntry = defaultBiome;
         if (defaultEntry != null) return defaultEntry;
 
         // Vanilla surface generation calls .is() on this return value with no null check
@@ -226,14 +242,15 @@ public class TerrainDiffusionBiomeSource extends BiomeSource {
             // structure file (not min_y + 37: on scale 2 and taller worlds that is far up inside the
             // underlands), so a slab around that height gets the same priority. Checking the lush and
             // dripstone grottos first left cities about one site in twelve.
+            float deepDark = regionNoise(DEEP_DARK_NOISE_SEED, blockX, blockZ);
             if ((blockY < layout.floorY() + DEEP_DARK_BAND || Math.abs(blockY - ANCIENT_CITY_START_Y) <= ANCIENT_CITY_SLAB)
-                    && regionNoise(DEEP_DARK_NOISE_SEED, blockX, blockZ) > DEEP_DARK_THRESHOLD) {
+                    && deepDark > DEEP_DARK_THRESHOLD) {
                 return TerrainBiomeCatalog.DEEP_DARK;
             }
             float grotto = regionNoise(UNDERLANDS_NOISE_SEED, blockX, blockZ);
             if (grotto > 0.12f) return TerrainBiomeCatalog.LUSH_CAVES;
             if (grotto < -0.3f) return TerrainBiomeCatalog.DRIPSTONE_CAVES;
-            if (regionNoise(DEEP_DARK_NOISE_SEED, blockX, blockZ) > 0.3f) return TerrainBiomeCatalog.DEEP_DARK;
+            if (deepDark > 0.3f) return TerrainBiomeCatalog.DEEP_DARK;
             return surfaceBiomeIndex;
         }
 

@@ -14,7 +14,26 @@ public class HeightConverter {
         return convertToMinecraftHeight(meters, WorldScaleManager.getCurrentScale());
     }
 
+    /**
+     * Every possible answer per world scale, built on first use (256 KB per scale): the conversion
+     * runs per block column and per biome cell, and the underwater branch takes a square root
+     * (3.16.12). Same arithmetic as {@link #compute}, so the same heights.
+     */
+    private static final java.util.concurrent.atomic.AtomicReferenceArray<int[]> TABLES =
+            new java.util.concurrent.atomic.AtomicReferenceArray<>(WorldScaleManager.MAX_SCALE + 1);
+
     public static int convertToMinecraftHeight(short meters, int configuredScale) {
+        int scale = WorldScaleManager.clampScale(configuredScale);
+        int[] table = TABLES.get(scale);
+        if (table == null) {
+            table = new int[65536];
+            for (int m = Short.MIN_VALUE; m <= Short.MAX_VALUE; m++) table[m - Short.MIN_VALUE] = compute((short) m, scale);
+            TABLES.set(scale, table);
+        }
+        return table[meters - Short.MIN_VALUE];
+    }
+
+    private static int compute(short meters, int configuredScale) {
         int baseY;
         float resolution = getResolutionForScale(configuredScale);
 

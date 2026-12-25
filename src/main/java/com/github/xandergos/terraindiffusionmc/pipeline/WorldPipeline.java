@@ -184,14 +184,15 @@ public final class WorldPipeline implements AutoCloseable {
         for (int ci = 0; ci < 5; ci++) { condInputs[ci] = new float[]{COND_VALS[ci]}; condShapes[ci] = new long[]{1}; }
 
         LOG.debug("Coarse model called for chunk ({}, {}) tile pixels [{}, {}]-[{}, {}] (20 steps)", i, j, i1, j1, i1 + S, j1 + S);
+        // One input buffer for all 20 steps: the conditioning half never changes, the model reads the
+        // buffer only during the call (3.16.12; it was a fresh 11xSxS array per step).
+        float[] xIn = new float[11 * S * S];
+        System.arraycopy(condMixed, 0, xIn, 6 * S * S, 5 * S * S);
         for (int step = 0; step < 20; step++) {
             float sigma  = sched.sigmas[step];
             float cnoise = EDMScheduler.trigflowPreconditionNoise(sigma);
             float[] scaledIn = EDMScheduler.preconditionInputs(sample, sigma);
-
-            float[] xIn = new float[11 * S * S];
             System.arraycopy(scaledIn, 0, xIn, 0, 6 * S * S);
-            System.arraycopy(condMixed, 0, xIn, 6 * S * S, 5 * S * S);
 
             float[] modelOut;
             long tCoarse;
@@ -435,13 +436,12 @@ public final class WorldPipeline implements AutoCloseable {
         InferenceTelemetry.modelCall(InferenceTelemetry.DECODER, tDecoder);
 
         // sample = cos(t)*xT - sin(t)*sigma_data*(-rawPred); then / sigma_data
-        float[] newSample = new float[S * S];
+        FloatTensor result = new FloatTensor(new int[]{2, S, S});
         for (int k = 0; k < S * S; k++) {
             float pred = -rawPred[k];  // decoder model output is negated
-            newSample[k] = (cosT * xT[k] - sinT * SIGMA_DATA * pred) / SIGMA_DATA;
+            float newSample = (cosT * xT[k] - sinT * SIGMA_DATA * pred) / SIGMA_DATA;
+            result.data[k] = newSample * ww[k];
         }
-        FloatTensor result = new FloatTensor(new int[]{2, S, S});
-        for (int px = 0; px < S * S; px++) result.data[px] = newSample[px] * ww[px];
         System.arraycopy(ww, 0, result.data, S * S, S * S);
         return result;
     }
@@ -551,6 +551,16 @@ public final class WorldPipeline implements AutoCloseable {
         int H = i2 - i1, W = j2 - j1;
         float[] climate = withClimate ? computeClimate(i1, j1, i2, j2, elevFlat, H, W) : null;
         return new float[][]{elevFlat, climate};
+    }
+
+    /**
+     * Climate for a bounding box whose elevation the caller already has (for example cropped from a
+     * wider read), so the same area is not decoded twice.
+     *
+     * @return climate (5*H*W flat)
+     */
+    public float[] climate(int i1, int j1, int i2, int j2, float[] elevFlat) {
+        return computeClimate(i1, j1, i2, j2, elevFlat, i2 - i1, j2 - j1);
     }
 
     // =========================================================================

@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory;
 
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.LongAccumulator;
+import java.util.concurrent.atomic.LongAdder;
 
 /**
  * Lightweight timing for the terrain model pipeline, so {@code latest.log} shows whether chunk
@@ -31,8 +32,9 @@ public final class InferenceTelemetry {
     private static volatile int lastModel = -1;
 
     // Interval counters (reset at each summary).
-    private static final AtomicLong requests = new AtomicLong();
-    private static final AtomicLong cacheHits = new AtomicLong();
+    // Bumped by every chunk worker on every tile lookup: adders, so the workers never contend on one counter.
+    private static final LongAdder requests = new LongAdder();
+    private static final LongAdder cacheHits = new LongAdder();
     private static final AtomicLong rebuilt = new AtomicLong();      // tile built with 0 new windows
     private static final AtomicLong fresh = new AtomicLong();        // tile that ran diffusion windows
     private static final AtomicLong windows = new AtomicLong();
@@ -90,13 +92,13 @@ public final class InferenceTelemetry {
     // ------------------------------------------------------------------ tiles
 
     public static void cacheHit() {
-        requests.incrementAndGet();
-        cacheHits.incrementAndGet();
+        requests.increment();
+        cacheHits.increment();
     }
 
     /** A tile request that missed the region cache (it may still join one already pending). */
     public static void cacheMiss() {
-        requests.incrementAndGet();
+        requests.increment();
     }
 
     /**
@@ -159,6 +161,14 @@ public final class InferenceTelemetry {
      * tiles. {@code queueDepth} &lt; 0 means unknown.
      */
     public static void maybeSummarize(int queueDepth) {
+        maybeSummarize(() -> queueDepth);
+    }
+
+    /**
+     * Same as {@link #maybeSummarize(int)}, but only asks for the queue depth when a summary is due:
+     * reading it takes the inference queue's lock, which every tile request also takes.
+     */
+    public static void maybeSummarize(java.util.function.IntSupplier queueDepthSupplier) {
         if (!enabled()) return;
         long now = System.nanoTime();
         long last = lastSummaryNanos.get();
@@ -166,20 +176,20 @@ public final class InferenceTelemetry {
         boolean byTime = now - last >= intervalNanos;
         boolean byCount = tilesSinceSummary.get() >= TerrainDiffusionConfig.telemetrySummaryTiles();
         if (!byTime && !byCount) return;
-        if (requests.get() == 0) {
+        if (requests.sum() == 0) {
             lastSummaryNanos.set(now);
             return;
         }
         if (!lastSummaryNanos.compareAndSet(last, now)) return;
         tilesSinceSummary.set(0);
-        LOG.info(summary(now - last, queueDepth));
+        LOG.info(summary(now - last, queueDepthSupplier.getAsInt()));
         GpuMonitor.requestRefresh();
     }
 
     /** Current interval as text (also used by /td-status-style commands); resets the interval. */
     private static synchronized String summary(long spanNanos, int queueDepth) {
-        long req = requests.getAndSet(0);
-        long hits = cacheHits.getAndSet(0);
+        long req = requests.sumThenReset();
+        long hits = cacheHits.sumThenReset();
         long reb = rebuilt.getAndSet(0);
         long fr = fresh.getAndSet(0);
         long win = windows.getAndSet(0);

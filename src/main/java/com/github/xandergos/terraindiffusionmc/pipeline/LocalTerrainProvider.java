@@ -75,12 +75,45 @@ public final class LocalTerrainProvider {
     }
 
     private static record CacheKey(int i1, int j1, int i2, int j2) {}
-    private static record CacheEntry(HeightmapData data, AtomicLong lastAccessed) {}
+    private static final class CacheEntry {
+        final HeightmapData data;
+        final AtomicLong lastAccessed;
+        /** Set when the LRU drops the entry, so no thread keeps serving it from its {@link LastTile}. */
+        volatile boolean evicted;
+
+        CacheEntry(HeightmapData data, AtomicLong lastAccessed) {
+            this.data = data;
+            this.lastAccessed = lastAccessed;
+        }
+    }
 
     private static final int MAX_CACHE_SIZE = 64;
     private static final int MAX_CACHE_SIZE_HEADROOM = 8;
     private static final Map<CacheKey, CacheEntry> CACHE = new ConcurrentHashMap<>();
     private static final AtomicLong CACHE_CLOCK = new AtomicLong();
+    /**
+     * Bumped whenever the region cache is cleared (new seed, cache reset), so every thread's
+     * {@link LastTile} drops the tile it remembered.
+     */
+    private static volatile int cacheEpoch;
+
+    /** The last cached tile one thread looked up; see {@link #fetchHeightmap}. */
+    private static final class LastTile {
+        int i1, j1, i2, j2;
+        int epoch = -1;
+        CacheEntry entry;
+
+        void remember(int i1, int j1, int i2, int j2, CacheEntry entry, int epoch) {
+            this.i1 = i1;
+            this.j1 = j1;
+            this.i2 = i2;
+            this.j2 = j2;
+            this.entry = entry;
+            this.epoch = epoch;
+        }
+    }
+
+    private static final ThreadLocal<LastTile> LAST_TILE = ThreadLocal.withInitial(LastTile::new);
     private static final Map<CacheKey, Future<HeightmapData>> PENDING = new ConcurrentHashMap<>();
     /**
      * Single thread for pipeline.get() so MemoryTileStore is not accessed concurrently. Its queue is
@@ -171,6 +204,7 @@ public final class LocalTerrainProvider {
                 INSTANCE.pipeline.setSeed(seed);
                 instanceSeed = seed;
                 CACHE.clear();
+                cacheEpoch++;
                 PENDING.clear();
                 PENDING_LOW.clear();
                 synchronized (APPROXIMATE_CACHE) {
@@ -207,6 +241,7 @@ public final class LocalTerrainProvider {
 
     public static void clearCache() {
         CACHE.clear();
+        cacheEpoch++;
         PENDING.clear();
         PENDING_LOW.clear();
         synchronized (APPROXIMATE_CACHE) {
@@ -466,6 +501,7 @@ public final class LocalTerrainProvider {
             provider.pipeline.setSeed(newSeed);
             instanceSeed = newSeed;
             CACHE.clear();
+            cacheEpoch++;
             PENDING.clear();
             PENDING_LOW.clear();
             return null;
@@ -492,13 +528,28 @@ public final class LocalTerrainProvider {
      * If the caller is the server or a chunk worker, the game will stall until this returns.
      */
     public HeightmapData fetchHeightmap(int i1, int j1, int i2, int j2) {
+        // Fast path: the tile this thread used last. The biome step alone asks once per 4x4x4 cell,
+        // thousands of times per chunk, nearly always for the same tile (3.16.12).
+        LastTile last = LAST_TILE.get();
+        if (last.epoch == cacheEpoch && last.entry != null && !last.entry.evicted
+                && last.i1 == i1 && last.j1 == j1 && last.i2 == i2 && last.j2 == j2) {
+            CacheEntry e = last.entry;
+            // Keep the tile recent for the LRU without a shared counter bump per lookup.
+            long now = CACHE_CLOCK.get();
+            if (e.lastAccessed.get() != now) e.lastAccessed.set(now);
+            if (InferenceTelemetry.enabled()) InferenceTelemetry.cacheHit();
+            return e.data;
+        }
+
         CacheKey key = new CacheKey(i1, j1, i2, j2);
+        int epoch = cacheEpoch;
         CacheEntry cached = CACHE.get(key);
         if (cached != null) {
             cached.lastAccessed.set(CACHE_CLOCK.incrementAndGet());
+            last.remember(i1, j1, i2, j2, cached, epoch);
             if (InferenceTelemetry.enabled()) {
                 InferenceTelemetry.cacheHit();
-                InferenceTelemetry.maybeSummarize(INFERENCE_EXECUTOR.getQueue().size());
+                InferenceTelemetry.maybeSummarize(() -> INFERENCE_EXECUTOR.getQueue().size());
             }
             return cached.data;
         }
@@ -553,7 +604,7 @@ public final class LocalTerrainProvider {
             LOG.info(
                     "Terrain Diffusion ({}) finished generating region {}x{} ({} newly computed windows{})",
                     OnnxModel.getResolvedInferenceProvider(), regionWidth, regionHeight, newlyComputedWindowCount, timing);
-            if (telemetry) InferenceTelemetry.maybeSummarize(INFERENCE_EXECUTOR.getQueue().size());
+            if (telemetry) InferenceTelemetry.maybeSummarize(() -> INFERENCE_EXECUTOR.getQueue().size());
             CACHE.put(key, new CacheEntry(data, new AtomicLong(CACHE_CLOCK.incrementAndGet())));
             evictLruTo(MAX_CACHE_SIZE);
             PENDING.remove(key);
@@ -599,7 +650,10 @@ public final class LocalTerrainProvider {
                 .sorted(Comparator.comparingLong(e -> e.getValue().lastAccessed.get()))
                 .limit(MAX_CACHE_SIZE_HEADROOM)
                 .map(Map.Entry::getKey)
-                .forEach(CACHE::remove);
+                .forEach(k -> {
+                    CacheEntry gone = CACHE.remove(k);
+                    if (gone != null) gone.evicted = true;
+                });
         }
     }
 
@@ -621,9 +675,17 @@ public final class LocalTerrainProvider {
         } else {
             elevPadded = pipeline.get(i1 - 1, j1 - 1, i2 + 1, j2 + 1, false)[0];
         }
-        float[][] out = pipeline.get(i1, j1, i2, j2, true);
-        float[] elevFlat = out[0];
-        float[] climate  = out[1];
+        float[] elevFlat;
+        float[] climate;
+        if (v2) {
+            // The tile is the middle of the halo read: crop it instead of decoding it again (3.16.12).
+            elevFlat = cropRows(halo, W + 2 * P, P, P, H, W);
+            climate = pipeline.climate(i1, j1, i2, j2, elevFlat);
+        } else {
+            float[][] out = pipeline.get(i1, j1, i2, j2, true);
+            elevFlat = out[0];
+            climate = out[1];
+        }
 
         // Ocean geography reshapes the field the classifier sees too (V2's halo included), so biomes
         // and zones follow the new sea floor.
@@ -665,9 +727,8 @@ public final class LocalTerrainProvider {
         int i2p = i2n + 2, j2p = j2n + 2;
         int nH = i2p - i1p, nW = j2p - j1p;
 
-        float[][] out = pipeline.get(i1p, j1p, i2p, j2p, true);
-        float[] elevNativeFlat    = out[0];
-        float[] climateNativeFlat = out[1];
+        float[] elevNativeFlat;
+        float[] climateNativeFlat;
 
         // Crop offsets in the upsampled array
         int padUp   = 2 * scale;
@@ -690,6 +751,10 @@ public final class LocalTerrainProvider {
             int i1h = i1n - padN, j1h = j1n - padN, i2h = i2n + padN, j2h = j2n + padN;
             int hH = i2h - i1h, hW = j2h - j1h;
             float[] haloNative = pipeline.get(i1h, j1h, i2h, j2h, false)[0];
+            // The climate's lapse rate needs the padded tile's elevation: crop it from the halo
+            // instead of decoding the same area a second time on the inference thread (3.16.12).
+            elevNativeFlat = cropRows(haloNative, hW, i1p - i1h, j1p - j1h, nH, nW);
+            climateNativeFlat = pipeline.climate(i1p, j1p, i2p, j2p, elevNativeFlat);
             float[][] up = LaplacianUtils.bilinearResize(to2D(haloNative, hH, hW), hH * scale, hW * scale);
             int oi = i1 - i1h * scale, oj = j1 - j1h * scale;
             float[] halo = cropFlat(up, oi - P, oj - P, H + 2 * P, W + 2 * P, hH * scale, hW * scale);
@@ -697,6 +762,9 @@ public final class LocalTerrainProvider {
             elevPadded = cropFlat(up, oi - 1, oj - 1, H + 2, W + 2, hH * scale, hW * scale);
             haloUp = halo;
         } else {
+            float[][] out = pipeline.get(i1p, j1p, i2p, j2p, true);
+            elevNativeFlat = out[0];
+            climateNativeFlat = out[1];
             // Bilinear upsample elevation: (nH, nW) → (nH*scale, nW*scale)
             float[][] elevNative2D = to2D(elevNativeFlat, nH, nW);
             float[][] elevUp = LaplacianUtils.bilinearResize(elevNative2D, nH * scale, nW * scale);
@@ -812,10 +880,8 @@ public final class LocalTerrainProvider {
             float[][] chNative = new float[nH][nW];
             for (int r = 0; r < nH; r++)
                 System.arraycopy(climNative, ch * nH * nW + r * nW, chNative[r], 0, nW);
-            float[][] chUp = LaplacianUtils.bilinearResize(chNative, upH, upW);
-            for (int r = 0; r < H; r++)
-                for (int c = 0; c < W; c++)
-                    result[ch * H * W + r * W + c] = chUp[cropI1 + r][cropJ1 + c];
+            // Only the tile's window of the upsampled channel (same values, a fraction of the work).
+            LaplacianUtils.bilinearResizeWindow(chNative, upH, upW, cropI1, cropJ1, H, W, result, ch * H * W);
         }
         return result;
     }
@@ -827,6 +893,13 @@ public final class LocalTerrainProvider {
             for (int c = 0; c < W; c++)
                 out[r * W + c] = src[sr][Math.max(0, Math.min(srcW - 1, c0 + c))];
         }
+        return out;
+    }
+
+    /** Rows {@code r0..r0+H-1}, columns {@code c0..c0+W-1} of a flat {@code srcW}-wide array. */
+    private static float[] cropRows(float[] src, int srcW, int r0, int c0, int H, int W) {
+        float[] out = new float[H * W];
+        for (int r = 0; r < H; r++) System.arraycopy(src, (r0 + r) * srcW + c0, out, r * W, W);
         return out;
     }
 

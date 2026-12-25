@@ -54,9 +54,10 @@ public final class WorldgenTelemetry {
         TURBINE_V3("turbine v3 writer");
 
         final String label;
-        final AtomicLong count = new AtomicLong();
-        final AtomicLong nanos = new AtomicLong();
-        final AtomicLong cpuNanos = new AtomicLong();
+        // Written by every chunk worker several times per chunk: adders, so they never contend (3.16.12).
+        final java.util.concurrent.atomic.LongAdder count = new java.util.concurrent.atomic.LongAdder();
+        final java.util.concurrent.atomic.LongAdder nanos = new java.util.concurrent.atomic.LongAdder();
+        final java.util.concurrent.atomic.LongAdder cpuNanos = new java.util.concurrent.atomic.LongAdder();
         final LongAccumulator max = new LongAccumulator(Math::max, 0);
 
         Stage(String label) {
@@ -120,9 +121,9 @@ public final class WorldgenTelemetry {
 
     /** Records a stage measured by the caller ({@code cpuNanos} &lt; 0 = unknown). */
     public static void record(Stage stage, long nanos, long cpuNanos, @Nullable ChunkPos pos) {
-        stage.count.incrementAndGet();
-        stage.nanos.addAndGet(nanos);
-        if (cpuNanos > 0) stage.cpuNanos.addAndGet(cpuNanos);
+        stage.count.increment();
+        stage.nanos.add(nanos);
+        if (cpuNanos > 0) stage.cpuNanos.add(cpuNanos);
         stage.max.accumulate(nanos);
         long slowMs = TerrainDiffusionConfig.telemetrySlowChunkMs();
         if (slowMs > 0 && nanos >= slowMs * 1_000_000L && slowWarnings.getAndIncrement() < 5) {
@@ -192,9 +193,9 @@ public final class WorldgenTelemetry {
     private static synchronized void summarize() {
         long now = System.nanoTime();
         double span = (now - intervalStart) / 1e9;
-        long chunks = Stage.NOISE.count.get() + Stage.TURBINE_V3.count.get();
-        long decorated = Stage.FEATURES.count.get();
-        if (chunks == 0 && decorated == 0 && Stage.BIOMES.count.get() == 0) {
+        long chunks = Stage.NOISE.count.sum() + Stage.TURBINE_V3.count.sum();
+        long decorated = Stage.FEATURES.count.sum();
+        if (chunks == 0 && decorated == 0 && Stage.BIOMES.count.sum() == 0) {
             resetBaselines();
             return;
         }
@@ -202,9 +203,9 @@ public final class WorldgenTelemetry {
         sb.append(chunks).append(" chunks terrain-filled (").append(fmt(chunks / span)).append("/s), ")
                 .append(decorated).append(" decorated (").append(fmt(decorated / span)).append("/s) | per chunk ms, avg wall (avg CPU) max wall:");
         for (Stage s : STAGES) {
-            long c = s.count.getAndSet(0);
-            long n = s.nanos.getAndSet(0);
-            long cpu = s.cpuNanos.getAndSet(0);
+            long c = s.count.sumThenReset();
+            long n = s.nanos.sumThenReset();
+            long cpu = s.cpuNanos.sumThenReset();
             long m = s.max.getThenReset();
             if (c == 0) continue;
             sb.append(' ').append(s.label).append(' ').append(fmt(n / 1e6 / c));
@@ -332,9 +333,9 @@ public final class WorldgenTelemetry {
         turbineStart = Turbine.counters();
         v2Start = com.github.xandergos.terraindiffusionmc.underlands.TurbineV3.counters();
         for (Stage s : STAGES) {
-            s.count.set(0);
-            s.nanos.set(0);
-            s.cpuNanos.set(0);
+            s.count.reset();
+            s.nanos.reset();
+            s.cpuNanos.reset();
             s.max.reset();
         }
     }
