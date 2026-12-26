@@ -292,7 +292,8 @@ public final class CaveEntrances {
         float gx = surface.applyAsInt(ix + 12, iz) - surface.applyAsInt(ix - 12, iz);
         float gz = surface.applyAsInt(ix, iz + 12) - surface.applyAsInt(ix, iz - 12);
         float roll = r.next();
-        Kind kind = roll < 0.5f ? Kind.TUNNEL : roll < 0.8f ? Kind.SINKHOLE : Kind.RAVINE;
+        // 3.16.14: no ravine mouths any more; the old 50:30 tunnel to sinkhole mix is kept
+        Kind kind = roll < 0.625f ? Kind.TUNNEL : Kind.SINKHOLE;
         float depth = layout.upperDepth() + 16 + r.next() * (12 + 0.5f * layout.tierSpan());
         float slopeDeg = 25 + r.next() * 10;
         float lean = r.next() * 0.35f;

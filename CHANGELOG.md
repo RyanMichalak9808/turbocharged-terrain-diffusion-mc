@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.16.13 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.16.14 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,9 +11,20 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer
 
 ## Downloads
-In `releases/3.16.13/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.16.13-cuda-jar.bat` (NVIDIA) or `get-3.16.13-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.16.13-jars.sh`, then check the jar against `SHA256SUMS-3.16.13.txt`.
+In `releases/3.16.14/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.16.14-cuda-jar.bat` (NVIDIA) or `get-3.16.14-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.16.14-jars.sh`, then check the jar against `SHA256SUMS-3.16.14.txt`.
+
+## 3.16.14 – Full Coffers
+Underkingdom houses you can walk into, much better Underkingdom loot, and no more ravines. New worlds only.
+- **Nothing blocks a house door any more.** The stair to the upper floor always started at the same inside corner, so in houses whose door faced west it began right inside the door, and in narrow houses facing north the barrel sat in the doorway. The house interior is now laid out around the door: the cell inside the door and the one behind it stay free, the stair runs along a wall clear of them (small two-story houses get a ladder against a wall instead), and the bed, chest and barrels only go where nothing has to walk through. Beds now get both halves. A house is also no longer placed where the block in front of its door is a wall or rubble. Offline check: 16 of 54 doorways in two test cities were blocked before; 0 of 110 doorways in four test cities now.
+- **Underkingdom loot is much better.** Chests and barrels use the mod's own loot tables (`terrain-diffusion-mc:underkingdom/house`, `barrel`, `tower`, `palace`). Each still rolls the old mix of vanilla tables, then adds:
+  - Houses: 2-3 stacks of cooked food (steak, porkchops, chicken, mutton, fish, baked potatoes, bread, pie, golden carrots, stews), iron 3-8 (70%), 3-4 diamonds (35%), 1-2 golden apples (30%), a max-level enchanted book (35%), an armor trim (15%), an enchanted diamond armor piece or tool (15%).
+  - House barrels: 3-5 stacks of cooked food and some iron.
+  - Wall tower guard chests: cooked food, iron 4-10, 3-4 diamonds (60%), 1-2 enchanted diamond armor pieces or weapons (levels 25-39), golden apples (50%), an armor trim (35%), an enchanted book (30%).
+  - Palace treasury: cooked food, iron 6-14, 3-4 diamonds, 2-4 golden apples, an enchanted golden apple (12%), 1-2 enchanted diamond armor pieces or weapons (levels 30-39), 1-3 max-level enchanted books, an armor trim (75%, including Silence, Eye and Spire).
+  - The enchanted books are the ones worth finding at their top level: Mending, Unbreaking III, Efficiency V, Fortune III, Looting III, Silk Touch, Protection IV, Sharpness V, Feather Falling IV, Swift Sneak III, Soul Speed III, Frost Walker II, Infinity, Power V and more, or a random level 30 book.
+- **No ravines anywhere.** Tectonic ravines (mining strata) are gone and the `strata.ravines` setting was removed; surface cave entrances are now only tunnels and sinkholes (same 50:30 mix as before, without the ravine mouths); and if `caves.vanilla_carvers` is turned on, canyon carvers (vanilla or another mod's) are left out, so only worm caves run.
 
 ## 3.16.13 – Batched Steps
 Fewer, larger model calls on the GPU. Worlds are the same as 3.16.12.

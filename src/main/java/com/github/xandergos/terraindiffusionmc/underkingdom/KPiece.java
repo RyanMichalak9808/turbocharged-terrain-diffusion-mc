@@ -16,7 +16,6 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
-import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 
 /**
  * The whole Underkingdom as one structure piece. It stores the measured cavern ({@link KModel}) and the seed; the city is a
@@ -91,49 +90,26 @@ public class KPiece extends StructurePiece {
                 String ps = built.palette[id];
                 // chest string variants set by the builders: "...type=single" alone = palace treasury,
                 // "waterlogged=false,type=single" = wall tower guard chest, "type=single,waterlogged=false" = house
-                var table = !ps.contains("waterlogged") ? palaceLoot(rnd)
-                        : ps.contains("waterlogged=false,type") ? towerLoot(rnd) : houseLoot(rnd);
+                var table = !ps.contains("waterlogged") ? PALACE_LOOT
+                        : ps.contains("waterlogged=false,type") ? TOWER_LOOT : HOUSE_LOOT;
                 RandomizableContainer.setBlockEntityLootTable(level, rnd, p.immutable(), table);
             } else if (st.getBlock() instanceof net.minecraft.world.level.block.BarrelBlock) {
-                RandomizableContainer.setBlockEntityLootTable(level, rnd, p.immutable(),
-                        rnd.nextInt(3) == 0 ? BuiltInLootTables.SIMPLE_DUNGEON : rnd.nextBoolean() ? BuiltInLootTables.VILLAGE_BUTCHER : BuiltInLootTables.VILLAGE_TANNERY);
+                RandomizableContainer.setBlockEntityLootTable(level, rnd, p.immutable(), BARREL_LOOT);
             }
         }
     }
 
-    /** Palace treasury: the best tables in the game, a few of them end-game grade. */
-    private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> palaceLoot(RandomSource rnd) {
-        int r = rnd.nextInt(14);
-        if (r < 3) return BuiltInLootTables.BASTION_TREASURE;
-        if (r < 5) return BuiltInLootTables.END_CITY_TREASURE;
-        if (r < 8) return BuiltInLootTables.ANCIENT_CITY;
-        if (r < 10) return BuiltInLootTables.WOODLAND_MANSION;
-        if (r < 12) return BuiltInLootTables.BASTION_OTHER;
-        if (r < 13) return BuiltInLootTables.STRONGHOLD_LIBRARY;
-        return BuiltInLootTables.DESERT_PYRAMID;
-    }
+    /**
+     * 3.16.14: the Underkingdom's own loot tables (data/terrain-diffusion-mc/loot_table/underkingdom). Each keeps the
+     * old mix of vanilla tables as its first pool and adds cooked food, iron, diamonds, golden apples, enchanted
+     * diamond gear, max-level enchanted books and armor trims on top.
+     */
+    static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> PALACE_LOOT = loot("palace"),
+            TOWER_LOOT = loot("tower"), HOUSE_LOOT = loot("house"), BARREL_LOOT = loot("barrel");
 
-    /** Wall tower guard chests: weapons and armor. */
-    private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> towerLoot(RandomSource rnd) {
-        int r = rnd.nextInt(8);
-        if (r < 2) return BuiltInLootTables.VILLAGE_WEAPONSMITH;
-        if (r < 4) return BuiltInLootTables.VILLAGE_ARMORER;
-        if (r < 7) return BuiltInLootTables.BASTION_OTHER;
-        return BuiltInLootTables.BASTION_TREASURE;
-    }
-
-    /** Houses: village trade goods with a good chance of dungeon, mineshaft or bastion grade finds. */
-    private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> houseLoot(RandomSource rnd) {
-        int r = rnd.nextInt(12);
-        if (r == 0) return BuiltInLootTables.ANCIENT_CITY;
-        if (r == 1) return BuiltInLootTables.BASTION_OTHER;
-        if (r == 2) return BuiltInLootTables.WOODLAND_MANSION;
-        if (r < 5) return BuiltInLootTables.SIMPLE_DUNGEON;
-        if (r < 7) return BuiltInLootTables.ABANDONED_MINESHAFT;
-        if (r < 9) return BuiltInLootTables.VILLAGE_TOOLSMITH;
-        if (r < 10) return BuiltInLootTables.VILLAGE_MASON;
-        if (r < 11) return BuiltInLootTables.VILLAGE_WEAPONSMITH;
-        return BuiltInLootTables.VILLAGE_PLAINS_HOUSE;
+    private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> loot(String name) {
+        return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
+                net.minecraft.resources.Identifier.fromNamespaceAndPath("terrain-diffusion-mc", "underkingdom/" + name));
     }
 
     /**

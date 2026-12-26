@@ -8,6 +8,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.carver.CanyonWorldCarver;
 import net.minecraft.world.level.levelgen.carver.WorldCarver;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -15,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 
 /**
  * Runs whatever carvers the pack's biomes list, moved up to where the terrain is, or none at all
- * when {@code caves.vanilla_carvers} is off (the default).
+ * when {@code caves.vanilla_carvers} is off (the default). Canyon (ravine) carvers are always dropped.
  * Ported from Terrain Diffusion Plus (derekvawdrey/terrain-diffusion-plus, MIT).
  *
  * <p>The biome's carver list is intercepted rather than the carving step itself: a mod that
@@ -31,6 +32,9 @@ public abstract class NoiseBasedChunkGeneratorMixin {
         ChunkGenerator self = (ChunkGenerator) (Object) this;
         if (!(self.getBiomeSource() instanceof TerrainDiffusionBiomeSource)) return carvers;
         if (!TerrainDiffusionConfig.vanillaCarversEnabled()) return java.util.List.of();
-        return ScaledCarvers.lift(carvers, WorldScaleManager.getCurrentScale());
+        // 3.16.14: no ravines anywhere, so canyon carvers (vanilla or another mod's) never run in TTD worlds
+        java.util.List<Holder<WorldCarver>> kept = new java.util.ArrayList<>();
+        for (Holder<WorldCarver> h : carvers) if (!(h.value() instanceof CanyonWorldCarver)) kept.add(h);
+        return ScaledCarvers.lift(kept, WorldScaleManager.getCurrentScale());
     }
 }

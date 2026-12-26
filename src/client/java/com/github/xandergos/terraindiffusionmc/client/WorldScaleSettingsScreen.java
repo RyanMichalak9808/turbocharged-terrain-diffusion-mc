@@ -219,9 +219,9 @@ public final class WorldScaleSettingsScreen extends Screen {
                 .displayOnlyValue()
                 .create(x, y, CONTROL_WIDTH, 20, Component.literal("Caves"), (b, v) -> miningStrata = v);
         cavesButton.setTooltip(Tooltip.create(Component.literal(
-                "Mining strata: a solid crust under the surface for branch and strip mining, with ravines, "
+                "Mining strata: a solid crust under the surface for branch and strip mining, with "
                         + "alpine ores, cliff scaffolding and mineshaft towers. Classic: the caverns from before "
-                        + "the mining strata, with no crust shelf, no ravines and no towers.")));
+                        + "the mining strata, with no crust shelf and no towers.")));
         row(cavesButton);
         y += ROW_HEIGHT;
 

@@ -823,10 +823,6 @@ public final class TerrainDiffusionConfig {
         return readBoolean("strata.overhangs", true);
     }
 
-    /** How much land has tectonic ravines (1 = default, 0 = off, up to 2.5). */
-    public static double strataRavines() {
-        return Math.max(0, Math.min(2.5, readDouble("strata.ravines", 1.0)));
-    }
 
     /** Iron, copper, emerald and gold seams inside thick mountain peaks. */
     public static boolean strataAlpineOres() {

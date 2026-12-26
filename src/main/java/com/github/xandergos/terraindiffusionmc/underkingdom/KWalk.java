@@ -137,12 +137,23 @@ final class KWalk {
         System.out.println("   walk: " + w.seen.size() + " reachable standing spots from the east avenue");
         int doors = 0, doorsOk = 0, farm = 0, farmOk = 0;
         int[] cnt = new int[4];
+        int[] blockedDoors = new int[1];
         c.map.forEach((k, v) -> {
             String n = c.palette.get(v & KCanvas.IDMASK);
             int x = KMap.ux(k), y = KMap.uy(k), z = KMap.uz(k);
             if (n.startsWith("spruce_door") && n.contains("half=lower")) {
                 cnt[0]++;
                 if (w.reached(x, z, y)) cnt[1]++;
+                // 3.16.14: the cells just inside and just outside the door must be free (no stairs, chests or beds in the way)
+                int f = n.contains("facing=east") ? 1 : n.contains("facing=south") ? 2 : n.contains("facing=west") ? 3 : 0;
+                int ox = f == 1 ? 1 : f == 3 ? -1 : 0, oz = f == 2 ? 1 : f == 0 ? -1 : 0;
+                boolean in = w.passable(x - ox, y, z - oz) && w.passable(x - ox, y + 1, z - oz);
+                boolean out = w.passable(x + ox, y, z + oz) && w.passable(x + ox, y + 1, z + oz);
+                if (!in || !out) {
+                    blockedDoors[0]++;
+                    if (blockedDoors[0] <= 5) System.out.println("   walk: blocked door at " + x + "," + y + "," + z + " f=" + f
+                            + " inside=" + w.at(x - ox, y, z - oz) + " outside=" + w.at(x + ox, y, z + oz));
+                }
             }
             if (n.startsWith("farmland")) {
                 cnt[2]++;
@@ -153,7 +164,8 @@ final class KWalk {
         doorsOk = cnt[1];
         farm = cnt[2];
         farmOk = cnt[3];
-        System.out.println("   walk: house doors reached " + doorsOk + "/" + doors + ", farmland reached " + farmOk + "/" + farm);
+        System.out.println("   walk: house doors reached " + doorsOk + "/" + doors + ", farmland reached " + farmOk + "/" + farm
+                + ", doorways blocked " + blockedDoors[0]);
         // palace floors and the first four rings of the districts
         for (int lvl = 0; lvl < 3; lvl++) {
             int base = lvl == 0 ? g.G1 : lvl == 1 ? g.G2 : g.G3;

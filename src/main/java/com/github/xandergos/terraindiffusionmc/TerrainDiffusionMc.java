@@ -152,7 +152,7 @@ public class TerrainDiffusionMc implements ModInitializer {
                             caves && com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.strataUpperShelf(),
                             caves && com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.strataMidShelf(),
                             caves && com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.strataOverhangs(),
-                            caves ? com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.strataRavines() : 0,
+                            0, // 3.16.14: tectonic ravines removed (no ravines anywhere)
                             com.github.xandergos.terraindiffusionmc.world.WorldStyle.miningStrata()
                                     && com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.strataAlpineOres());
             var strata = new com.github.xandergos.terraindiffusionmc.underlands.MiningStrata(world.getSeed(), layout, so,
