@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.16.12 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.16.13 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,9 +11,16 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer
 
 ## Downloads
-In `releases/3.16.12/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.16.12-cuda-jar.bat` (NVIDIA) or `get-3.16.12-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.16.12-jars.sh`, then check the jar against `SHA256SUMS-3.16.12.txt`.
+In `releases/3.16.13/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.16.13-cuda-jar.bat` (NVIDIA) or `get-3.16.13-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.16.13-jars.sh`, then check the jar against `SHA256SUMS-3.16.13.txt`.
+
+## 3.16.13 – Batched Steps
+Fewer, larger model calls on the GPU. Worlds are the same as 3.16.12.
+- **Coarse terrain runs in batches on the GPU.** The coarse stage takes 20 steps for every 64x64 window and used to send each window to the model on its own, so a new coarse area cost 80 tiny model calls. Up to four windows now go together in one call per step (20 calls instead of 80). Calls this small spend most of their time on launch overhead on a GPU, so this stage should be several times faster when flying into new land. Each window keeps its own scheduler, noise and conditioning.
+- **The decoder runs two windows per call on the GPU** instead of one, so the GPU stays busier with less waiting between calls.
+- **CPU builds keep one window per call.** On a 4-core CPU test server, batching was 5–8% slower, so the CPU path is unchanged and gives exactly the same terrain as 3.16.12 (checked bit for bit on a 512x512 test area).
+- Batched results differ from one-at-a-time results only by float rounding: terrain heights within about 1 cm (largest difference 9 mm on the test area), so a block can very rarely land one higher or lower right at a rounding edge. The GPU speed gain is an estimate: there is no GPU in the cloud test setup.
 
 ## 3.16.12 – Fine Tuning
 Small speed-ups inside world generation. Same worlds as 3.16.11 apart from the climate note below.

@@ -26,6 +26,11 @@ public final class WorldPipeline implements AutoCloseable {
     static final float SIGMA_DATA = EDMScheduler.SIGMA_DATA;
 
     static final int COARSE_TILE_SIZE   = 64;
+    /** Coarse windows per model call (3.16.13). Tiny 64x64 inputs, so batching costs little memory. */
+    static final int COARSE_BATCH = 4;
+    /** Decoder windows per model call (3.16.13). Two 256x256 windows keep the extra VRAM small. */
+    static final int DECODER_BATCH = 2;
+    private static final float[] COARSE_SIGMAS = new EDMScheduler(20).sigmas;
     static final int COARSE_TILE_STRIDE = 48;
     static final int LATENT_TILE_SIZE   = 64;
     static final int LATENT_TILE_STRIDE = 32;
@@ -128,12 +133,73 @@ public final class WorldPipeline implements AutoCloseable {
         int S = COARSE_TILE_SIZE, ST = COARSE_TILE_STRIDE;
         float[] ww = linearWeightWindow(S);
         TensorWindow outWin = new TensorWindow(new int[]{7, S, S}, new int[]{7, ST, ST});
-        return tileStore.getOrCreate("base_coarse_map", new Integer[]{7, null, null},
-                (wi, args) -> coarseTile(wi, ww), outWin,
-                new InfiniteTensor[]{}, new TensorWindow[]{}, cacheLimitBytes);
+        return tileStore.getOrCreateBatched("base_coarse_map", new Integer[]{7, null, null},
+                (wis, args) -> coarseBatch(wis, ww), outWin,
+                new InfiniteTensor[]{}, new TensorWindow[]{}, cacheLimitBytes, COARSE_BATCH);
     }
 
-    private FloatTensor coarseTile(int[] wi, float[] ww) {
+    /**
+     * Runs the 20 coarse steps for up to {@link #COARSE_BATCH} windows at once: one model call per
+     * step for the whole batch instead of one per window (3.16.13), on GPU only. Every window keeps
+     * its own scheduler, noise and conditioning; batched results differ from one-at-a-time ones only
+     * by float rounding (heights within about 1 cm).
+     */
+    private List<FloatTensor> coarseBatch(List<int[]> wis, float[] ww) {
+        if (wis.size() > 1 && !onGpu()) {
+            // On the CPU a batch is no faster per window (measured 5-8% slower), so keep one at a time.
+            List<FloatTensor> one = new ArrayList<>(wis.size());
+            for (int[] wi : wis) one.addAll(coarseBatch(List.<int[]>of(wi), ww));
+            return one;
+        }
+        int S = COARSE_TILE_SIZE;
+        int batch = wis.size();
+        int px = S * S;
+        float[][] samples = new float[batch][];
+        EDMScheduler[] scheds = new EDMScheduler[batch];
+        // One input buffer for all 20 steps: the conditioning half of each window never changes.
+        float[] xIn = new float[batch * 11 * px];
+        for (int b = 0; b < batch; b++) {
+            float[][] init = coarseInit(wis.get(b));
+            samples[b] = init[1];
+            scheds[b] = new EDMScheduler(20);
+            System.arraycopy(init[0], 0, xIn, b * 11 * px + 6 * px, 5 * px);
+        }
+        float[][] condInputs = new float[5][batch];
+        long[][] condShapes  = new long[5][];
+        for (int ci = 0; ci < 5; ci++) {
+            java.util.Arrays.fill(condInputs[ci], COND_VALS[ci]);
+            condShapes[ci] = new long[]{batch};
+        }
+        float[] noiseLabels = new float[batch];
+        float[] modelOut1 = new float[6 * px];
+        for (int step = 0; step < 20; step++) {
+            float sigma  = scheds[0].sigmas[step];
+            java.util.Arrays.fill(noiseLabels, EDMScheduler.trigflowPreconditionNoise(sigma));
+            for (int b = 0; b < batch; b++) {
+                float[] scaledIn = EDMScheduler.preconditionInputs(samples[b], sigma);
+                System.arraycopy(scaledIn, 0, xIn, b * 11 * px, 6 * px);
+            }
+            float[] modelOut;
+            long tCoarse;
+            try (var gpu = VramBudgetManager.acquire(onGpu())) {
+                tCoarse = InferenceTelemetry.start();
+                modelOut = coarseModel.runModel(
+                        xIn, new long[]{batch, 11, S, S}, noiseLabels, condInputs, condShapes);
+            }
+            InferenceTelemetry.modelCall(InferenceTelemetry.COARSE, tCoarse);
+            for (int b = 0; b < batch; b++) {
+                float[] out = batch == 1 ? modelOut : modelOut1;
+                if (batch > 1) System.arraycopy(modelOut, b * 6 * px, out, 0, 6 * px);
+                samples[b] = scheds[b].step(out, samples[b]);
+            }
+        }
+        List<FloatTensor> results = new ArrayList<>(batch);
+        for (int b = 0; b < batch; b++) results.add(coarseFinish(samples[b], ww));
+        return results;
+    }
+
+    /** A coarse window's conditioning half {@code [0]} (5, S, S) and starting sample {@code [1]} (6, S, S). */
+    private float[][] coarseInit(int[] wi) {
         int S = COARSE_TILE_SIZE, ST = COARSE_TILE_STRIDE;
         int i = wi[1], j = wi[2];
         int i1 = i * ST, j1 = j * ST;
@@ -174,37 +240,16 @@ public final class WorldPipeline implements AutoCloseable {
         }
 
         // Initial sample: (6, S, S) noise * sigma_max
-        EDMScheduler sched = new EDMScheduler(20);
         float[] sample = flatten3D(GaussianNoisePatch.generate(seed + 1, i1, j1, S, S, 6, S, S));
-        for (int k = 0; k < sample.length; k++) sample[k] *= sched.sigmas[0];
-
-        // 20-step DPM-Solver++
-        float[][] condInputs = new float[5][1];
-        long[][] condShapes  = new long[5][1];
-        for (int ci = 0; ci < 5; ci++) { condInputs[ci] = new float[]{COND_VALS[ci]}; condShapes[ci] = new long[]{1}; }
-
+        float sigmaMax = COARSE_SIGMAS[0];
+        for (int k = 0; k < sample.length; k++) sample[k] *= sigmaMax;
         LOG.debug("Coarse model called for chunk ({}, {}) tile pixels [{}, {}]-[{}, {}] (20 steps)", i, j, i1, j1, i1 + S, j1 + S);
-        // One input buffer for all 20 steps: the conditioning half never changes, the model reads the
-        // buffer only during the call (3.16.12; it was a fresh 11xSxS array per step).
-        float[] xIn = new float[11 * S * S];
-        System.arraycopy(condMixed, 0, xIn, 6 * S * S, 5 * S * S);
-        for (int step = 0; step < 20; step++) {
-            float sigma  = sched.sigmas[step];
-            float cnoise = EDMScheduler.trigflowPreconditionNoise(sigma);
-            float[] scaledIn = EDMScheduler.preconditionInputs(sample, sigma);
-            System.arraycopy(scaledIn, 0, xIn, 0, 6 * S * S);
+        return new float[][]{condMixed, sample};
+    }
 
-            float[] modelOut;
-            long tCoarse;
-            try (var gpu = VramBudgetManager.acquire(onGpu())) {
-                tCoarse = InferenceTelemetry.start();
-                modelOut = coarseModel.runModel(
-                        xIn, new long[]{1, 11, S, S}, new float[]{cnoise}, condInputs, condShapes);
-            }
-            InferenceTelemetry.modelCall(InferenceTelemetry.COARSE, tCoarse);
-            sample = sched.step(modelOut, sample);
-        }
-
+    /** Denormalizes a finished coarse sample into the weighted (7, S, S) window. */
+    private FloatTensor coarseFinish(float[] sample, float[] ww) {
+        int S = COARSE_TILE_SIZE;
         // Denormalize: sample / sigma_data → raw, then * STDS + MEANS
         float[] out = new float[6 * S * S];
         for (int ch = 0; ch < 6; ch++)
@@ -394,17 +439,69 @@ public final class WorldPipeline implements AutoCloseable {
         float[] ww = linearWeightWindow(S);
         float t = (float) Math.atan(EDMScheduler.SIGMA_MAX / SIGMA_DATA);
 
-        return tileStore.getOrCreate("init_residual_map", new Integer[]{2, null, null},
-                (wi, args) -> decoderTile(wi, args.get(0), t, ww),
-                outWin, new InfiniteTensor[]{latents}, new TensorWindow[]{inpWin}, cacheLimitBytes);
+        return tileStore.getOrCreateBatched("init_residual_map", new Integer[]{2, null, null},
+                (wis, args) -> decoderBatch(wis, args.get(0), t, ww),
+                outWin, new InfiniteTensor[]{latents}, new TensorWindow[]{inpWin}, cacheLimitBytes,
+                DECODER_BATCH);
     }
 
-    private FloatTensor decoderTile(int[] wi, FloatTensor latentSlice, float t, float[] ww) {
+    /**
+     * Decodes up to {@link #DECODER_BATCH} windows in one model call on GPU (3.16.13). Inputs per
+     * window are the same as one window at a time; outputs differ only by float rounding.
+     */
+    private List<FloatTensor> decoderBatch(List<int[]> wis, List<FloatTensor> latentSlices, float t, float[] ww) {
+        if (wis.size() > 1 && !onGpu()) {
+            // On the CPU a batch is no faster per window, so keep one at a time.
+            List<FloatTensor> one = new ArrayList<>(wis.size());
+            for (int b = 0; b < wis.size(); b++) {
+                one.addAll(decoderBatch(List.<int[]>of(wis.get(b)), List.of(latentSlices.get(b)), t, ww));
+            }
+            return one;
+        }
+        int S = DECODER_TILE_SIZE;
+        int batch = wis.size();
+        int px = S * S;
+        float cosT = (float) Math.cos(t), sinT = (float) Math.sin(t);
+        float[][] xTs = new float[batch][];
+        float[] modelIn = new float[batch * 5 * px];
+        for (int b = 0; b < batch; b++) {
+            xTs[b] = decoderInput(wis.get(b), latentSlices.get(b), sinT, modelIn, b * 5 * px);
+        }
+        float[] noiseLabels = new float[batch];
+        java.util.Arrays.fill(noiseLabels, t);
+        float[] rawPred;
+        long tDecoder;
+        try (var gpu = VramBudgetManager.acquire(onGpu())) {
+            tDecoder = InferenceTelemetry.start();
+            rawPred = decoderModel.runModel(modelIn, new long[]{batch, 5, S, S}, noiseLabels, null, null);
+        }
+        InferenceTelemetry.modelCall(InferenceTelemetry.DECODER, tDecoder);
+
+        List<FloatTensor> results = new ArrayList<>(batch);
+        for (int b = 0; b < batch; b++) {
+            float[] xT = xTs[b];
+            int off = b * px;
+            // sample = cos(t)*xT - sin(t)*sigma_data*(-rawPred); then / sigma_data
+            FloatTensor result = new FloatTensor(new int[]{2, S, S});
+            for (int k = 0; k < px; k++) {
+                float pred = -rawPred[off + k];  // decoder model output is negated
+                float newSample = (cosT * xT[k] - sinT * SIGMA_DATA * pred) / SIGMA_DATA;
+                result.data[k] = newSample * ww[k];
+            }
+            System.arraycopy(ww, 0, result.data, px, px);
+            results.add(result);
+        }
+        return results;
+    }
+
+    /**
+     * Writes a decoder window's model input (5, S, S) into {@code modelIn} at {@code at} and returns
+     * its xT, which the output step needs.
+     */
+    private float[] decoderInput(int[] wi, FloatTensor latentSlice, float sinT, float[] modelIn, int at) {
         int S = DECODER_TILE_SIZE, ST = DECODER_TILE_STRIDE, lc = LATENT_COMPRESSION;
         int Slc = S / lc;
         int i1 = wi[1] * ST, j1 = wi[2] * ST;
-        float cosT = (float) Math.cos(t), sinT = (float) Math.sin(t);
-
         // Unnormalize latents channels 0..3 (4 channels)
         float[] latFlat = new float[4 * Slc * Slc];
         for (int ch = 0; ch < 4; ch++)
@@ -422,28 +519,11 @@ public final class WorldPipeline implements AutoCloseable {
         for (int k = 0; k < S * S; k++) xT[k] = sinT * noise[k] * SIGMA_DATA;  // sample=0
 
         // model_in = concat([xT/sigma_data (1,S,S), upsampled (4,S,S)]) → (5,S,S)
-        float[] modelIn = new float[5 * S * S];
-        for (int k = 0; k < S * S; k++) modelIn[k] = xT[k] / SIGMA_DATA;
-        System.arraycopy(upsampled, 0, modelIn, S * S, 4 * S * S);
+        for (int k = 0; k < S * S; k++) modelIn[at + k] = xT[k] / SIGMA_DATA;
+        System.arraycopy(upsampled, 0, modelIn, at + S * S, 4 * S * S);
 
         LOG.debug("Decoder model called for chunk ({}, {}) tile pixels [{}, {}]-[{}, {}]", wi[1], wi[2], i1, j1, i1 + S, j1 + S);
-        float[] rawPred;
-        long tDecoder;
-        try (var gpu = VramBudgetManager.acquire(onGpu())) {
-            tDecoder = InferenceTelemetry.start();
-            rawPred = decoderModel.runModel(modelIn, new long[]{1, 5, S, S}, new float[]{t}, null, null);
-        }
-        InferenceTelemetry.modelCall(InferenceTelemetry.DECODER, tDecoder);
-
-        // sample = cos(t)*xT - sin(t)*sigma_data*(-rawPred); then / sigma_data
-        FloatTensor result = new FloatTensor(new int[]{2, S, S});
-        for (int k = 0; k < S * S; k++) {
-            float pred = -rawPred[k];  // decoder model output is negated
-            float newSample = (cosT * xT[k] - sinT * SIGMA_DATA * pred) / SIGMA_DATA;
-            result.data[k] = newSample * ww[k];
-        }
-        System.arraycopy(ww, 0, result.data, S * S, S * S);
-        return result;
+        return xT;
     }
 
     // =========================================================================
