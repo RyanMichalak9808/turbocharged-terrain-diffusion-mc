@@ -15,6 +15,20 @@ In `releases/3.23.0/26.3/` and `releases/3.23.0/26.2/` on master, one folder per
 - Windows: run `get-3.23.0-cuda-jar.bat` (NVIDIA) or `get-3.23.0-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
 - Linux/macOS: `join-3.23.0-jars.sh`, then check the jar against `SHA256SUMS-3.23.0.txt`.
 
+## 3.25.0 – Hollow Peaks
+Something to find under the mountains, and enough light to see it by. New worlds, or parts of a world nobody has visited yet.
+- **Big rooms inside the mountains.** Caves under mountains used to be plain stone tunnels next to the two deep cave layers. Now there are rooms 40-70 blocks across and 20-40 high, in three kinds:
+  - **Crystal caverns:** giant crystals of amethyst and tinted glass with a glowing core, leaning out of floors and walls of calcite, tuff and smooth basalt.
+  - **Underground waterfalls:** rivers that drop through the roof into a lake lit from below, with moss, glow berries and glow lichen around it.
+  - **Magma caves:** basalt columns, a lava pool with magma at its edge, and narrow lava falls. More common in volcanic areas.
+- **Ways in.** Where the mountainside is close enough, a tunnel leads from the room to daylight. Others join natural caves. A few rooms are fully sealed, for miners to break into.
+- **Small finds** in the mountain caves: abandoned mining camps, fossils with suspicious gravel to brush, and lost explorers with a chest beside them. They are small, have modest loot, and are rare outside the big rooms.
+- **Mineshafts and strongholds stay inside the world.** Minecraft picked their depth as if every world were as deep as scale 6. At smaller scales roughly half of them (more at scales 1 and 2) were placed below the bedrock, where nothing gets built: `/locate` pointed at a spot with nothing there, and a stronghold down there meant no End portal. Every one now lands between the real bottom of the world and sea level.
+- **Mineshaft lighting.** The rail inclines of the shaft towers have a lantern beside the track every 12 blocks, the scaffolding on cliff faces has one every 14 blocks, and about 40% of the unlit roof beams in ordinary mineshafts get a torch. Stretches between the lights stay dark on purpose.
+- Settings: `caves.mountain_rooms` (0 turns the rooms off) and `caves.small_finds` (0 turns the finds off). `/td-rooms <x> <z> <radius>` lists the rooms near a spot, for operators.
+- Minecraft 26.2: Biomes O' Plenty biomes now get their own surface blocks.
+- Everything is made of vanilla blocks, so vanilla clients see all of it.
+
 ## 3.24.1 – Fair Warning
 A warning before memory runs out, and a log that is easier to read. Terrain is the same as before.
 - **Low memory warning in chat.** When you join a world whose memory limit (`-Xmx`) is low for its world scale, the mod tells you the limit you have and the one it recommends, before you start a long Chunky run. Higher scales make taller worlds, and every chunk then takes more memory. Only the single-player owner and server operators see it; the log gets it too. Recommended in single player: 6 GB for scales 1 and 2, 7 GB for scales 3 to 6. On a dedicated server: 3, 4 (scales 3 to 5) and 5 GB (scale 6). Turn it off with `telemetry.low_memory_warning=false` or under Logging & Tools in the settings menu.

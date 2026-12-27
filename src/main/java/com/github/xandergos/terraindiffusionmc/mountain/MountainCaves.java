@@ -30,6 +30,8 @@ public final class MountainCaves {
     static final int COVER = 14;
     /** A room's centre stays this far inside its cell. */
     private static final int INSET = 34;
+    /** Thickness of the rock kept under a room. */
+    private static final int FLOOR = 12;
     /** Longest tunnel from a room's wall. */
     private static final int MAX_TUNNEL = 64;
     /** Lowest room floor: above sea level, so no aquifer, river or lake can reach it. */
@@ -257,6 +259,11 @@ public final class MountainCaves {
         for (int i = 0; i < n; i++) {
             float py = y[i];
             if (surf[i] < sea + 2) continue;
+            // First a floor under every room, where a natural cave runs below it.
+            for (Room r : near) {
+                if (py > r.floorY + 2 || py < r.floorY - FLOOR || bx[i] < r.minX || bx[i] > r.maxX || bz[i] < r.minZ || bz[i] > r.maxZ) continue;
+                if (r.spread(bx[i], bz[i]) < 1.05f) cave[i] = Math.max(cave[i], Math.min(r.floorY - py, py - r.floorY + FLOOR) / 8f);
+            }
             float d = FAR;
             for (Room r : near) {
                 if (py < r.minY || py > r.maxY || bx[i] < r.allMinX || bx[i] > r.allMaxX || bz[i] < r.allMinZ || bz[i] > r.allMaxZ) continue;
@@ -362,6 +369,12 @@ public final class MountainCaves {
             if (field.at(x + (i % 3 - 1) * 10, floorY + height * 0.4f, z + (i / 3 - 1) * 10) < 0) air++;
         }
         if (air > 5) return null;
+        // Nor over one: a few holes in the floor are filled when it is carved, a missing floor is not.
+        air = 0;
+        for (int i = 0; i < 9; i++) {
+            if (field.at(x + Math.round((i % 3 - 1) * size * 0.55f), floorY - 5, z + Math.round((i / 3 - 1) * size * 0.55f)) < 0) air++;
+        }
+        if (air > 3) return null;
         int pad = (int) (size * 1.25f) + 4;
         if (blocked.test(x - pad, z - pad, x + pad, z + pad)) return null;
 

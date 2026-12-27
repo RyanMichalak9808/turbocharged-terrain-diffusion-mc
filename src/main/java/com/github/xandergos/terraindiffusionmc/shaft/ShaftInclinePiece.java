@@ -274,7 +274,7 @@ public class ShaftInclinePiece extends StructurePiece {
     }
 
     /** Rail cells between two lanterns of a run: the track between them drops to about light 6, dim but never black. */
-    static final int LIGHT_SPACING = 9;
+    static final int LIGHT_SPACING = 12;
 
     /**
      * Lanterns on fence posts along the outer side of every run. Before these the incline had no light at
