@@ -61,6 +61,12 @@ A 13 x 13 shaft from a headframe on the surface down to the deep Underlands floo
 ### Oceans and fortified harbors
 The sea floor has real shape: continental shelves in turquoise water that end at sheer drop-off walls, abyssal trenches, mid-ocean ridges with magma vents, seamount chains, warm-water atolls, limestone sea stacks with arches, barrier islands, salt marshes, kelp gyres, black-sand volcanic coasts, icebergs, sea caves with blowholes and glowing abyssal plains. Natural coves hold **Bastion Harbors** (seawalls, lighthouse, quays, moored cogs, market and tavern) and rocky coasts **Sea-Gate Citadels** (chain-gate bastions, cannons, drydocks and a beacon keep). Shipwreck **fleet graveyards** lie on the shelves. Harbor sites are worked out in the background, so they never slow down loading the world.
 
+### The Underkingdom
+A walled underground city that fills the biggest Underlands caverns: a central keep under a copper roof, docks, bridges, houses and wall towers with their own loot. Since 3.24 it also has a guarded **throne hall**, a hidden **royal vault** that opens with a Royal Key, a market, smithies, a library and a temple, villagers and guards, and city lighting.
+
+### Fjords and mountain passes
+Cold coasts can have **fjords**, long steep-walled valleys flooded by the sea. Low saddles between mountains can hold a **Mountain Pass Gatehouse**, a curtain wall with a gate and two towers across the road.
+
 ### Switchback trails
 Every surface mega-structure is linked to the valley below by a **dirt path trail** 150 to 400 blocks long. It is routed along the slope with real hairpin turns, cut into the hillside, walled where it crosses a drop, and stepped with slabs so you never have to jump.
 

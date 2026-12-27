@@ -9,9 +9,20 @@ Built on the SIGGRAPH 2026 *InfiniteDiffusion* research by `xandergos`, this edi
 
 ## Recent Updates
 
-This README is kept short on version history. **Every release, with its fixes and settings, is in [CHANGELOG.md](CHANGELOG.md).** The current version is **3.16.2 (Ancient Depths)**. The headline additions since 3.5.4:
+This README is kept short on version history. **Every release, with its fixes and settings, is in [CHANGELOG.md](CHANGELOG.md).** The current version is **3.27.0 (Prospector's Notes)**. The headline additions since 3.5.4:
 
-* **3.16.x:** per-world switches on **Create World > Customize** for Mountain Erosion, Mining strata vs Classic caves and Mineshaft Towers; deep dark priority in the bottom of the underlands so Ancient Cities spawn.
+* **3.27.0 Prospector's Notes:** ore depth page in JEI, TTD's chests in Just Enough Resources.
+* **3.26.0 Compass and Chart:** compass mods search without freezing the server, waypoints for Xaero's Minimap and JourneyMap, BlueMap markers, no villages from structure mods on cliffs.
+* **3.25.0 Hollow Peaks:** crystal caverns, underground waterfalls and magma caves inside the mountains, small finds, mineshaft lights.
+* **3.24.1 Fair Warning:** a chat warning when the memory limit is low for the world scale. Its jars are the first with **3.24.0 Crown and Keys**: Underkingdom throne hall, royal vault, districts, people and city lighting.
+* **3.23.1 Rain Check:** hot, rainy land gets jungles again in "Biome mods replace" worlds.
+* **3.23.0 Two Worlds:** the first release for Minecraft 26.2 as well as 26.3.
+* **3.22.0 Raise the Rafters:** a fuller Underkingdom keep whose mounts and chimneys reach the cavern roof.
+* **3.20.1 Straight to CPU:** the CPU build is faster and keeps its models loaded (about 3 GB more RAM).
+* **3.18.2 Your Biomes, Your Way:** Biome Layout choice for Terralith and Biomes O' Plenty.
+* **3.18.1 No Nagging:** no more "experimental settings" warning.
+* **3.17.0 Guest Biomes:** optional support for Terralith, Biomes O' Plenty and several structure mods.
+* **3.16.x:** per-world switches on **Create World > Customize** for Mountain Erosion, Mining strata vs Classic caves and Mineshaft Towers (3.16.0, 3.16.1); more Ancient Cities (3.16.2, 3.16.10); a scrolling Customize screen (3.16.3); better Underkingdom and harbor loot (3.16.4, 3.16.6, 3.16.14); freeze, spawn hang and slowdown fixes (3.16.7 to 3.16.11); faster generation (3.16.12, 3.16.13); no more ravines (3.16.14).
 * **3.15.0 Weathered Rock:** no deepslate on mountain tops, worn gullies, subtler ledges.
 * **3.14.x Underkingdom:** an underground city carved into huge underlands caverns, with palace turrets, spires and drydock slips.
 * **3.13.0 Fjords and Passes:** drowned glacial valleys, mountain pass gatehouses, 18 more biome zones.
@@ -21,6 +32,9 @@ This README is kept short on version history. **Every release, with its fixes an
 * **3.9.x:** per-world Compress Biomes, Scrunch Factor and Compress World; `/td-explore-bonus` wonder layer.
 * **3.8.x:** Turbine v3 fused material pass (the only Turbine engine now), modular Abyssal Vaults, heap fixes.
 * **3.7.0:** the in-game settings menu and presets.
+* **3.6.0:** Turbine v2 GPU terrain fill, vault rate setting, detailed world generation logging.
+
+Numbers you don't see here had no release of their own: 3.18.0, 3.19.0, 3.20.0 and 3.21.0 were set aside for updates that came out under a later number. See [About the version numbers](CHANGELOG.md#about-the-version-numbers).
 
 Several sections below were written for 3.6 to 3.8 and are kept as they are. Where a later release changed something, a **Note (3.16.2)** says so.
 
@@ -49,17 +63,19 @@ Several sections below were written for 3.6 to 3.8 and are kept as they are. Whe
 
 ## Downloads
 
-The current version on `master` is **3.16.2 (Ancient Depths) for Minecraft 26.3** (Fabric Loader 0.20.1+, Fabric API, **Java 25**). The CUDA build still uses ONNX Runtime 1.18.0 (CUDA 12 + cuDNN 8), so it works on older NVIDIA cards such as the GTX 1070.
+The current version on `master` is **3.27.0 for Minecraft 26.3 and 26.2** (Fabric Loader 0.20.1+, Fabric API, **Java 25**). The CUDA build still uses ONNX Runtime 1.18.0 (CUDA 12 + cuDNN 8), so it works on older NVIDIA cards such as the GTX 1070.
 
 | Build | Jar | Setup |
 |-------|-----|-------|
-| **CUDA** (NVIDIA) | `terrain-diffusion-mc-3.16.2-cuda+26.3.jar` | CUDA 12.x + **cuDNN 8.9.7**, see [CUDA_INSTALL.md](CUDA_INSTALL.md) |
-| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.16.2-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.2/terrain-diffusion-mc-3.16.2-windows%2B26.3.jar) | None |
-| **CPU** (any machine, slower) | `terrain-diffusion-mc-3.16.2-cpu+26.3.jar` | None |
+| **CUDA** (NVIDIA) | `terrain-diffusion-mc-3.27.0-cuda+26.3.jar` | CUDA 12.x + **cuDNN 8.9.7**, see [CUDA_INSTALL.md](CUDA_INSTALL.md) |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.27.0-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.27.0/26.3/terrain-diffusion-mc-3.27.0-windows%2B26.3.jar) | None |
+| **CPU** (any machine, slower) | `terrain-diffusion-mc-3.27.0-cpu+26.3.jar` | None |
 
-On Windows, download [`get-3.16.2-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.2/cuda/get-3.16.2-cuda-jar.bat) (or [`get-3.16.2-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.2/cpu/get-3.16.2-cpu-jar.bat)) and double-click it. It downloads the jar's parts from [`releases/archived releases/3.16.2/`](releases/archived%20releases/3.16.2/), joins them and checks the result. You can also build them yourself with `./gradlew build` (Java 25). Put the jar in your Minecraft `mods/` folder.
+**On Minecraft 26.2**, use the same files from [`releases/3.27.0/26.2/`](releases/3.27.0/26.2/): [Windows jar](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.27.0/26.2/terrain-diffusion-mc-3.27.0-windows%2B26.2.jar), [CUDA script](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.27.0/26.2/cuda/get-3.27.0-cuda-jar.bat), [CPU script](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.27.0/26.2/cpu/get-3.27.0-cpu-jar.bat). The table above and the links below are for 26.3.
 
-Earlier 26.3 builds are kept in [`releases/`](releases/README.md).
+On Windows, download [`get-3.27.0-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.27.0/26.3/cuda/get-3.27.0-cuda-jar.bat) (or [`get-3.27.0-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.27.0/26.3/cpu/get-3.27.0-cpu-jar.bat)) and double-click it. It downloads the jar's parts from [`releases/3.27.0/26.3/`](releases/3.27.0/26.3/), joins them and checks the result. You can also build them yourself with `./gradlew build` (Java 25), adding `-Pmc=26.2` for Minecraft 26.2. Put the jar in your Minecraft `mods/` folder.
+
+Every earlier build is kept in [`releases/archived releases/`](releases/archived%20releases/); see [`releases/README.md`](releases/README.md).
 
 The older 1.21.11 jars (mod 2.2.0) can still be downloaded from [`releases/archived releases/before-3.12/`](releases/archived%20releases/before-3.12/) and on the [v2.2.1 release page](https://github.com/RyanMichalak9808/terrain-diffusion-mc/releases/tag/v2.2.1); their source is on the `cudnn-8.9-backup` branch.
 
@@ -199,7 +215,7 @@ For the later per-world switches (3.16.x), also on **Create World > Customize** 
 - **Biome Layout** (3.18.2): "TTD + mods blended" puts Terralith and Biomes O' Plenty biomes inside matching TTD zones; "Biome mods replace" lets those mods place all biomes on TTD terrain.
 - Dedicated servers set the defaults for new worlds with `erosion.enabled`, `caves.mining_strata`, `shafts.towers` and `biomes.mod_layout`.
 
-See [CHANGELOG.md](CHANGELOG.md) (3.9.0 to 3.16.1) for details.
+See [CHANGELOG.md](CHANGELOG.md) (3.9.0 onward) for details.
 
 ---
 
@@ -296,7 +312,7 @@ Mountains, gorges and the underlands get big organic structures of 20 to 40+ mod
 - Everything is server-side with vanilla blocks; an unmodded client sees it all. The training pipeline, module builder and renderers are in `tools/overboost/`.
 - Status: checked on a headless scale-2 server (CPU): all four themes are found and planned (20 to 55 modules each) and trails of 420 to 760 blocks connect with real hairpins. Not yet seen in game, on a GPU, or at scales 4 and 6. Generating structures with chunks still needs that check.
 
-### Distant Horizons (optional, 3.3.0)
+### Distant Horizons (optional, 3.4.0)
 
 With [Distant Horizons](https://modrinth.com/mod/distanthorizons) 3.3.x installed, far-away LODs are built straight from the terrain model instead of by generating real chunks: stone, a biome surface layer, sea water (ice on frozen water) and air. DH is never required: without it TTD runs exactly as before.
 
@@ -324,7 +340,7 @@ With [Voxy](https://modrinth.com/mod/voxy) 0.2.20+ installed, TTD fills Voxy's f
 
 The bridge calls Voxy's ingest API at runtime only. Voxy (All Rights Reserved) is never bundled and none of its code is copied.
 
-### Later features (3.9 to 3.16)
+### Later features (3.9 to 3.27)
 
 Short summaries. Settings and details are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -336,7 +352,14 @@ Short summaries. Settings and details are in [CHANGELOG.md](CHANGELOG.md).
 - **Underkingdom (3.14.x):** an underground city in huge caverns with districts, docks, causeways, a palace and spires.
 - **Weathered Rock (3.15.0):** stone-coloured peaks, worn gullies, subtler ledges.
 - **Pick Your Style (3.16.0/3.16.1):** per-world Mountain Erosion, cave style and Mineshaft Towers switches.
-- **Ancient Depths (3.16.2):** the deep dark gets priority in the bottom 60 blocks of the underlands, so Ancient Cities spawn.
+- **Ancient Depths (3.16.2, corrected in 3.16.10):** the deep dark gets priority in the bottom of the underlands and at the height where Ancient Cities start, so they are more common.
+- **Guest Biomes and Biome Layout (3.17.0, 3.18.2):** optional support for Terralith, Biomes O' Plenty and structure mods, see [Per-World Settings](#per-world-settings).
+- **Minecraft 26.2 (3.23.0):** every release since then has separate jars for 26.3 and 26.2.
+- **Crown and Keys (3.24.0, in the 3.24.1 jars):** a throne hall, a royal vault with keys, districts, villagers, guards and lighting in the Underkingdom.
+- **Low memory warning (3.24.1):** operators and the single-player owner are told when `-Xmx` is low for the world scale. `telemetry.low_memory_warning`.
+- **Hollow Peaks (3.25.0):** crystal caverns, underground waterfalls and magma caves inside mountains, small finds, mineshaft lights. `caves.mountain_rooms`, `caves.small_finds`, `/td-rooms`.
+- **Compass and Chart (3.26.0):** support for compass mods, Xaero's Minimap, JourneyMap, BlueMap and more structure mods.
+- **Prospector's Notes (3.27.0):** ore depth page in JEI, TTD's chests in Just Enough Resources.
 
 ---
 

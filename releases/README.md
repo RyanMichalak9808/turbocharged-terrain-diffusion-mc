@@ -1,6 +1,6 @@
 # Releases
 
-Each release has its own folder. From 3.18.0 on, it has one subfolder per Minecraft version, such as `3.18.1/26.3/`. Inside that, a build that has several files (jar parts plus a download script) gets its own subfolder, such as `3.18.2/26.3/cuda/`. A build that is a single jar sits directly in the release folder.
+Each release has its own folder. From 3.18.1 on, it has one subfolder per Minecraft version, such as `3.18.1/26.3/`. Inside that, a build that has several files (jar parts plus a download script) gets its own subfolder, such as `3.18.2/26.3/cuda/`. A build that is a single jar sits directly in the release folder.
 
 Only the current release sits directly in `releases/`. Older releases are in [`archived releases/`](archived%20releases/), and versions before 3.12 are reduced to download scripts in [`before-3.12/`](archived%20releases/before-3.12/).
 
@@ -39,6 +39,8 @@ Only the current release sits directly in `releases/`. Older releases are in [`a
 - [`3.13.0/`](archived%20releases/3.13.0/): Minecraft 26.3 (includes 3.12.0 and 3.11.0)
 - [`3.12.0/`](archived%20releases/3.12.0/): Minecraft 26.3 (includes 3.11.0 – Many Biomes, which has no jars of its own)
 - [Before 3.12](archived%20releases/before-3.12/): 3.10.0 down to 3.5.0 for Minecraft 26.3, and 2.2.0 for Minecraft 1.21.11. Download scripts only; the jars are in the repository's history.
+
+**Numbers with no folder:** 3.18.0, 3.19.0, 3.20.0 and 3.21.0 were never released. They were set aside for updates that came out under a later number (3.18.2, 3.23.0 and 3.26.0). 3.24.0 – Crown and Keys and 3.11.0 – Many Biomes have no jars of their own; they are in 3.24.1 and 3.12.0. 3.0.0 to 3.4.0 were development versions, all included in 3.5.0. [`CHANGELOG.md`](../CHANGELOG.md#about-the-version-numbers) has the full list.
 
 ## 3.27.0 – Prospector's Notes, for Minecraft 26.3 and 26.2 (current)
 
@@ -240,6 +242,22 @@ Files are in [`3.20.1/26.3/`](archived%20releases/3.20.1/26.3/): the CUDA and CP
 
 3.20.1 – Straight to CPU: the CPU build no longer tries GPU backends it does not have, and keeps its models loaded (about 15% faster in the test, about 3 GB more RAM). CUDA and Windows builds behave the same as 3.18.2. These jars also include 3.18.2 – Your Biomes, Your Way and everything before it. See [`CHANGELOG.md`](../CHANGELOG.md).
 
+## 3.18.2 – Your Biomes, Your Way, for Minecraft 26.3
+
+Files are in [`3.18.2/26.3/`](archived%20releases/3.18.2/26.3/): the CUDA and CPU builds each have their own subfolder ([`cuda/`](archived%20releases/3.18.2/26.3/cuda/), [`cpu/`](archived%20releases/3.18.2/26.3/cpu/)) with their parts and download script. Needs Fabric Loader 0.20.1+, Fabric API and **Java 25**. Each jar is split into parts because GitHub refuses files over 100 MB.
+
+**Windows:** download the script for the jar you want and double-click it. It downloads the parts, joins them and checks the result. The finished jar appears next to the script, ready for your `mods` folder.
+
+| Build | Script | Needs |
+|-------|--------|-------|
+| **CUDA** (NVIDIA, GTX 1070 / 10-series OK) | [`get-3.18.2-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.18.2/26.3/cuda/get-3.18.2-cuda-jar.bat) (4 parts, 374 MB) | CUDA 12.x + **cuDNN 8.9.7** on PATH, see [`CUDA_INSTALL.md`](../CUDA_INSTALL.md) |
+| **CPU** (any machine, slower) | [`get-3.18.2-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.18.2/26.3/cpu/get-3.18.2-cpu-jar.bat) (2 parts, 102 MB) | Nothing |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.18.2-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.18.2/26.3/terrain-diffusion-mc-3.18.2-windows%2B26.3.jar) (single file, 14 MB, no script needed) | Nothing |
+
+**Linux/macOS, or if you cloned the repo:** run `archived releases/3.18.2/26.3/join-3.18.2-jars.sh`. It joins whichever parts are present and checks them against [`SHA256SUMS-3.18.2.txt`](archived%20releases/3.18.2/26.3/SHA256SUMS-3.18.2.txt).
+
+3.18.2 – Your Biomes, Your Way: a new Biome Layout choice on Create World > Customize. Terralith and Biomes O' Plenty either blend into TTD's biome zones (default) or place all the biomes themselves. New worlds only. These jars also include 3.18.1 – No Nagging and everything before it. See [`CHANGELOG.md`](../CHANGELOG.md).
+
 ## 3.18.1 – No Nagging, for Minecraft 26.3
 
 Files are in [`3.18.1/26.3/`](archived%20releases/3.18.1/26.3/): the CUDA and CPU builds each have their own subfolder ([`cuda/`](archived%20releases/3.18.1/26.3/cuda/), [`cpu/`](archived%20releases/3.18.1/26.3/cpu/)) with their parts and download script. Needs Fabric Loader 0.20.1+, Fabric API and **Java 25**. Each jar is split into parts because GitHub refuses files over 100 MB.
@@ -335,6 +353,198 @@ Files are in [`3.16.11/`](archived%20releases/3.16.11/): the CUDA and CPU builds
 **Linux/macOS, or if you cloned the repo:** run `archived releases/3.16.11/join-3.16.11-jars.sh`. It joins whichever parts are present and checks them against [`SHA256SUMS-3.16.11.txt`](archived%20releases/3.16.11/SHA256SUMS-3.16.11.txt).
 
 3.16.11 – Clear Spawn: new worlds no longer hang at "Preparing spawn area" (3.16.8 to 3.16.10 built a hidden crash report for almost every chunk, about 6 s each on some Windows PCs). These jars also include 3.16.10 – True Depths and everything before it. See [`CHANGELOG.md`](../CHANGELOG.md).
+
+## 3.16.10 – True Depths, for Minecraft 26.3
+
+Files are in [`3.16.10/`](archived%20releases/3.16.10/): the CUDA and CPU builds each have their own subfolder ([`cuda/`](archived%20releases/3.16.10/cuda/), [`cpu/`](archived%20releases/3.16.10/cpu/)) with their parts and download script. Needs Fabric Loader 0.20.1+, Fabric API and **Java 25**. Each jar is split into parts because GitHub refuses files over 100 MB.
+
+**Windows:** download the script for the jar you want and double-click it. It downloads the parts, joins them and checks the result. The finished jar appears next to the script, ready for your `mods` folder.
+
+| Build | Script | Needs |
+|-------|--------|-------|
+| **CUDA** (NVIDIA, GTX 1070 / 10-series OK) | [`get-3.16.10-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.10/cuda/get-3.16.10-cuda-jar.bat) (4 parts, 374 MB) | CUDA 12.x + **cuDNN 8.9.7** on PATH, see [`CUDA_INSTALL.md`](../CUDA_INSTALL.md) |
+| **CPU** (any machine, slower) | [`get-3.16.10-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.10/cpu/get-3.16.10-cpu-jar.bat) (2 parts, 102 MB) | Nothing |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.16.10-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.10/terrain-diffusion-mc-3.16.10-windows%2B26.3.jar) (single file, 14 MB, no script needed) | Nothing |
+
+**Linux/macOS, or if you cloned the repo:** run `archived releases/3.16.10/join-3.16.10-jars.sh`. It joins whichever parts are present and checks them against [`SHA256SUMS-3.16.10.txt`](archived%20releases/3.16.10/SHA256SUMS-3.16.10.txt).
+
+3.16.10 – True Depths: Ancient Cities really are more common now, because the deep dark gets priority at the height where they start, and fleet graveyard wrecks rest on the seabed. These jars also include 3.16.9 – Safe Wrecks and everything before it. See [`CHANGELOG.md`](../CHANGELOG.md).
+
+## 3.16.9 – Safe Wrecks, for Minecraft 26.3
+
+Files are in [`3.16.9/`](archived%20releases/3.16.9/): the CUDA and CPU builds each have their own subfolder ([`cuda/`](archived%20releases/3.16.9/cuda/), [`cpu/`](archived%20releases/3.16.9/cpu/)) with their parts and download script. Needs Fabric Loader 0.20.1+, Fabric API and **Java 25**. Each jar is split into parts because GitHub refuses files over 100 MB.
+
+**Windows:** download the script for the jar you want and double-click it. It downloads the parts, joins them and checks the result. The finished jar appears next to the script, ready for your `mods` folder.
+
+| Build | Script | Needs |
+|-------|--------|-------|
+| **CUDA** (NVIDIA, GTX 1070 / 10-series OK) | [`get-3.16.9-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.9/cuda/get-3.16.9-cuda-jar.bat) (4 parts, 374 MB) | CUDA 12.x + **cuDNN 8.9.7** on PATH, see [`CUDA_INSTALL.md`](../CUDA_INSTALL.md) |
+| **CPU** (any machine, slower) | [`get-3.16.9-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.9/cpu/get-3.16.9-cpu-jar.bat) (2 parts, 102 MB) | Nothing |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.16.9-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.9/terrain-diffusion-mc-3.16.9-windows%2B26.3.jar) (single file, 14 MB, no script needed) | Nothing |
+
+**Linux/macOS, or if you cloned the repo:** run `archived releases/3.16.9/join-3.16.9-jars.sh`. It joins whichever parts are present and checks them against [`SHA256SUMS-3.16.9.txt`](archived%20releases/3.16.9/SHA256SUMS-3.16.9.txt).
+
+3.16.9 – Safe Wrecks: fleet graveyards no longer read terrain two chunks away (the C2ME "unsafe terrain read" errors), and harbor villagers no longer suffocate. These jars also include 3.16.8 – Unstuck Chunks and everything before it. See [`CHANGELOG.md`](../CHANGELOG.md).
+
+## 3.16.8 – Unstuck Chunks, for Minecraft 26.3
+
+Files are in [`3.16.8/`](archived%20releases/3.16.8/): the CUDA and CPU builds each have their own subfolder ([`cuda/`](archived%20releases/3.16.8/cuda/), [`cpu/`](archived%20releases/3.16.8/cpu/)) with their parts and download script. Needs Fabric Loader 0.20.1+, Fabric API and **Java 25**. Each jar is split into parts because GitHub refuses files over 100 MB.
+
+**Windows:** download the script for the jar you want and double-click it. It downloads the parts, joins them and checks the result. The finished jar appears next to the script, ready for your `mods` folder.
+
+| Build | Script | Needs |
+|-------|--------|-------|
+| **CUDA** (NVIDIA, GTX 1070 / 10-series OK) | [`get-3.16.8-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.8/cuda/get-3.16.8-cuda-jar.bat) (4 parts, 374 MB) | CUDA 12.x + **cuDNN 8.9.7** on PATH, see [`CUDA_INSTALL.md`](../CUDA_INSTALL.md) |
+| **CPU** (any machine, slower) | [`get-3.16.8-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.8/cpu/get-3.16.8-cpu-jar.bat) (2 parts, 102 MB) | Nothing |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.16.8-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.8/terrain-diffusion-mc-3.16.8-windows%2B26.3.jar) (single file, 14 MB, no script needed) | Nothing |
+
+**Linux/macOS, or if you cloned the repo:** run `archived releases/3.16.8/join-3.16.8-jars.sh`. It joins whichever parts are present and checks them against [`SHA256SUMS-3.16.8.txt`](archived%20releases/3.16.8/SHA256SUMS-3.16.8.txt).
+
+3.16.8 – Unstuck Chunks: fixes the world generation freeze that 3.16.4 introduced. These jars also include 3.16.7 – Steady Reload and everything before it. See [`CHANGELOG.md`](../CHANGELOG.md).
+
+## 3.16.7 – Steady Reload, for Minecraft 26.3
+
+Files are in [`3.16.7/`](archived%20releases/3.16.7/): the CUDA and CPU builds each have their own subfolder ([`cuda/`](archived%20releases/3.16.7/cuda/), [`cpu/`](archived%20releases/3.16.7/cpu/)) with their parts and download script. Needs Fabric Loader 0.20.1+, Fabric API and **Java 25**. Each jar is split into parts because GitHub refuses files over 100 MB.
+
+**Windows:** download the script for the jar you want and double-click it. It downloads the parts, joins them and checks the result. The finished jar appears next to the script, ready for your `mods` folder.
+
+| Build | Script | Needs |
+|-------|--------|-------|
+| **CUDA** (NVIDIA, GTX 1070 / 10-series OK) | [`get-3.16.7-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.7/cuda/get-3.16.7-cuda-jar.bat) (4 parts, 374 MB) | CUDA 12.x + **cuDNN 8.9.7** on PATH, see [`CUDA_INSTALL.md`](../CUDA_INSTALL.md) |
+| **CPU** (any machine, slower) | [`get-3.16.7-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.7/cpu/get-3.16.7-cpu-jar.bat) (2 parts, 102 MB) | Nothing |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.16.7-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.7/terrain-diffusion-mc-3.16.7-windows%2B26.3.jar) (single file, 14 MB, no script needed) | Nothing |
+
+**Linux/macOS, or if you cloned the repo:** run `archived releases/3.16.7/join-3.16.7-jars.sh`. It joins whichever parts are present and checks them against [`SHA256SUMS-3.16.7.txt`](archived%20releases/3.16.7/SHA256SUMS-3.16.7.txt).
+
+3.16.7 – Steady Reload: changing settings or presets while chunks generate no longer slows world generation down. These jars also include 3.16.6 – Treasure Tiers and everything before it. See [`CHANGELOG.md`](../CHANGELOG.md).
+
+## 3.16.6 – Treasure Tiers, for Minecraft 26.3
+
+Files are in [`3.16.6/`](archived%20releases/3.16.6/): the CUDA and CPU builds each have their own subfolder ([`cuda/`](archived%20releases/3.16.6/cuda/), [`cpu/`](archived%20releases/3.16.6/cpu/)) with their parts and download script. Needs Fabric Loader 0.20.1+, Fabric API and **Java 25**. Each jar is split into parts because GitHub refuses files over 100 MB.
+
+**Windows:** download the script for the jar you want and double-click it. It downloads the parts, joins them and checks the result. The finished jar appears next to the script, ready for your `mods` folder.
+
+| Build | Script | Needs |
+|-------|--------|-------|
+| **CUDA** (NVIDIA, GTX 1070 / 10-series OK) | [`get-3.16.6-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.6/cuda/get-3.16.6-cuda-jar.bat) (4 parts, 374 MB) | CUDA 12.x + **cuDNN 8.9.7** on PATH, see [`CUDA_INSTALL.md`](../CUDA_INSTALL.md) |
+| **CPU** (any machine, slower) | [`get-3.16.6-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.6/cpu/get-3.16.6-cpu-jar.bat) (2 parts, 102 MB) | Nothing |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.16.6-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.6/terrain-diffusion-mc-3.16.6-windows%2B26.3.jar) (single file, 14 MB, no script needed) | Nothing |
+
+**Linux/macOS, or if you cloned the repo:** run `archived releases/3.16.6/join-3.16.6-jars.sh`. It joins whichever parts are present and checks them against [`SHA256SUMS-3.16.6.txt`](archived%20releases/3.16.6/SHA256SUMS-3.16.6.txt).
+
+3.16.6 – Treasure Tiers: fishing loot in the harbor houses, weapon and armor chests in the wall towers, and richer Underkingdom loot. These jars also include 3.16.5 – Level Hoodoos and everything before it. See [`CHANGELOG.md`](../CHANGELOG.md).
+
+## 3.16.5 – Level Hoodoos, for Minecraft 26.3
+
+Files are in [`3.16.5/`](archived%20releases/3.16.5/): the CUDA and CPU builds each have their own subfolder ([`cuda/`](archived%20releases/3.16.5/cuda/), [`cpu/`](archived%20releases/3.16.5/cpu/)) with their parts and download script. Needs Fabric Loader 0.20.1+, Fabric API and **Java 25**. Each jar is split into parts because GitHub refuses files over 100 MB.
+
+**Windows:** download the script for the jar you want and double-click it. It downloads the parts, joins them and checks the result. The finished jar appears next to the script, ready for your `mods` folder.
+
+| Build | Script | Needs |
+|-------|--------|-------|
+| **CUDA** (NVIDIA, GTX 1070 / 10-series OK) | [`get-3.16.5-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.5/cuda/get-3.16.5-cuda-jar.bat) (4 parts, 374 MB) | CUDA 12.x + **cuDNN 8.9.7** on PATH, see [`CUDA_INSTALL.md`](../CUDA_INSTALL.md) |
+| **CPU** (any machine, slower) | [`get-3.16.5-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.5/cpu/get-3.16.5-cpu-jar.bat) (2 parts, 102 MB) | Nothing |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.16.5-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.5/terrain-diffusion-mc-3.16.5-windows%2B26.3.jar) (single file, 14 MB, no script needed) | Nothing |
+
+**Linux/macOS, or if you cloned the repo:** run `archived releases/3.16.5/join-3.16.5-jars.sh`. It joins whichever parts are present and checks them against [`SHA256SUMS-3.16.5.txt`](archived%20releases/3.16.5/SHA256SUMS-3.16.5.txt).
+
+3.16.5 – Level Hoodoos: no more stray 40-block spikes in badlands. These jars also include 3.16.4 – Loot and Landings and everything before it. See [`CHANGELOG.md`](../CHANGELOG.md).
+
+## 3.16.4 – Loot and Landings, for Minecraft 26.3
+
+Files are in [`3.16.4/`](archived%20releases/3.16.4/): the CUDA and CPU builds each have their own subfolder ([`cuda/`](archived%20releases/3.16.4/cuda/), [`cpu/`](archived%20releases/3.16.4/cpu/)) with their parts and download script. Needs Fabric Loader 0.20.1+, Fabric API and **Java 25**. Each jar is split into parts because GitHub refuses files over 100 MB.
+
+**Windows:** download the script for the jar you want and double-click it. It downloads the parts, joins them and checks the result. The finished jar appears next to the script, ready for your `mods` folder.
+
+| Build | Script | Needs |
+|-------|--------|-------|
+| **CUDA** (NVIDIA, GTX 1070 / 10-series OK) | [`get-3.16.4-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.4/cuda/get-3.16.4-cuda-jar.bat) (4 parts, 374 MB) | CUDA 12.x + **cuDNN 8.9.7** on PATH, see [`CUDA_INSTALL.md`](../CUDA_INSTALL.md) |
+| **CPU** (any machine, slower) | [`get-3.16.4-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.4/cpu/get-3.16.4-cpu-jar.bat) (2 parts, 102 MB) | Nothing |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.16.4-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.4/terrain-diffusion-mc-3.16.4-windows%2B26.3.jar) (single file, 14 MB, no script needed) | Nothing |
+
+**Linux/macOS, or if you cloned the repo:** run `archived releases/3.16.4/join-3.16.4-jars.sh`. It joins whichever parts are present and checks them against [`SHA256SUMS-3.16.4.txt`](archived%20releases/3.16.4/SHA256SUMS-3.16.4.txt).
+
+3.16.4 – Loot and Landings: loot in the Underkingdom and harbor houses, 4x rarer mineshaft towers with a spawn rate setting, clear rail tunnels, and a Hoist Bell that skips locked landings. These jars also include 3.16.3 – Scroll Room and everything before it. See [`CHANGELOG.md`](../CHANGELOG.md).
+
+## 3.16.3 – Scroll Room, for Minecraft 26.3
+
+Files are in [`3.16.3/`](archived%20releases/3.16.3/): the CUDA and CPU builds each have their own subfolder ([`cuda/`](archived%20releases/3.16.3/cuda/), [`cpu/`](archived%20releases/3.16.3/cpu/)) with their parts and download script. Needs Fabric Loader 0.20.1+, Fabric API and **Java 25**. Each jar is split into parts because GitHub refuses files over 100 MB.
+
+**Windows:** download the script for the jar you want and double-click it. It downloads the parts, joins them and checks the result. The finished jar appears next to the script, ready for your `mods` folder.
+
+| Build | Script | Needs |
+|-------|--------|-------|
+| **CUDA** (NVIDIA, GTX 1070 / 10-series OK) | [`get-3.16.3-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.3/cuda/get-3.16.3-cuda-jar.bat) (4 parts, 374 MB) | CUDA 12.x + **cuDNN 8.9.7** on PATH, see [`CUDA_INSTALL.md`](../CUDA_INSTALL.md) |
+| **CPU** (any machine, slower) | [`get-3.16.3-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.3/cpu/get-3.16.3-cpu-jar.bat) (2 parts, 102 MB) | Nothing |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.16.3-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.3/terrain-diffusion-mc-3.16.3-windows%2B26.3.jar) (single file, 14 MB, no script needed) | Nothing |
+
+**Linux/macOS, or if you cloned the repo:** run `archived releases/3.16.3/join-3.16.3-jars.sh`. It joins whichever parts are present and checks them against [`SHA256SUMS-3.16.3.txt`](archived%20releases/3.16.3/SHA256SUMS-3.16.3.txt).
+
+3.16.3 – Scroll Room: the Create World > Customize screen scrolls, so Done and Cancel are always on screen. These jars also include 3.16.2 – Ancient Depths and everything before it. See [`CHANGELOG.md`](../CHANGELOG.md).
+
+## 3.16.2 – Ancient Depths, for Minecraft 26.3
+
+Files are in [`3.16.2/`](archived%20releases/3.16.2/): the CUDA and CPU builds each have their own subfolder ([`cuda/`](archived%20releases/3.16.2/cuda/), [`cpu/`](archived%20releases/3.16.2/cpu/)) with their parts and download script. Needs Fabric Loader 0.20.1+, Fabric API and **Java 25**. Each jar is split into parts because GitHub refuses files over 100 MB.
+
+**Windows:** download the script for the jar you want and double-click it. It downloads the parts, joins them and checks the result. The finished jar appears next to the script, ready for your `mods` folder.
+
+| Build | Script | Needs |
+|-------|--------|-------|
+| **CUDA** (NVIDIA, GTX 1070 / 10-series OK) | [`get-3.16.2-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.2/cuda/get-3.16.2-cuda-jar.bat) (4 parts, 374 MB) | CUDA 12.x + **cuDNN 8.9.7** on PATH, see [`CUDA_INSTALL.md`](../CUDA_INSTALL.md) |
+| **CPU** (any machine, slower) | [`get-3.16.2-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.2/cpu/get-3.16.2-cpu-jar.bat) (2 parts, 102 MB) | Nothing |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.16.2-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.2/terrain-diffusion-mc-3.16.2-windows%2B26.3.jar) (single file, 14 MB, no script needed) | Nothing |
+
+**Linux/macOS, or if you cloned the repo:** run `archived releases/3.16.2/join-3.16.2-jars.sh`. It joins whichever parts are present and checks them against [`SHA256SUMS-3.16.2.txt`](archived%20releases/3.16.2/SHA256SUMS-3.16.2.txt).
+
+3.16.2 – Ancient Depths: the deep dark gets priority at the bottom of the underlands, meant to make Ancient Cities more common. 3.16.10 has the correction that makes it work. These jars also include 3.16.1 – Towers Anywhere and everything before it. See [`CHANGELOG.md`](../CHANGELOG.md).
+
+## 3.16.1 – Towers Anywhere, for Minecraft 26.3
+
+Files are in [`3.16.1/`](archived%20releases/3.16.1/): the CUDA and CPU builds each have their own subfolder ([`cuda/`](archived%20releases/3.16.1/cuda/), [`cpu/`](archived%20releases/3.16.1/cpu/)) with their parts and download script. Needs Fabric Loader 0.20.1+, Fabric API and **Java 25**. Each jar is split into parts because GitHub refuses files over 100 MB.
+
+**Windows:** download the script for the jar you want and double-click it. It downloads the parts, joins them and checks the result. The finished jar appears next to the script, ready for your `mods` folder.
+
+| Build | Script | Needs |
+|-------|--------|-------|
+| **CUDA** (NVIDIA, GTX 1070 / 10-series OK) | [`get-3.16.1-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.1/cuda/get-3.16.1-cuda-jar.bat) (4 parts, 374 MB) | CUDA 12.x + **cuDNN 8.9.7** on PATH, see [`CUDA_INSTALL.md`](../CUDA_INSTALL.md) |
+| **CPU** (any machine, slower) | [`get-3.16.1-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.1/cpu/get-3.16.1-cpu-jar.bat) (2 parts, 102 MB) | Nothing |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.16.1-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.1/terrain-diffusion-mc-3.16.1-windows%2B26.3.jar) (single file, 14 MB, no script needed) | Nothing |
+
+**Linux/macOS, or if you cloned the repo:** run `archived releases/3.16.1/join-3.16.1-jars.sh`. It joins whichever parts are present and checks them against [`SHA256SUMS-3.16.1.txt`](archived%20releases/3.16.1/SHA256SUMS-3.16.1.txt).
+
+3.16.1 – Towers Anywhere: Mineshaft Towers yes/no on Create World > Customize, with either cave style. These jars also include 3.16.0 – Pick Your Style and everything before it. See [`CHANGELOG.md`](../CHANGELOG.md).
+
+## 3.16.0 – Pick Your Style, for Minecraft 26.3
+
+Files are in [`3.16.0/`](archived%20releases/3.16.0/): the CUDA and CPU builds each have their own subfolder ([`cuda/`](archived%20releases/3.16.0/cuda/), [`cpu/`](archived%20releases/3.16.0/cpu/)) with their parts and download script. Needs Fabric Loader 0.20.1+, Fabric API and **Java 25**. Each jar is split into parts because GitHub refuses files over 100 MB.
+
+**Windows:** download the script for the jar you want and double-click it. It downloads the parts, joins them and checks the result. The finished jar appears next to the script, ready for your `mods` folder.
+
+| Build | Script | Needs |
+|-------|--------|-------|
+| **CUDA** (NVIDIA, GTX 1070 / 10-series OK) | [`get-3.16.0-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.0/cuda/get-3.16.0-cuda-jar.bat) (4 parts, 374 MB) | CUDA 12.x + **cuDNN 8.9.7** on PATH, see [`CUDA_INSTALL.md`](../CUDA_INSTALL.md) |
+| **CPU** (any machine, slower) | [`get-3.16.0-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.0/cpu/get-3.16.0-cpu-jar.bat) (2 parts, 102 MB) | Nothing |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.16.0-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.0/terrain-diffusion-mc-3.16.0-windows%2B26.3.jar) (single file, 14 MB, no script needed) | Nothing |
+
+**Linux/macOS, or if you cloned the repo:** run `archived releases/3.16.0/join-3.16.0-jars.sh`. It joins whichever parts are present and checks them against [`SHA256SUMS-3.16.0.txt`](archived%20releases/3.16.0/SHA256SUMS-3.16.0.txt).
+
+3.16.0 – Pick Your Style: Mountain Erosion on/off and Mining strata or Classic caves, per world, on Create World > Customize. These jars also include 3.15.0 – Weathered Rock and everything before it. See [`CHANGELOG.md`](../CHANGELOG.md).
+
+## 3.15.0 – Weathered Rock, for Minecraft 26.3
+
+Files are in [`3.15.0/`](archived%20releases/3.15.0/): the CUDA and CPU builds each have their own subfolder ([`cuda/`](archived%20releases/3.15.0/cuda/), [`cpu/`](archived%20releases/3.15.0/cpu/)) with their parts and download script. Needs Fabric Loader 0.20.1+, Fabric API and **Java 25**. Each jar is split into parts because GitHub refuses files over 100 MB.
+
+**Windows:** download the script for the jar you want and double-click it. It downloads the parts, joins them and checks the result. The finished jar appears next to the script, ready for your `mods` folder.
+
+| Build | Script | Needs |
+|-------|--------|-------|
+| **CUDA** (NVIDIA, GTX 1070 / 10-series OK) | [`get-3.15.0-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.15.0/cuda/get-3.15.0-cuda-jar.bat) (4 parts, 374 MB) | CUDA 12.x + **cuDNN 8.9.7** on PATH, see [`CUDA_INSTALL.md`](../CUDA_INSTALL.md) |
+| **CPU** (any machine, slower) | [`get-3.15.0-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.15.0/cpu/get-3.15.0-cpu-jar.bat) (2 parts, 102 MB) | Nothing |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.15.0-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.15.0/terrain-diffusion-mc-3.15.0-windows%2B26.3.jar) (single file, 14 MB, no script needed) | Nothing |
+
+**Linux/macOS, or if you cloned the repo:** run `archived releases/3.15.0/join-3.15.0-jars.sh`. It joins whichever parts are present and checks them against [`SHA256SUMS-3.15.0.txt`](archived%20releases/3.15.0/SHA256SUMS-3.15.0.txt).
+
+3.15.0 – Weathered Rock: no deepslate on mountain tops, gullies that look worn, and no sawtooth ledges on cliffs. These jars also include 3.14.4 – Grounded Timber and everything before it. See [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## 3.14.4 – Grounded Timber, for Minecraft 26.3
 

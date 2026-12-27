@@ -15,6 +15,19 @@ In `releases/3.27.0/26.3/` and `releases/3.27.0/26.2/` on master, one folder per
 - Windows: run `get-3.27.0-cuda-jar.bat` (NVIDIA) or `get-3.27.0-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
 - Linux/macOS: `join-3.27.0-jars.sh`, then check the jar against `SHA256SUMS-3.27.0.txt`.
 
+## About the version numbers
+Some numbers in the list below have no download. Several updates were being built at the same time, each with its own number, and some of those numbers were passed by before they were ready. No change is missing: everything built under these numbers is in the release named here.
+
+| Number | What it was for | Released in |
+|---|---|---|
+| 3.24.0 – Crown and Keys | Finished update without jars of its own | 3.24.1 – Fair Warning |
+| 3.21.0 | Working number of the Minecraft 26.2 version | 3.23.0 – Two Worlds |
+| 3.20.0 | Set aside for compass, map and structure mod support | 3.26.0 – Compass and Chart |
+| 3.19.0 | Set aside for the Minecraft 26.2 version | 3.23.0 – Two Worlds |
+| 3.18.0 | Set aside for the Biome Layout choice | 3.18.2 – Your Biomes, Your Way |
+| 3.11.0 – Many Biomes | Finished update without jars of its own | 3.12.0 – Deep Water |
+| 3.0.0 to 3.4.0 | Development versions of the Minecraft 26.3 port | 3.5.0, the first 26.3 release |
+
 ## 3.27.0 – Prospector's Notes
 Optional support for Just Enough Items (JEI) and Just Enough Resources (JER). Both are for players and need TTD on the player's own game too; nothing changes without them.
 - **Ore depth page in JEI:** press R on any ore block for a chart of how common it is at each height, with the best levels marked and exact numbers when you point at the chart. TTD worlds are much taller and deeper than vanilla, so vanilla's ore charts don't apply. The numbers were counted in generated TTD worlds, one set per world scale, with default settings and without the rare motherlodes; the page shows the set for the world you are in and stays empty in worlds TTD didn't make.
@@ -85,6 +98,9 @@ A fuller, better anchored Underkingdom keep. New worlds only.
 - **Decorated keep.** Patterned banners in the halls, around the atrium and on the outer walls, orange standards on the roof parapet, red carpets, chandeliers, and furniture by wing in larger keeps: an armory, a library, a feast hall and a treasury. Guard banners hang in the wall galleries. All of it is vanilla blocks, so vanilla clients see it.
 - **Short bridges are walkable.** In the smallest cities the bridges between keep and wall arched too steeply to climb; their height now depends on their length.
 
+## 3.21.0 (never released)
+The working number of the Minecraft 26.2 version while it was being built. It came out as 3.23.0 – Two Worlds, because 3.22.0 was released first.
+
 ## 3.20.1 – Straight to CPU
 Only the CPU build changes. Terrain is the same as before.
 - **The CPU build no longer tries CUDA, DirectML and CoreML.** It used to look for a GPU it cannot use at every model load, fail three times, and with `inference.offload_models=true` (the default) load the model from disk again at every switch between models. It now goes straight to the CPU, loads the three terrain models once and keeps them in memory. The four "not available" warnings at startup are gone.
@@ -92,7 +108,12 @@ Only the CPU build changes. Terrain is the same as before.
 - **It uses more RAM:** the three models stay loaded, so the server's peak in that test was 9.1 GB instead of 6.2 GB.
 - On macOS the CPU build still tries CoreML, unless `inference.device=cpu` is set.
 - CUDA and Windows (DirectML) builds behave the same as 3.18.2. The GPU loader file was not changed.
-- Versions 3.19.0 and 3.20.0 are kept for other updates in progress.
+
+## 3.20.0 (never released)
+Set aside for compass, map and structure mod support, which came out as 3.26.0 – Compass and Chart.
+
+## 3.19.0 (never released)
+Set aside for the Minecraft 26.2 version, which came out as 3.23.0 – Two Worlds.
 
 ## 3.18.2 – Your Biomes, Your Way
 A choice in world setup for how Terralith and Biomes O' Plenty are used. New worlds only.
@@ -107,6 +128,9 @@ A choice in world setup for how Terralith and Biomes O' Plenty are used. New wor
 No more experimental warning on Terrain Diffusion worlds. World generation is the same as 3.17.0.
 - **The "experimental settings" warning is gone when you create a Terrain Diffusion world,** and so is the backup prompt each time you open one. Minecraft shows both for any world whose overworld is not the vanilla one; the mod now tells it that the Terrain Diffusion overworld is fine. This also applies to worlds made with older versions.
 - **Other warnings stay.** Experimental feature packs, and other mods or datapacks that add or replace dimensions (Incendium and Nullscape do), can still bring the warning up.
+
+## 3.18.0 (never released)
+Set aside for the Biome Layout choice, which came out as 3.18.2 – Your Biomes, Your Way. 3.18.1 was ready first.
 
 ## 3.17.0 – Guest Biomes
 Optional support for biome and structure mods. Without them, worlds are exactly the same as 3.16.14.
@@ -318,6 +342,8 @@ Oceans and coasts with real shape, plus two fortified harbor structures. All ser
 **Not done:** true fjords (drowned glacial valleys) need a valley search over a whole region rather than a per-column change, so only the cliff faces are there. Voxy and Distant Horizons show a harbor only after its chunks are generated (their far terrain is the heightmap).
 
 ## 3.11.0 – Many Biomes
+No jars of its own: first released in the 3.12.0 jars.
+
 **Follow-up (same version):** V1 is folded into V2. On V2 worlds the old rule engine no longer runs at all. A baseline layer of 19 zones (plains, forests, taiga, desert, savanna, jungle, swamp, badlands, windswept hills, snowy slopes, stony peaks, ice spike flats, mushroom meadow, beach, open ocean) now gives every column a zone, so V2 covers the whole world and the "no zone" gap is gone. Worlds created before this version keep the old classifier. New surface scatter: obsidian spires on lava flows and geothermal ground. Not done: multi-arm saguaro (vanilla cacti pop next to solid blocks), glow lichen, and the surface pass on structure chunks (they bypass Turbine).
 
 
@@ -544,10 +570,14 @@ Measured on a test server: the same 256 chunks at scale 3, tiles already built, 
 - `/td-explore` map: biome layer, heatmaps, legend, hover readout and a copyable `/tp` command.
 - Fixed: a race at world load that sometimes made the session use seed 0.
 
-## 3.1.0 to 3.2.0: Underlands and caves
+## 3.2.0: New cave styles
+- New cave styles inspired by JJThunder's ideas (clean-room, no copied files): caves are sized by the rock above them, and each region has either rounded caverns, stacked horizontal galleries or solid rock.
+- The underlands get a floor that follows the land above, a shaped ceiling, islands and arches.
+- Vanilla cave carvers are off by default (`caves.vanilla_carvers`).
+
+## 3.1.0: Underlands and ore motherlodes
 - **Underlands:** a deep layer below the normal world whose floor sinks lower at bigger scales (min Y = -64 - 80 × (scale - 1)). It has huge caverns, ore motherlodes, vaults and glow lichen. The deep dark becomes an underlands grotto.
-- The cave shapes come from a small GPU graph (**Turbine**). On CPU, a Java version gives exactly the same blocks, and the GPU is self-checked against it at world load.
-- New cave styles inspired by JJThunder's ideas (clean-room, no copied files). Vanilla cave carvers are off by default (`caves.vanilla_carvers`).
+- The cave shapes come from a small GPU graph (named **Turbine** since 3.4.0). On CPU, a Java version gives exactly the same blocks, and the GPU is self-checked against it at world load.
 - Fixed deep lava and aquifer flooding that broke deep caverns.
 - World presets `terrain_diffusion_scale_N` for dedicated servers
 
