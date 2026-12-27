@@ -1,6 +1,6 @@
 # Turbocharged Terrain Diffusion
 
-**Real-world-scale AI terrain for Minecraft 26.3, with deep underlands, giant ore motherlodes and AI-planned mega-structures. Server-side: players with a vanilla client can join.**
+**Real-world-scale AI terrain for Minecraft 26.3 and 26.2, with deep underlands, giant ore motherlodes and AI-planned mega-structures. Server-side: players with a vanilla client can join.**
 
 Turbocharged Terrain Diffusion (TTD) is a Fabric mod built on [Terrain Diffusion](https://github.com/xandergos/terrain-diffusion) by xandergos, research accepted to SIGGRAPH 2026. Instead of noise, a diffusion model trained on real elevation data draws the land: continents, mountain ranges, valleys, coastlines and islands that look like real places. TTD takes that terrain and builds a full world around it.
 
@@ -84,7 +84,7 @@ Everything uses vanilla blocks and runs on the server, so players without the mo
 
 | | |
 |---|---|
-| Minecraft | **26.3** |
+| Minecraft | **26.3** or **26.2** (separate jars) |
 | Mod loader | **Fabric Loader 0.20.1** or newer |
 | Required mod | **Fabric API** |
 | Java | **25** or newer |
@@ -111,7 +111,7 @@ There are three builds. Install **only one** of them.
 ## How to install
 
 1. Install **Java 25** (for example the [Microsoft Build of OpenJDK 25](https://learn.microsoft.com/en-us/java/openjdk/download)). Older Java versions will crash with a DLL error.
-2. Install **Fabric Loader** for Minecraft 26.3 from [fabricmc.net](https://fabricmc.net/use/).
+2. Install **Fabric Loader** for your Minecraft version (26.3 or 26.2) from [fabricmc.net](https://fabricmc.net/use/).
 3. Put **Fabric API** and the **Turbocharged Terrain Diffusion** jar you picked above into your `mods` folder.
 4. Give Minecraft more memory: in your launcher's profile settings, set the Java arguments to at least `-Xmx6G`.
 5. **Launch the game once while online.** TTD downloads its terrain models (about 2.5 GB) on the first start. This only happens once.
@@ -119,7 +119,7 @@ There are three builds. Install **only one** of them.
 7. Create the world. The first chunks can take a little while as the models warm up.
 
 ### Dedicated server
-1. Install Fabric for 26.3 on the server, then put Fabric API and the TTD jar in the server's `mods` folder.
+1. Install Fabric for your Minecraft version (26.3 or 26.2) on the server, then put Fabric API and the TTD jar in the server's `mods` folder.
 2. In `server.properties`, set the world type to the scale you want, for example:
    `level-type=terrain-diffusion-mc:terrain_diffusion_scale_2`
    (use `_scale_1` up to `_scale_6`).
