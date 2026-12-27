@@ -15,6 +15,12 @@ In `releases/3.26.0/26.3/` and `releases/3.26.0/26.2/` on master, one folder per
 - Windows: run `get-3.26.0-cuda-jar.bat` (NVIDIA) or `get-3.26.0-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
 - Linux/macOS: `join-3.26.0-jars.sh`, then check the jar against `SHA256SUMS-3.26.0.txt`.
 
+## 3.27.0 – Prospector's Notes
+Optional support for Just Enough Items (JEI) and Just Enough Resources (JER). Both are for players and need TTD on the player's own game too; nothing changes without them.
+- **Ore depth page in JEI:** press R on any ore block for a chart of how common it is at each height, with the best levels marked and exact numbers when you point at the chart. TTD worlds are much taller and deeper than vanilla, so vanilla's ore charts don't apply. The numbers were counted in generated TTD worlds, one set per world scale, with default settings and without the rare motherlodes; the page shows the set for the world you are in and stays empty in worlds TTD didn't make.
+- **TTD's chests in JER:** the dungeon loot page now lists what the chests of the Underkingdom and of the mountain mining camps, explorers and fossil digs can hold. Houses, barrels, wall towers and the keep also get the loot of one random vanilla chest, which JER lists on its own pages. JER's own ore charts stop at vanilla's heights, so TTD leaves them alone.
+- For developers: `tools/ore-profile.py` counts the ores again after a change to ore generation.
+
 ## 3.26.0 – Compass and Chart
 Optional support for compass, map and more structure mods. Without them, nothing changes, and vanilla clients can still join.
 - **Nature's Compass and Explorer's Compass no longer freeze the server.** Both check the terrain at every step of a search on the server's main thread, and on TTD each new step can mean building a terrain tile. Their searches now run in the background: first on the coarse world map, then the result is checked on the real terrain. The compasses look and work as before, including "search next". On a CPU-only test server a biome search kept the server's longest tick under 10 ms; finding a common biome took about 15 seconds and a beach 1.9 km away about a minute.
