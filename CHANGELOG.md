@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.17.0 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.18.1 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,9 +11,14 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer; Terralith, Biomes O' Plenty, Repurposed Structures, Dungeons and Taverns, Incendium, Nullscape (see 3.17.0)
 
 ## Downloads
-In `releases/3.17.0/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.17.0-cuda-jar.bat` (NVIDIA) or `get-3.17.0-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.17.0-jars.sh`, then check the jar against `SHA256SUMS-3.17.0.txt`.
+In `releases/3.18.1/26.3/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.18.1-cuda-jar.bat` (NVIDIA) or `get-3.18.1-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.18.1-jars.sh`, then check the jar against `SHA256SUMS-3.18.1.txt`.
+
+## 3.18.1 – No Nagging
+No more experimental warning on Terrain Diffusion worlds. World generation is the same as 3.17.0.
+- **The "experimental settings" warning is gone when you create a Terrain Diffusion world,** and so is the backup prompt each time you open one. Minecraft shows both for any world whose overworld is not the vanilla one; the mod now tells it that the Terrain Diffusion overworld is fine. This also applies to worlds made with older versions.
+- **Other warnings stay.** Experimental feature packs, and other mods or datapacks that add or replace dimensions (Incendium and Nullscape do), can still bring the warning up.
 
 ## 3.17.0 – Guest Biomes
 Optional support for biome and structure mods. Without them, worlds are exactly the same as 3.16.14.
