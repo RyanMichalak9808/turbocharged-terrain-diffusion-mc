@@ -22,6 +22,7 @@
   },
   "mixins": [
     "terrain-diffusion-mc.mixins.json",
+    "terrain-diffusion-mc.compat.mixins.json",
     {
       "config": "terrain-diffusion-mc.client.mixins.json",
       "environment": "client"

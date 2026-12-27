@@ -904,6 +904,21 @@ public final class TerrainDiffusionConfig {
         return clampDouble(readDouble("biomes.modded_share", 0.5), 0.0, 1.0);
     }
 
+    /** Share (0-1) of other mods' structures that are kept on TTD terrain. */
+    public static double guestStructureShare() {
+        return clampDouble(readDouble("structures.modded_share", 1.0), 0.0, 1.0);
+    }
+
+    /** Height difference (blocks) around the start above which other mods' surface structures are skipped; 0 = no limit. */
+    public static int guestStructureMaxSlope() {
+        return Math.max(0, readInt("structures.modded_max_slope", 40));
+    }
+
+    /** Markers for TTD structures on BlueMap, when that mod is installed. */
+    public static boolean blueMapMarkers() {
+        return readBoolean("bluemap.markers", true);
+    }
+
     /** Default for new worlds: strip-mining friendly mining strata (true) or the classic caverns (false). */
     public static boolean newWorldMiningStrata() {
         return readBoolean("caves.mining_strata", true);

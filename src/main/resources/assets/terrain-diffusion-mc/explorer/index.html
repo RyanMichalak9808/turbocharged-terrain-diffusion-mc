@@ -296,6 +296,9 @@
     font-family: ui-monospace, monospace; font-size: 12px; background: var(--bg); border: 1px solid var(--border);
     border-radius: 4px; padding: 5px 8px; color: var(--text); user-select: all;
   }
+  #btn-waypoint { padding: 7px 14px; font-size: 13px; font-weight: 600; }
+  #btn-waypoint.copied { background: var(--good); border-color: var(--good); }
+  #waypoint-player { max-width: 130px; font-size: 12px; padding: 5px; }
   #btn-copy-tp { padding: 7px 14px; font-size: 13px; font-weight: 600; }
   #btn-copy-tp.copied { background: var(--good); border-color: var(--good); }
   .status { color: var(--muted); font-size: 11px; max-width: 360px; text-align: right; }
@@ -479,6 +482,8 @@
   <div class="tp-group">
     <code class="tp-code" id="tp-code" style="display:none"></code>
     <button id="btn-copy-tp" class="primary" disabled title="Copy a teleport command for the picked spot">Copy /tp command</button>
+    <select id="waypoint-player" style="display:none" title="Who gets the waypoint"></select>
+    <button id="btn-waypoint" disabled title="Sends the picked spot to the game chat. With Xaero's Minimap or JourneyMap, click the message to add it as a waypoint.">Send waypoint</button>
   </div>
   <div class="status" id="status-bar">Connecting…</div>
 </footer>
@@ -984,7 +989,7 @@
     const token = ++pinToken;
     state.pin = { x, z, info: null };
     updateMarkers();
-    btnCopy.disabled = true;
+    btnCopy.disabled = btnWaypoint.disabled = true;
     btnCopy.textContent = 'Copy /tp command';
     tpCode.style.display = 'none';
     pinText.innerHTML = `<div class="pin-title">Picked X ${fmt(x)} · Z ${fmt(z)}</div>
@@ -999,7 +1004,8 @@
         <div class="pin-sub">${esc(heightLine(p.elevation_m, p.surface_y))} · ${Math.round(p.temperature_c)} °C · ${fmt(p.rainfall_mm)} mm rain a year</div>`;
       tpCode.textContent = p.tp;
       tpCode.style.display = '';
-      btnCopy.disabled = false;
+      btnCopy.disabled = btnWaypoint.disabled = false;
+      loadPlayers();
     } catch (err) {
       if (token !== pinToken) return;
       pinText.innerHTML = `<div class="pin-title">Picked X ${fmt(x)} · Z ${fmt(z)}</div>
@@ -1028,6 +1034,42 @@
     btnCopy.classList.toggle('copied', ok);
     btnCopy.textContent = ok ? 'Copied! Paste it in chat' : 'Copy failed: select the command';
     setTimeout(() => { btnCopy.classList.remove('copied'); btnCopy.textContent = 'Copy /tp command'; }, 2200);
+  });
+
+  // ── Waypoint for Xaero's Minimap or JourneyMap, sent through the game chat ──
+  const btnWaypoint = $('btn-waypoint'), waypointPlayer = $('waypoint-player');
+  let waypointReset = null;
+  async function loadPlayers() {
+    let players = [];
+    try { players = (await (await fetch(`/api/players?_t=${Date.now()}`)).json()).players || []; } catch (_) {}
+    const chosen = waypointPlayer.value;
+    waypointPlayer.innerHTML = players.map(n => `<option>${esc(n)}</option>`).join('');
+    if (players.includes(chosen)) waypointPlayer.value = chosen;
+    waypointPlayer.style.display = players.length > 1 ? '' : 'none';
+    return players;
+  }
+  function waypointLabel(text, ok) {
+    clearTimeout(waypointReset);
+    btnWaypoint.textContent = text;
+    btnWaypoint.classList.toggle('copied', ok);
+    waypointReset = setTimeout(() => { btnWaypoint.textContent = 'Send waypoint'; btnWaypoint.classList.remove('copied'); }, 4000);
+  }
+  btnWaypoint.addEventListener('click', async () => {
+    if (!state.pin || !state.pin.info) return;
+    const p = state.pin.info;
+    if (!waypointPlayer.value && !(await loadPlayers()).length) { waypointLabel('Join the world first', false); return; }
+    try {
+      const res = await fetch('/api/waypoint', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ player: waypointPlayer.value, name: p.biome_name, x: p.x, y: p.tp_y, z: p.z }),
+      });
+      const r = await res.json();
+      if (r.error) throw new Error(r.error);
+      waypointLabel(r.map ? 'Sent! Click it in chat' : 'Sent to chat', true);
+    } catch (err) {
+      waypointLabel(`Not sent: ${err.message || err}`, false);
+      loadPlayers();
+    }
   });
 
   // ── Tooltip ──
@@ -1075,7 +1117,7 @@
     detailImg.style.display = 'none';
     detailPlaceholder.style.display = '';
     detailInfo.textContent = 'Click the overview to load';
-    btnCopy.disabled = true;
+    btnCopy.disabled = btnWaypoint.disabled = true;
     tpCode.style.display = 'none';
     pinText.innerHTML = '<div class="pin-title">No spot picked yet</div><div class="pin-sub">Hover over a map to see what is there. Click to pick a spot you want to visit.</div>';
     updateMarkers();
