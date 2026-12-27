@@ -8,6 +8,7 @@
     "BiomeMixin",
     "ChunkGeneratorMixin",
     "FarLookupHeightMixin",
+    "KingdomGrowthMixin",
     "LevelChunkSectionAccessor",
     "PalettedContainerInvoker",
     "StrategyInvoker",
