@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.24.0 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.25.0 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,9 +11,9 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer; Terralith, Biomes O' Plenty, Repurposed Structures, Dungeons and Taverns, Incendium, Nullscape (see 3.17.0 and 3.23.0)
 
 ## Downloads
-In `releases/3.24.0/26.3/` and `releases/3.24.0/26.2/` on master, one folder per Minecraft version. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.24.0-cuda-jar.bat` (NVIDIA) or `get-3.24.0-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.24.0-jars.sh`, then check the jar against `SHA256SUMS-3.24.0.txt`.
+In `releases/3.25.0/26.3/` and `releases/3.25.0/26.2/` on master, one folder per Minecraft version. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.25.0-cuda-jar.bat` (NVIDIA) or `get-3.25.0-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.25.0-jars.sh`, then check the jar against `SHA256SUMS-3.25.0.txt`.
 
 ## About the version numbers
 No number between 3.0.0 and the newest release is skipped. To get there, everything after 3.17.0 was **renumbered on 2026-12-27** with the same logic as the earlier versions: an update with new content or a new feature gets the next 3.x.0, and a fix or smaller improvement gets the next 3.x.1, 3.x.2 and so on. The mods themselves did not change: only the version number inside the jar, the file names, the download scripts and the checksums did.
@@ -33,6 +33,21 @@ No number between 3.0.0 and the newest release is skipped. To get there, everyth
 
 - **If you downloaded one of these before that date,** your file still has the old number. Go by the update's title: some numbers, such as 3.20.1, 3.22.0, 3.23.0 and 3.24.0, now stand for another update than before.
 - **3.11.0 – Many Biomes** has no jars of its own; it is in the 3.12.0 jars. **3.0.0 to 3.4.0** were development versions of the Minecraft 26.3 port and are all in 3.5.0, the first 26.3 release.
+
+## 3.25.0 – The Great Kingdom
+The Underkingdom used to be a walled city in a cavern. Now that city is the middle of a kingdom about four times as wide, with a great forge and a dungeon beneath it. New worlds, or parts of a world nobody has visited yet. Players with a vanilla client see all of it.
+- **The great forge,** in the rock between the city and the dungeon: a domed hall a little over 100 blocks across. A giant sword hangs over the crucible in the middle, two colossal smiths stand over it, lava pours from four stone beasts into channels in the floor, and four monuments show the weapons that were made here. Around them are armories, workshops, smelters and giant anvils. Stairs lead down from the road west of the plaza.
+- **Weapons to find.** The forge's chests hold enchanted weapons up to diamond, tridents and maces. A few hold one of eight named weapons, such as **Dawnbreaker**, **The King's Oath** and **Gatecleaver**. There is no netherite.
+- **The dungeon** below the forge has one to three levels, depending on how much rock there is: cells, guard rooms, dens with spawners, crypts, laboratories, flooded cisterns, a treasury, and a hall around the skeleton of a dragon. A tunnel leads from its lowest level to the bottom of the quarry.
+- **The outer wall** stands 320 blocks from the plaza, with towers along the whole length, walkways, lit windows, and four great watchtowers with soul fire on top. The road from the city leaves through a great gatehouse.
+- **The avenue of kings** runs from the city to the gate between colossal crowned kings holding swords, axes, hammers, spears and tridents, with soul fire braziers along the road. An **aqueduct** brings water to the city.
+- **The military base:** a fort with its own gate and towers, two barracks, a training yard, a command keep, a smithy, a stable with war horses, and beast pens in a section of their own.
+- **Villages, slums and an inn.** Two villages and a slum lie inside the outer wall, and a travelers' inn with a stable stands by the road. People live there.
+- **The quarry** is about 100 blocks deep where there is room for it: terraces, cranes, several levels of scaffolding on the sheer rock face, a half-carved colossus, and a stair that winds down the side to the bottom.
+- **The cavern roof** has upside-down towers hanging from it, a great golden sun over the city, and fields of crystals and glowing vines. One group of hanging towers can be climbed.
+- **Nothing breaks into it.** The kingdom is placed after mineshafts, caves and other structures, so they stop at its edge, and wild clay pools, moss and dripstone no longer spill into it. The outer wall is one plan cut into pieces, so the pieces always meet. In test worlds the wall was searched for gaps, and every door, chest and person was checked for a way to walk there.
+- **Less common than before.** A kingdom needs far more room than the city did, so they are farther apart (at most about one per 1,350 by 1,350 blocks, where there is a cavern deep enough). `/locate` still finds them. Where the cavern lies close to the bottom of the world there is no room for a forge and dungeon, so that kingdom goes without.
+- **Setting:** `kingdoms.grounds` ("Great Kingdom grounds" in the settings screen, on by default). Off gives you the city alone.
 
 ## 3.24.0 – Prospector's Notes
 Optional support for Just Enough Items (JEI) and Just Enough Resources (JER). Both are for players and need TTD on the player's own game too; nothing changes without them.

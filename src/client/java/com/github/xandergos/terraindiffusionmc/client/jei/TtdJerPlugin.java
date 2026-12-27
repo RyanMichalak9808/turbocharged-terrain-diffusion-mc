@@ -43,6 +43,13 @@ public final class TtdJerPlugin implements IJERPlugin {
         CHESTS.put("underkingdom/throne", "Underkingdom Throne");
         CHESTS.put("underkingdom/royal_chest", "Royal Chest");
         CHESTS.put("underkingdom/royal_vault", "Royal Vault");
+        CHESTS.put("underkingdom/forge", "Great Forge");
+        CHESTS.put("underkingdom/forge_legend", "Forge Legends");
+        CHESTS.put("underkingdom/dungeon", "Kingdom Dungeon");
+        CHESTS.put("underkingdom/base", "Kingdom Fort");
+        CHESTS.put("underkingdom/watch", "Kingdom Outer Wall");
+        CHESTS.put("underkingdom/inn", "Travelers' Inn");
+        CHESTS.put("underkingdom/quarry", "Kingdom Quarry");
         CHESTS.put("mountain/miner", "Mountain Mine Camp");
         CHESTS.put("mountain/explorer", "Mountain Explorer");
         CHESTS.put("mountain/fossil_dig", "Mountain Fossil Dig");

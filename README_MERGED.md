@@ -9,8 +9,9 @@ Built on the SIGGRAPH 2026 *InfiniteDiffusion* research by `xandergos`, this edi
 
 ## Recent Updates
 
-This README is kept short on version history. **Every release, with its fixes and settings, is in [CHANGELOG.md](CHANGELOG.md).** The current version is **3.24.0 (Prospector's Notes)**. The headline additions since 3.5.4:
+This README is kept short on version history. **Every release, with its fixes and settings, is in [CHANGELOG.md](CHANGELOG.md).** The current version is **3.25.0 (The Great Kingdom)**. The headline additions since 3.5.4:
 
+* **3.25.0 The Great Kingdom:** the Underkingdom becomes a kingdom four times as wide: a great forge with named weapons, a dungeon, an outer wall and gate, an avenue of kings, a military base, villages, slums, an inn and a deep quarry.
 * **3.24.0 Prospector's Notes:** ore depth page in JEI, TTD's chests in Just Enough Resources.
 * **3.23.0 Compass and Chart:** compass mods search without freezing the server, waypoints for Xaero's Minimap and JourneyMap, BlueMap markers, no villages from structure mods on cliffs.
 * **3.22.0 Hollow Peaks:** crystal caverns, underground waterfalls and magma caves inside the mountains, small finds, mineshaft lights.
@@ -63,17 +64,17 @@ Several sections below were written for 3.6 to 3.8 and are kept as they are. Whe
 
 ## Downloads
 
-The current version on `master` is **3.24.0 for Minecraft 26.3 and 26.2** (Fabric Loader 0.20.1+, Fabric API, **Java 25**). The CUDA build still uses ONNX Runtime 1.18.0 (CUDA 12 + cuDNN 8), so it works on older NVIDIA cards such as the GTX 1070.
+The current version on `master` is **3.25.0 for Minecraft 26.3 and 26.2** (Fabric Loader 0.20.1+, Fabric API, **Java 25**). The CUDA build still uses ONNX Runtime 1.18.0 (CUDA 12 + cuDNN 8), so it works on older NVIDIA cards such as the GTX 1070.
 
 | Build | Jar | Setup |
 |-------|-----|-------|
-| **CUDA** (NVIDIA) | `terrain-diffusion-mc-3.24.0-cuda+26.3.jar` | CUDA 12.x + **cuDNN 8.9.7**, see [CUDA_INSTALL.md](CUDA_INSTALL.md) |
-| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.24.0-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.24.0/26.3/terrain-diffusion-mc-3.24.0-windows%2B26.3.jar) | None |
-| **CPU** (any machine, slower) | `terrain-diffusion-mc-3.24.0-cpu+26.3.jar` | None |
+| **CUDA** (NVIDIA) | `terrain-diffusion-mc-3.25.0-cuda+26.3.jar` | CUDA 12.x + **cuDNN 8.9.7**, see [CUDA_INSTALL.md](CUDA_INSTALL.md) |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.25.0-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.25.0/26.3/terrain-diffusion-mc-3.25.0-windows%2B26.3.jar) | None |
+| **CPU** (any machine, slower) | `terrain-diffusion-mc-3.25.0-cpu+26.3.jar` | None |
 
-**On Minecraft 26.2**, use the same files from [`releases/3.24.0/26.2/`](releases/3.24.0/26.2/): [Windows jar](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.24.0/26.2/terrain-diffusion-mc-3.24.0-windows%2B26.2.jar), [CUDA script](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.24.0/26.2/cuda/get-3.24.0-cuda-jar.bat), [CPU script](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.24.0/26.2/cpu/get-3.24.0-cpu-jar.bat). The table above and the links below are for 26.3.
+**On Minecraft 26.2**, use the same files from [`releases/3.25.0/26.2/`](releases/3.25.0/26.2/): [Windows jar](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.25.0/26.2/terrain-diffusion-mc-3.25.0-windows%2B26.2.jar), [CUDA script](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.25.0/26.2/cuda/get-3.25.0-cuda-jar.bat), [CPU script](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.25.0/26.2/cpu/get-3.25.0-cpu-jar.bat). The table above and the links below are for 26.3.
 
-On Windows, download [`get-3.24.0-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.24.0/26.3/cuda/get-3.24.0-cuda-jar.bat) (or [`get-3.24.0-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.24.0/26.3/cpu/get-3.24.0-cpu-jar.bat)) and double-click it. It downloads the jar's parts from [`releases/3.24.0/26.3/`](releases/3.24.0/26.3/), joins them and checks the result. You can also build them yourself with `./gradlew build` (Java 25), adding `-Pmc=26.2` for Minecraft 26.2. Put the jar in your Minecraft `mods/` folder.
+On Windows, download [`get-3.25.0-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.25.0/26.3/cuda/get-3.25.0-cuda-jar.bat) (or [`get-3.25.0-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.25.0/26.3/cpu/get-3.25.0-cpu-jar.bat)) and double-click it. It downloads the jar's parts from [`releases/3.25.0/26.3/`](releases/3.25.0/26.3/), joins them and checks the result. You can also build them yourself with `./gradlew build` (Java 25), adding `-Pmc=26.2` for Minecraft 26.2. Put the jar in your Minecraft `mods/` folder.
 
 Every earlier build is kept in [`releases/archived releases/`](releases/archived%20releases/); see [`releases/README.md`](releases/README.md).
 
@@ -360,6 +361,7 @@ Short summaries. Settings and details are in [CHANGELOG.md](CHANGELOG.md).
 - **Hollow Peaks (3.22.0):** crystal caverns, underground waterfalls and magma caves inside mountains, small finds, mineshaft lights. `caves.mountain_rooms`, `caves.small_finds`, `/td-rooms`.
 - **Compass and Chart (3.23.0):** support for compass mods, Xaero's Minimap, JourneyMap, BlueMap and more structure mods.
 - **Prospector's Notes (3.24.0):** ore depth page in JEI, TTD's chests in Just Enough Resources.
+- **The Great Kingdom (3.25.0):** the Underkingdom becomes a kingdom four times as wide, with a great forge and dungeon below, an outer wall, an avenue of kings, a military base, villages, an inn and a deep quarry.
 
 ---
 

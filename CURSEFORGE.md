@@ -64,6 +64,14 @@ The sea floor has real shape: continental shelves in turquoise water that end at
 ### The Underkingdom
 A walled underground city that fills the biggest Underlands caverns: a central keep under a copper roof, docks, bridges, houses and wall towers with their own loot. Since 3.21 it also has a guarded **throne hall**, a hidden **royal vault** that opens with a Royal Key, a market, smithies, a library and a temple, villagers and guards, and city lighting.
 
+Since 3.25 the city is only the middle of a **great kingdom** about four times as wide:
+- **Great forge:** a domed hall under the city with a giant sword over the crucible, colossal stone smiths, lava-spitting beasts, and chests with enchanted weapons, eight of them with names of their own.
+- **Dungeon:** up to three levels below the forge, with cells, crypts, spawner dens, a treasury and a dragon skeleton.
+- **Outer wall:** towers and soul fire watchtowers all the way around, and a great gatehouse at the end of an **avenue of kings** lined with colossal armed statues.
+- **Life inside the wall:** a military base with war horses and beast pens, two villages, slums, a travelers' inn with a stable, and an aqueduct.
+- **Quarry:** a terraced pit about 100 blocks deep with cranes, scaffolding and a stair winding down its side.
+- **Roof of the cavern:** hanging towers, a golden sun, crystals and glowing vines.
+
 ### Fjords and mountain passes
 Cold coasts can have **fjords**, long steep-walled valleys flooded by the sea. Low saddles between mountains can hold a **Mountain Pass Gatehouse**, a curtain wall with a gate and two towers across the road.
 
