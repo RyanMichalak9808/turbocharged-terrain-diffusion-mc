@@ -47,6 +47,8 @@ public final class MountainCaveDecor {
     private static final BlockState SMOOTH_BASALT = Blocks.SMOOTH_BASALT.defaultBlockState();
     private static final BlockState BASALT = Blocks.BASALT.defaultBlockState();
     private static final BlockState BLACKSTONE = Blocks.BLACKSTONE.defaultBlockState();
+    /** Side of the grid cells that hold at most one lava vent each. */
+    private static final int VENTS = 10;
     private static final BlockState MAGMA = Blocks.MAGMA_BLOCK.defaultBlockState();
     private static final BlockState OBSIDIAN = Blocks.OBSIDIAN.defaultBlockState();
     private static final BlockState AMETHYST = Blocks.AMETHYST_BLOCK.defaultBlockState();
@@ -115,6 +117,7 @@ public final class MountainCaveDecor {
                 shell(level, r, p, x, z);
                 if (r.theme == Theme.MAGMA) columns(level, r, p, x, z, h);
                 if (r.hasLake()) lake(level, r, p, x, z);
+                if (r.theme == Theme.MAGMA && h < 1.02f) vent(level, r, p, x, z);
             }
         }
         for (int[] f : r.falls) {
@@ -135,10 +138,15 @@ public final class MountainCaveDecor {
             float d = r.distance(x, y, z);
             if (d < -4 || d > 3) continue;
             BlockState s = level.getBlockState(p.set(x, y, z));
-            if (!s.is(BlockTags.BASE_STONE_OVERWORLD)) continue;
+            if (!s.is(BlockTags.BASE_STONE_OVERWORLD) && !frozen(s) && !(r.theme == Theme.MAGMA && s.is(Blocks.DRIPSTONE_BLOCK))) continue;
             BlockState t = skin(r, x, y, z);
             if (t != null && t != s) level.setBlock(p, t, 2);
         }
+    }
+
+    /** Cold mountains cover their cave floors with snow and ice, which has no place in these rooms. */
+    private static boolean frozen(BlockState s) {
+        return s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.POWDER_SNOW) || s.is(BlockTags.ICE);
     }
 
     private static BlockState skin(Room r, int x, int y, int z) {
@@ -157,7 +165,7 @@ public final class MountainCaveDecor {
                 return h < 0.35f ? TUFF : h < 0.4f ? CALCITE : null;
             }
             default -> {
-                if (patch > 1.4f && h < 0.55f) return MAGMA;
+                if (patch > 1.2f && h < 0.55f) return MAGMA;
                 if (patch > 0.1f) return h < 0.75f ? BLACKSTONE : SMOOTH_BASALT;
                 return h < 0.8f ? BASALT : BLACKSTONE;
             }
@@ -198,6 +206,29 @@ public final class MountainCaveDecor {
         float glow = (float) (Math.sin(x * 0.7f + r.phase2) + Math.sin(z * 0.8f + r.phase1));
         if (glow > 1.1f && h < 0.4f) return h < 0.22f ? GLOW_WATER : GLOW_GREEN;
         return h < 0.5f ? CLAY : h < 0.8f ? GRAVEL : PRISMARINE;
+    }
+
+    /** Small holes with glowing lava in the floor of a magma cave, ringed with magma, so its far side is not black. */
+    private static void vent(WorldGenLevel level, Room r, BlockPos.MutableBlockPos p, int x, int z) {
+        if (r.lakeSpread(x, z) < 1 + 5f / r.lakeRadius) return;
+        int gx = Math.floorDiv(x, VENTS), gz = Math.floorDiv(z, VENTS);
+        if (hash(r, gx, 21, gz) > 0.6f) return;
+        float dx = x - gx * VENTS - 2.5f - hash(r, gx, 22, gz) * (VENTS - 6), dz = z - gz * VENTS - 2.5f - hash(r, gx, 23, gz) * (VENTS - 6);
+        float d = dx * dx + dz * dz;
+        if (d > 5) return;
+        int y = r.floorY + 2;
+        while (y > r.floorY - 4 && level.getBlockState(p.set(x, y, z)).isAir()) y--;
+        if (y == r.floorY + 2 || y == r.floorY - 4) return;
+        BlockState ground = level.getBlockState(p);
+        if (!ground.is(BlockTags.BASE_STONE_OVERWORLD) && !ground.is(BlockTags.BASE_STONE_NETHER)
+                && !ground.is(Blocks.SMOOTH_BASALT) && !ground.is(Blocks.MAGMA_BLOCK)) return;
+        boolean held = d < 1.3f && level.getBlockState(p.set(x, y - 1, z)).isSolidRender();
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            if (!held) break;
+            BlockState s = level.getBlockState(p.set(x + side.getStepX(), y, z + side.getStepZ()));
+            held = s.isSolidRender() || s.is(Blocks.LAVA);
+        }
+        level.setBlock(p.set(x, y, z), held ? LAVA : MAGMA, 2);
     }
 
     /** One column of a fall: a source in the roof, sealed by rock at its sides, then falling liquid to the lake. */

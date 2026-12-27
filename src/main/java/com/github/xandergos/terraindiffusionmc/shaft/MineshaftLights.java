@@ -17,7 +17,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
  * leaves long stretches black; this lights about {@value #SHARE} of the others, on the beam as vanilla does.
  */
 public final class MineshaftLights {
-    static final float SHARE = 0.4f;
+    static final float SHARE = 0.6f;
 
     private MineshaftLights() {
     }

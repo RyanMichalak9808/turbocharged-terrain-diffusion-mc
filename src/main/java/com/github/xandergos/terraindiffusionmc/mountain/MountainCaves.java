@@ -381,7 +381,7 @@ public final class MountainCaves {
         float pick = r.next();
         Theme theme = volcanic.test(x, z)
                 ? pick < 0.65f ? Theme.MAGMA : pick < 0.85f ? Theme.CRYSTAL : Theme.WATERFALL
-                : pick < 0.44f ? Theme.CRYSTAL : pick < 0.84f ? Theme.WATERFALL : Theme.MAGMA;
+                : pick < 0.38f ? Theme.CRYSTAL : pick < 0.74f ? Theme.WATERFALL : Theme.MAGMA;
         float phase1 = r.next() * 6.283f, phase2 = r.next() * 6.283f;
         long roomSeed = r.nextLong();
         float inner = Math.min(rx, rz);
