@@ -151,6 +151,10 @@ final class KRoyal {
         return new int[]{g.cx - 10, g.F - DEPTH + 1, g.cz - 1, g.cx - 7, g.F - DEPTH + 3, g.cz + 1};
     }
 
+    /** What lies on the shelves of the vault; three items on each. */
+    private static final String[] SHOW = {"gold_ingot,golden_helmet,gold_ingot", "emerald,golden_sword,emerald", "amethyst_shard,diamond,amethyst_shard", "raw_gold,clock,raw_gold",
+            "golden_apple,gold_ingot,golden_apple", "lapis_lazuli,golden_horse_armor,lapis_lazuli", "golden_boots,emerald,golden_leggings", "gold_nugget,golden_chestplate,gold_nugget", "quartz,spyglass,quartz", "gold_ingot,diamond,gold_ingot"};
+
     private void vault() {
         int b0 = F - DEPTH;
         // antechamber
@@ -174,7 +178,8 @@ final class KRoyal {
         for (int z = d[2]; z <= d[5]; z++) for (int y = d[1]; y <= d[4]; y++) {
             boolean lock = z == cz && y == d[1] + 1;
             c.set(d[3], y, z, lock ? "lodestone" : "waxed_oxidized_copper");
-            for (int x = d[0]; x < d[3]; x++) c.set(x, y, z, "bedrock");
+            for (int x = d[0] + 1; x < d[3]; x++) c.set(x, y, z, "bedrock");
+            c.set(d[0], y, z, lock ? "lodestone" : "waxed_oxidized_copper");
         }
         c.set(cx - 5, b0 + 4, cz - 2, "soul_lantern[hanging=true]");
         c.set(cx - 5, b0 + 4, cz + 2, "soul_lantern[hanging=true]");
@@ -213,6 +218,16 @@ final class KRoyal {
                 c.set(x, b0 + 6, cz + 7 * s, P.lantern(true));
             }
             c.set(cx - 21, b0 + 6, cz + 2 * s, P.lantern(true));
+            // the crown's valuables on show along both long walls, between gilded panels
+            for (int x = cx - 30; x <= cx - 12; x++) for (int y = 4; y <= 5; y++) {
+                boolean shelf = (x - cx + y & 1) == 0;
+                c.set(x, b0 + y, cz + 10 * s, shelf ? "dark_oak_shelf[facing=" + in + "]#rack:" + SHOW[(int) (g.h3(x, y, cz * s, 173) * SHOW.length)] : "gilded_blackstone");
+            }
+        }
+        // the regalia behind the dais
+        for (int z = -4; z <= 4; z++) for (int y = 3; y <= 5; y++) {
+            boolean shelf = (z + y & 1) == 0;
+            c.set(cx - 31, b0 + y, cz + z, shelf ? "dark_oak_shelf[facing=east]#rack:" + (y == 4 ? "golden_sword,golden_helmet,golden_sword" : z == 0 ? "emerald,diamond,emerald" : "gold_ingot,golden_chestplate,gold_ingot") : "gold_block");
         }
     }
 

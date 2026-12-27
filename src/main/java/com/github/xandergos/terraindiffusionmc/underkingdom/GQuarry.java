@@ -63,8 +63,8 @@ final class GQuarry {
             double t = a * RING;
             boolean post = Math.floorMod((int) t, 12) < 2;
             int g = c.ground(u, v), h = (post ? 9 : 7) + (int) (c.p.n2(c.x(u, v) / 5.0, c.z(u, v) / 5.0, 50) * 2);
-            boolean rail = Math.abs(CU + u - GRail.LINE_U) <= 5 && v > 0;
-            for (int y = -2; y <= h; y++) if (!(rail && y > 0 && y < 7 && Math.abs(CU + u - GRail.LINE_U) <= 2)) c.b(u, g + y, v, post ? "@tuff" : y < 3 ? "@rough" : y == h ? "cobbled_deepslate" : "@wall");
+            boolean rail = Math.abs(CU + u - GRail.LINE_U) <= 2 && v > 0;
+            for (int y = -2; y <= h; y++) if (!(rail && y > 0 && y < 7 && Math.abs(CU + u - GRail.LINE_U) <= 1)) c.b(u, g + y, v, post ? "@tuff" : y < 3 ? "@rough" : y == h ? "cobbled_deepslate" : "@wall");
             if (post && Math.floorMod((int) t, 12) == 0) c.lamp(u, g + h + 1, v, false, false);
         }
     }

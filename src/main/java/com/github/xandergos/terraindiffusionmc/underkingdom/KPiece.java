@@ -138,11 +138,14 @@ public class KPiece extends StructurePiece {
         }
     }
 
-    /** What a tagged block holds: "loot/x" a loot table, "key" the royal keys, "royal" the reward vault, "ledger:place" the hint book. */
+    /** What a tagged block holds: "loot/x" a loot table, "key" the keys of the royal vault, "royal" the reward vault, "ledger:place" the hint book. */
     private static void fill(WorldGenLevel level, BlockPos pos, RandomSource rnd, String tag) {
         var be = level.getBlockEntity(pos);
         if (tag.startsWith("loot/")) RandomizableContainer.setBlockEntityLootTable(level, rnd, pos.immutable(), loot(tag.substring(5)));
-        else if (tag.equals("key") && be instanceof net.minecraft.world.Container box) box.setItem(13, KVault.key(KVault.KEYS));
+        else if (tag.equals("key") && be instanceof net.minecraft.world.Container box) {
+            box.setItem(12, KVault.doorKey(KVault.KEYS));
+            box.setItem(14, KVault.key(KVault.KEYS));
+        }
         else if (tag.equals("royal") && be instanceof net.minecraft.world.level.block.entity.vault.VaultBlockEntity vault) KVault.configure(vault);
         else if (tag.startsWith("spawner:") && be instanceof net.minecraft.world.level.block.entity.SpawnerBlockEntity spawner) {
             spawner.setEntityId(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(net.minecraft.resources.Identifier.withDefaultNamespace(tag.substring(8))), rnd);

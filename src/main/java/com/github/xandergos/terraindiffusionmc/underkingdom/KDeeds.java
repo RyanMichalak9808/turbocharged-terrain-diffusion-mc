@@ -96,6 +96,7 @@ public final class KDeeds {
         if (sight == null && Math.hypot(u, v) < p.Rc) {
             KGen g = cityAt(level, pos);
             if (g != null) sight = indoors(g, pos);
+            if ("vault".equals(sight)) KVault.watch(level, g);
             if ("map_room".equals(sight)) hangMap(level, p, g);
         }
         if (sight != null || y < GPlan.ROOF && y > -110 && p.inside(pos.getX(), pos.getZ()) > 4) award(player, "root");
@@ -287,7 +288,7 @@ public final class KDeeds {
                 default -> part.name.endsWith(" wall") && !part.name.startsWith("quarry") || part.name.endsWith("turret") ? MapColor.COLOR_GRAY : null;
             };
             if (c == null) continue;
-            int inset = part.name.equals("king") ? 4 : part.name.equals("river") ? 9 : part.name.startsWith("viaduct") ? 3 : 2;
+            int inset = part.name.equals("king") ? 4 : part.name.equals("river") ? 9 : part.name.startsWith("viaduct") ? 1 : 2;
             for (int x = part.x0 + inset; x <= part.x1 - inset; x += 2) for (int z = part.z0 + inset; z <= part.z1 - inset; z += 2) {
                 int u = p.u(x, z), v = p.v(x, z), i = (int) Math.round(u / SCALE) + SIZE / 2, j = SIZE / 2 - (int) Math.round((v - MIDDLE) / SCALE);
                 if (i < 4 || j < 4 || i >= SIZE - 4 || j >= SIZE - 4) continue;

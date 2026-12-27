@@ -103,9 +103,12 @@ final class GForge {
                 String m = null;
                 if (head || horn || butt) m = horn ? "waxed_cut_copper" : "@black";
                 if (head && Math.abs(dy - 2.4) < 0.9 && Math.abs(ao - 2.4) < 0.9 && d < 50.5) m = "shroomlight";
-                if (jaw && head) m = ao > 2 ? "polished_blackstone" : d < 50 ? null : "magma_block";
+                if (jaw && head) m = ao > 2 ? "polished_blackstone" : d < 50 ? null : "lava[level=0]";
+                // behind the fall the whole shaft is full of it, up to the throat of the beast
+                if (d >= 50 && d <= R && ao < 3 && (y < mouth - 2 || m == null && y < mouth)) m = "lava[level=8]";
                 if (m != null) c.b(su * i, y, sv * j, m);
             }
+            if (d >= 50 && d <= R && Math.abs(off) < 3) c.b(su * i, 0, sv * j, "lava[level=0]");
             // the fall, from the open mouth into the channel
             if (Math.abs(off) < 1.6 && d >= 47.4 && d < 50) for (int y = 0; y <= mouth - 1; y++) c.b(su * i, y, sv * j, y == 0 || y == mouth - 1 ? "lava[level=0]" : "lava[level=8]");
         }
@@ -229,7 +232,10 @@ final class GForge {
         c.chest(0, 5, 14, 0, "forge_legend");
         c.soulFire(-3, 4, 14);
         c.soulFire(3, 4, 14);
-        for (int s = -1; s <= 1; s += 2) c.being(s * 12, 4, 0, "royal_guard");
+        for (int s = -1; s <= 1; s += 2) {
+            c.being(s * 12, 4, 0, "royal_guard");
+            for (int t = -1; t <= 1; t += 2) c.being(s * 6, 4, t * 13, s == t ? "villager:armorer" : "villager:weaponsmith");
+        }
     }
 
     /** The great sword, tip down: its lower third still glows from the crucible. */
@@ -323,6 +329,8 @@ final class GForge {
         c.barrel(0, 1, 2, "forge");
         c.chest(0, 1, -2, 0, "forge");
         c.being(0, 1, 0, kind > 0 ? "villager:weaponsmith" : "villager:toolsmith");
+        c.being(-4, 1, -1, "villager:armorer");
+        c.being(4, 1, -1, kind > 0 ? "villager:toolsmith" : "villager:weaponsmith");
     }
 
     /** An anvil the size of a house, with a blade on it that is still glowing (or the hammer that shaped it). */
@@ -342,6 +350,7 @@ final class GForge {
             c.box(-1, 9, -3, 1, 12, -1, "@armor");
             c.beam(0, 10, 1, 0, 10, 7, "stripped_crimson_stem");
         }
+        c.being(blade ? -4 : 4, 1, 7, blade ? "villager:weaponsmith" : "villager:toolsmith");
         // the stool to climb up to it
         for (int k = 0; k < 7; k++) c.stair(5 * (blade ? 1 : -1), 1 + k, -7 + k, "polished_blackstone_bricks", 0, false);
         for (int k = 1; k < 7; k++) c.box(5 * (blade ? 1 : -1), 1, -7 + k, 5 * (blade ? 1 : -1), k, -7 + k, "@black");
@@ -360,6 +369,7 @@ final class GForge {
             }
         }
         for (int u = -2; u <= 2; u++) c.b(u, 2, 6, "iron_bars");
+        for (int s = -1; s <= 1; s += 2) c.being(2 * s, 1, 8, s > 0 ? "villager:armorer" : "villager:mason");
         for (int s = -1; s <= 1; s += 2) c.box(5 * s, 1, 5, 6 * s, 1 + (s + 1) / 2, 6, "coal_block");
     }
 

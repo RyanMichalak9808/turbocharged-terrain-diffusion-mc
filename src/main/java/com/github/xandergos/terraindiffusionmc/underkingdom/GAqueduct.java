@@ -13,14 +13,14 @@ final class GAqueduct {
     }
 
     static void layout(GPlan p) {
-        int u0 = start(p), end = u0;
-        while (end < p.Rw + 60 && p.inside(p.x(end, SIDE), p.z(end, SIDE)) > -6) end++;
-        int last = end;
+        // it starts at a tower on the far bank of the moat, where the cavern's wall comes down
+        double out = p.Rw + 28;
+        int u0 = start(p), spring = (int) Math.round(Math.sqrt(out * out - SIDE * SIDE)), last = spring - 6;
         for (int u = u0; u <= last; u += BUILD) {
             int a = u, b = Math.min(last, u + BUILD - 1);
             p.add(GPart.local(p, "aqueduct", 0, SIDE, 0, a - 1, -6, b + 1, 6, true, c -> run(c, a, b, u0, last)));
         }
-        p.add(GPart.local(p, "aqueduct spring", last, SIDE, 0, -14, -14, 14, 14, true, GAqueduct::spring));
+        p.add(GPart.local(p, "aqueduct spring", spring, SIDE, 0, -14, -14, 14, 14, true, GAqueduct::spring));
         p.add(GPart.local(p, "cistern", u0 - 10, SIDE, 0, 11, 11, true, GAqueduct::cistern));
     }
 
@@ -51,6 +51,8 @@ final class GAqueduct {
                     if (m != null) c.b(u, y, v, m);
                     else c.e(u, y, v);
                 }
+                // where the roof comes down over the last arches it is cut back
+                if (u > c.p.Rw) for (int y = TOP + 2; y <= TOP + 5; y++) c.e(u, y, v);
             }
             if (pier && k == 1 && !wall && u < last - 3) for (int s = -1; s <= 1; s += 2) c.lamp(s * 0 + u, TOP - 3, s * 4, true, true);
         }
@@ -64,28 +66,75 @@ final class GAqueduct {
         }
     }
 
-    /** Where the water comes from: a shoulder of living rock from the ground to the roof, with a barred spring in its face. */
+    /**
+     * Where the water comes from: a tall round tower between the outer bank of the moat and the living rock of the cavern's wall.
+     * The spring breaks out of the rock in its top chamber, fills a basin and leaves through a barred mouth into the channel; a
+     * door on the bank and a ladder from floor to floor lead up to it. The city lies toward -u.
+     */
     private static void spring(GCanvas c) {
-        for (int a = -14; a <= 14; a++) for (int v = -14; v <= 14; v++) {
-            int u = a, x = c.x(u, v), z = c.z(u, v), g = c.ground(u, v), top = Math.max(c.roof(u, v), TOP + 9);
-            double d = Math.hypot(u - 3, v), rough = 6 * (c.p.n2(x / 7.0, z / 7.0, 231) - 0.5);
-            for (int y = Math.min(g, 0) - 2; y <= top; y++) {
-                double foot = Math.max(0, 1 - (y - g) / 16.0), head = Math.max(0, 1 - (top - y) / 14.0);
-                double ledge = 3 * (c.p.n2(x / 9.0 + y / 6.0, z / 9.0 - y / 8.0, 232) - 0.5);
-                if (d > 9 + rough + ledge + 3 * foot * foot + 3 * head * head) continue;
-                int av = Math.abs(v);
-                if (av <= 2 && u <= 5 && y >= TOP - 1 && y <= TOP + 3 - (av == 2 ? 1 : 0)) {
-                    c.b(u, y, v, y == TOP - 1 ? (v == 0 && Math.floorMod(u, 4) == 0 ? "sea_lantern" : "deepslate_tiles") : y == TOP ? "water[level=0]" : u == 1 && av != 1 ? "iron_bars" : "minecraft:air");
-                } else c.b(u, y, v, "@wild");
+        double R = 8.4, in = 5.4;
+        int top = TOP + 9;
+        for (int u = -14; u <= 14; u++) for (int v = -14; v <= 14; v++) {
+            double d = Math.hypot(u, v), a = Math.atan2(v, u) * 4 / Math.PI;
+            int x = c.x(u, v), z = c.z(u, v), roof = c.roof(u, v), g = Math.min(c.ground(u, v), 0);
+            if (d > 13.5) continue;
+            boolean rib = Math.abs(a - Math.rint(a)) * d * Math.PI / 4 < 1.1, reached = false;
+            for (int y = g - 3; y <= Math.max(roof, top); y++) {
+                double out = R + 2.6 * Math.max(0, 1 - Math.max(0, y) / 16.0) + (rib && y < TOP - 4 ? 1 : 0) + (y > TOP + 5 ? Math.min(4.5, GWall.flare(Math.max(roof, top) - y)) + 1.4 * (c.p.n2((x + y) / 4.0, (z - y) / 4.0, 231) - 0.5) : 0);
+                if (d > out) continue;
+                reached = y >= roof - 1;
+                if (d <= in && y > 0 && y <= TOP + 6 - (int) (d / 2.6)) {
+                    boolean chamber = y > TOP, floor = y == 0 || y < TOP - 4 && y % 11 == 0;
+                    if (y <= TOP && y >= TOP - 3) c.b(u, y, v, y == TOP ? "polished_tuff" : "prismarine_bricks");
+                    else if (!chamber && floor) c.b(u, y, v, "@floor");
+                    else c.e(u, y, v);
+                    continue;
+                }
+                int storey = Math.floorMod(y, 11);
+                boolean slit = !rib && y > 11 && y < TOP - 4 && storey >= 4 && storey <= 7 && Math.abs(Math.abs(a - Math.floor(a)) - 0.5) < 0.09 && u < 2 && y < roof - 3;
+                c.b(u, y, v, y <= 0 ? "@rough" : slit ? d > R - 1.5 ? "light_blue_stained_glass" : "sea_lantern" : y > TOP + 7 ? "@wild"
+                        : y == TOP - 4 || y == TOP + 6 ? "waxed_oxidized_cut_copper" : storey == 0 || y == TOP + 7 ? "polished_tuff" : rib && d > R - 1 ? "@tuff" : y < 6 ? "@rough" : "@wall");
             }
+            if (reached) c.up(x, c.y(Math.max(roof, top)), z, "deepslate");
         }
-        // the masons' arch in front of it
-        for (int u = -10; u <= -8; u++) for (int v = -4; v <= 4; v++) for (int y = TOP - 1; y <= TOP + 6; y++) {
-            boolean in = GCanvas.arch(v, y - TOP, 2, 2);
-            if (in && y > TOP) c.b(u, y, v, "minecraft:air");
-            else if (!in && y >= TOP && Math.hypot(v, Math.max(0, y - TOP - 2)) < 4.3) c.b(u, y, v, y == TOP + 6 || Math.abs(v) == 3 ? "polished_tuff" : "@tuff");
+        c.ring(0, 0, 0, 0, -1, in, "@floor");
+        // the basin, and the fall that feeds it from a cleft in the rock at the back
+        c.ring(0, TOP - 1, TOP - 1, 0, -1, 3.4, "sea_lantern");
+        c.ring(0, TOP, TOP, 0, -1, 3.4, "water[level=0]");
+        for (int v = -2; v <= 2; v++) for (int y = TOP - 1; y <= TOP + 6; y++) for (int u = 4; u <= 8; u++) {
+            boolean cleft = u <= 6 && Math.abs(v) <= 1 && y >= TOP && y <= TOP + 4;
+            c.b(u, y, v, !cleft ? "@wild" : u == 4 || y == TOP ? "water[level=" + (y == TOP ? 0 : 8) + "]" : y == TOP + 4 && u == 5 ? "water[level=0]" : "@wild");
         }
-        for (int s = -1; s <= 1; s += 2) c.lamp(-11, TOP + 2, 3 * s, true, false);
+        for (int v = -1; v <= 1; v++) c.b(4, TOP + 4, v, "water[level=1]");
+        // the mouth: a framed arch over the channel, with bars that keep out what lives in the springs
+        for (int u = -11; u <= -3; u++) for (int v = -4; v <= 4; v++) for (int y = TOP - 1; y <= TOP + 5; y++) {
+            int av = Math.abs(v);
+            boolean way = av <= 2 && y >= TOP && y <= TOP + 3 - av / 2;
+            if (way) c.b(u, y, v, y == TOP ? "water[level=0]" : u == -7 ? "iron_bars" : "minecraft:air");
+            else if (av <= 2 && y == TOP - 1) c.b(u, y, v, "deepslate_tiles");
+            else if (u <= -7 && u >= -9 && y >= TOP) c.b(u, y, v, y == TOP + 5 || av == 4 ? "polished_tuff" : "waxed_oxidized_cut_copper");
+        }
+        // ladder shaft on the side away from the fall
+        for (int y = 1; y <= TOP; y++) {
+            c.b(0, y, 5, "polished_blackstone_bricks");
+            c.b(0, y, 4, "ladder[facing=" + c.dir(2) + ",waterlogged=false]");
+        }
+        for (int y = 0; y < TOP - 6; y += 11) {
+            c.lamp(3, y + 1, -3, true, false);
+            GMason.goods(c, -3, y + 1, -2, y / 11 * 3 + 5);
+        }
+        for (int s = -1; s <= 1; s += 2) c.lamp(-3, TOP + 1, 4 * s, true, false);
+        // the door on the bank
+        for (int v = 4; v <= 12; v++) for (int u = -1; u <= 4; u++) for (int y = 0; y <= 5; y++) {
+            boolean way = y > 0 && GCanvas.arch(u - 2, y - 1, 1.4, 2);
+            if (v == 4 && u < 1) continue;
+            if (way) c.e(u, y, v);
+            else if (y == 0 && u > 0 && u < 4) {
+                c.leg(u, 0, v, "@rough");
+                c.b(u, 0, v, "polished_tuff");
+            } else if (v == 9) c.b(u, y, v, "polished_blackstone_bricks");
+        }
+        for (int s = -1; s <= 1; s += 2) c.lamp(2 + 2 * s, 1, 11, true, false);
     }
 
     /** A round basin with pillars; the fall comes down on its far side. */

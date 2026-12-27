@@ -30,7 +30,8 @@ final class GCeiling {
             int u = gu * n + (int) (s * 18) - 9, v = gv * n + (int) (t * 18) - 9;
             double d = Math.hypot(u, v);
             if (d < p.Rc + 24 || d > p.Rw - 34 || Math.hypot(u, v - sun) < 62 || v > 0 && Math.abs(u) < 52 && v > p.Rw - 90 || Math.hypot(u - GGardens.U, v - GGardens.V) < 50 || Math.hypot(u - GHalls.MAGE_U, v - GHalls.MAGE_V) < 18) continue;
-            boolean near = false;
+            // the sky over the quarry belongs to its cranes
+            boolean near = Math.hypot(u - GPlan.QUARRY_U, v - GPlan.QUARRY_V) < GPlan.QUARRY_R + 34;
             for (int[] g : GROUPS) {
                 if (Math.hypot(u - g[0], v - g[1]) < 54) near = true;
             }

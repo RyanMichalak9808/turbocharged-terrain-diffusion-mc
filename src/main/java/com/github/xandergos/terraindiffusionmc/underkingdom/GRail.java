@@ -16,14 +16,14 @@ final class GRail {
     }
 
     static void layout(GPlan p) {
-        for (int t = 0; t < TURN - 6; t += 32) {
-            int a = t, b = Math.min(TURN - 6, t + 32);
-            p.add(GPart.local(p, "viaduct", START, BASE_V, 3, -6, a, 6, b - 1, true, c -> line(c, a, b, true)));
+        for (int t = 0; t < TURN - 3; t += 32) {
+            int a = t, b = Math.min(TURN - 3, t + 32);
+            p.add(GPart.local(p, "viaduct", START, BASE_V, 3, -3, a, 3, b - 1, true, c -> line(c, a, b, true)));
         }
-        p.add(GPart.local(p, "viaduct bend", LINE_U, BASE_V, 0, 6, 6, true, GRail::bend));
-        for (int t = 7; t <= LAST; t += 32) {
+        p.add(GPart.local(p, "viaduct bend", LINE_U, BASE_V, 0, 3, 3, true, GRail::bend));
+        for (int t = 4; t <= LAST; t += 32) {
             int a = t, b = Math.min(LAST + 1, t + 32);
-            p.add(GPart.local(p, "viaduct", LINE_U, BASE_V, 2, -6, a, 6, b - 1, true, c -> line(c, a, b, false)));
+            p.add(GPart.local(p, "viaduct", LINE_U, BASE_V, 2, -3, a, 3, b - 1, true, c -> line(c, a, b, false)));
         }
         // the siege works open straight onto their platform
         stop(p, START - 158, true, -1, 0, 11, false);
@@ -36,64 +36,64 @@ final class GRail {
     private static boolean pillar(GPlan p, int t, boolean first) {
         int u = first ? START - t : LINE_U, v = first ? BASE_V : BASE_V - t;
         if (Math.floorMod(t, STEP) != (first ? 0 : 8) || t < 0 || t > (first ? TURN - 8 : LAST)) return false;
-        for (int o = -5; o <= 5; o += 5) if (p.road(first ? u : u + o, first ? v + o : v) < 2.5) return false;
+        for (int o = -2; o <= 2; o += 2) if (p.road(first ? u : u + o, first ? v + o : v) < 2.5) return false;
         return true;
     }
 
     private static void line(GCanvas c, int from, int to, boolean first) {
-        int end = first ? TURN - 6 : LAST;
+        int end = first ? TURN - 3 : LAST;
         String along = "[shape=" + (c.axis('v') == 'z' ? "north_south" : "east_west") + "]";
         for (int t = from; t < to; t++) {
             int a = t, b = t;
             while (a > t - 40 && !pillar(c.p, a, first)) a--;
             while (b < t + 40 && !pillar(c.p, b, first)) b++;
             double span = (b - a) / 2.0, x = span == 0 ? 1 : (t - (a + b) / 2.0) / span;
-            int under = DECK - 2 - (int) Math.round(6 * (1 - GCanvas.arc(x)));
+            int under = DECK - 2 - (int) Math.round(5 * (1 - GCanvas.arc(x)));
             boolean leg = t - a <= 1 && pillar(c.p, a, first) || b - t <= 1 && pillar(c.p, b, first);
-            for (int o = -5; o <= 5; o++) {
+            for (int o = -2; o <= 2; o++) {
                 int ao = Math.abs(o);
-                for (int y = under; y < DECK; y++) c.b(o, y, t, y == DECK - 1 && ao == 5 ? "polished_tuff" : y == under && ao == 5 ? "tuff_bricks" : "@wall");
-                if (leg && ao >= 2) for (int y = under; y > c.ground(o, t) - 3; y--) c.b(o, y, t, y % 7 == 3 ? "polished_tuff" : "@wall");
+                for (int y = under; y < DECK; y++) c.b(o, y, t, y == DECK - 1 && ao == 2 ? "polished_tuff" : y == under && ao == 2 ? "tuff_bricks" : "@wall");
+                if (leg) for (int y = under; y > c.ground(o, t) - 3; y--) c.b(o, y, t, y % 7 == 3 ? "polished_tuff" : "@wall");
                 boolean power = t % 7 < 2;
-                c.b(o, DECK, t, ao == 5 ? "polished_tuff" : ao == 2 ? power ? "redstone_block" : "spruce_planks" : ao == 0 && t % 7 == 0 ? "waxed_cut_copper" : "polished_deepslate");
+                c.b(o, DECK, t, ao == 2 ? "polished_tuff" : ao == 1 ? power ? "redstone_block" : "spruce_planks" : t % 7 == 0 ? "waxed_cut_copper" : "polished_deepslate");
                 for (int y = 1; y <= 4; y++) c.e(o, DECK + y, t);
-                if (ao == 2) c.b(o, DECK + 1, t, power ? "powered_rail" + along.replace("]", ",powered=true]") : "rail" + along);
-                if (ao == 5) {
+                if (ao == 1) c.b(o, DECK + 1, t, power ? "powered_rail" + along.replace("]", ",powered=true]") : "rail" + along);
+                if (ao == 2) {
                     c.b(o, DECK + 1, t, t % STEP == 0 ? "polished_blackstone_bricks" : "deepslate_brick_wall");
                     if (t % STEP == 0) c.lamp(o, DECK + 2, t, false, false);
                 }
             }
-            if (t == (first ? 0 : end)) for (int o = -4; o <= 4; o++) {
-                c.b(o, DECK + 1, t, Math.abs(o) == 2 ? "waxed_copper_block" : "polished_blackstone_bricks");
-                if (Math.abs(o) != 2) c.b(o, DECK + 2, t, "deepslate_brick_slab[type=bottom]");
+            if (t == (first ? 0 : end)) for (int o = -1; o <= 1; o++) {
+                c.b(o, DECK + 1, t, Math.abs(o) == 1 ? "waxed_copper_block" : "polished_blackstone_bricks");
+                if (o == 0) c.b(o, DECK + 2, t, "deepslate_brick_slab[type=bottom]");
             }
         }
     }
 
     /** The quarter turn. Here u runs right and v toward the gate; the tracks come from the right and leave toward the back. */
     private static void bend(GCanvas c) {
-        for (int u = -6; u <= 6; u++) for (int v = -6; v <= 6; v++) {
-            if (Math.abs(u) > 5 && !(u == 6 && Math.abs(v) <= 5) || Math.abs(v) > 5 && !(v == -6 && Math.abs(u) <= 5)) continue;
-            boolean rim = u == -5 || v == 5 || u >= 5 && v <= -5;
-            for (int y = Math.abs(u) <= 5 && Math.abs(v) <= 5 && Math.abs(u) > 1 && Math.abs(v) > 1 ? c.ground(u, v) - 3 : DECK - 4; y < DECK; y++) c.b(u, y, v, y == DECK - 1 && rim ? "polished_tuff" : "@wall");
+        for (int u = -3; u <= 3; u++) for (int v = -3; v <= 3; v++) {
+            if (Math.abs(u) > 2 && !(u == 3 && Math.abs(v) <= 2) || Math.abs(v) > 2 && !(v == -3 && Math.abs(u) <= 2)) continue;
+            boolean rim = u == -2 || v == 2 || u >= 2 && v <= -2;
+            for (int y = Math.abs(u) <= 2 && Math.abs(v) <= 2 ? c.ground(u, v) - 3 : DECK - 4; y < DECK; y++) c.b(u, y, v, y == DECK - 1 && rim ? "polished_tuff" : "@wall");
             c.b(u, DECK, v, rim ? "polished_tuff" : "polished_deepslate");
             for (int y = 1; y <= 4; y++) c.e(u, DECK + y, v);
             if (rim) c.b(u, DECK + 1, v, "deepslate_brick_wall");
         }
         String x = c.axis('u') == 'z' ? "north_south" : "east_west", z = c.axis('v') == 'z' ? "north_south" : "east_west";
         for (int s = -1; s <= 1; s += 2) {
-            // outer track turns at (-2, 2), inner at (2, -2)
+            // outer track turns at (-1, 1), inner at (1, -1)
             String a = c.dir(1), b = c.dir(2);
             String shape = a.equals("north") || a.equals("south") ? a + "_" + b : b + "_" + a;
-            c.b(-2 * s, DECK + 1, 2 * s, "rail[shape=" + shape + "]");
-            for (int u = -2 * s + 1; u <= 6; u++) c.b(u, DECK + 1, 2 * s, "rail[shape=" + x + "]");
-            for (int v = 2 * s - 1; v >= -6; v--) c.b(-2 * s, DECK + 1, v, "rail[shape=" + z + "]");
+            c.b(-s, DECK + 1, s, "rail[shape=" + shape + "]");
+            for (int u = -s + 1; u <= 3; u++) c.b(u, DECK + 1, s, "rail[shape=" + x + "]");
+            for (int v = s - 1; v >= -3; v--) c.b(-s, DECK + 1, v, "rail[shape=" + z + "]");
         }
     }
 
     private static void stop(GPlan p, int t, boolean first, int side, int reach, int half, boolean tower) {
         int far = tower ? 14 + reach + 6 : 20;
-        p.add(GPart.local(p, "rail stop", first ? START : LINE_U, BASE_V, first ? 3 : 2, side > 0 ? 4 : -far, t - half - 2, side > 0 ? far : -4, t + half + 2, true, c -> stop(c.shift(0, 0, t, 0), side, reach, half, tower)));
+        p.add(GPart.local(p, "rail stop", first ? START : LINE_U, BASE_V, first ? 3 : 2, side > 0 ? 1 : -far, t - half - 2, side > 0 ? far : -1, t + half + 2, true, c -> stop(c.shift(-3 * side, 0, t, 0), side, reach == 0 ? 0 : reach + 3, half, tower)));
     }
 
     private static void stop(GCanvas c, int s, int reach, int half, boolean tower) {
@@ -115,7 +115,7 @@ final class GRail {
         GMason.goods(c, s > 0 ? 7 : -9, f + 1, -half + 1, 1);
         c.b(9 * s, f + 1, 4, "bell[attachment=floor,facing=" + c.dir(0) + ",powered=false]");
         // the way over the wall
-        int to = tower ? 10 + reach : 19;
+        int to = tower ? 10 + reach : 22;
         for (int o = 11; o <= to; o++) for (int v = -2; v <= 2; v++) {
             c.b(o * s, f, v, Math.abs(v) == 2 ? "waxed_cut_copper" : "spruce_planks");
             c.b(o * s, f - 1, v, Math.abs(v) == 2 ? "stripped_dark_oak_log[axis=" + c.axis('u') + "]" : "minecraft:air");

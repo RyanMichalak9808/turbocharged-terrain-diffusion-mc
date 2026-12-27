@@ -173,7 +173,7 @@ final class GWall {
                 boolean pass = y > W && y < W + 7 && GCanvas.arch(side, y - W - 1, 1.4, 2) && along < 1;
                 boolean deck = y > DECK && y < DECK + 6 && (GCanvas.arch(lat, y - DECK - 1, 1.1, 2) && (rel < 1 || rel > 2.1));
                 double slit = a * (great ? 6 : 4) / Math.PI + 0.5;
-                boolean window = y > 6 && y < top - 2 && storey >= 4 && storey <= 7 && Math.abs(slit - Math.rint(slit)) < (great ? 0.07 : 0.09) && along > 0.4;
+                boolean window = y > 6 && y < Math.min(top - 2, roof - 4) && storey >= 4 && storey <= 7 && Math.abs(slit - Math.rint(slit)) < (great ? 0.07 : 0.09) && along > 0.4;
                 if (y <= top && (door || pass || deck)) c.e(u, y, v);
                 else if (window) c.b(u, y, v, d > R - 1.6 ? (rel < 1.2 ? "orange_stained_glass" : "light_blue_stained_glass") : rel < 1.2 ? "shroomlight" : "sea_lantern");
                 else c.b(u, y, v, y <= 0 ? "@floor" : y > top + 1 && d > R - 1 + rough ? "@wild" : y % 24 == 0 ? "polished_tuff" : y % 24 == 23 ? "chiseled_tuff_bricks" : y < 5 ? "@rough" : y > top - 5 ? "@rough" : "@wall");
@@ -259,6 +259,13 @@ final class GWall {
         }
     }
 
+    /** The lowest roof over a spot and the blocks round it. */
+    private static int roofOver(GCanvas c, int u, int v) {
+        int low = 400;
+        for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) low = Math.min(low, c.roof(u + a, v + b));
+        return low;
+    }
+
     /** The fighting deck: a ring on corbels round the outside of a pillar, merlons, and bowls of soul fire at its rim. */
     static void fighting(GCanvas c, double R, int y, int fires) {
         double o = R + 4.6;
@@ -284,6 +291,8 @@ final class GWall {
         for (int i = 0; i < fires; i++) {
             double a = (i + 0.5) * 2 * Math.PI / fires;
             int u = (int) Math.round(Math.cos(a) * (o - 0.6)), v = (int) Math.round(Math.sin(a) * (o - 0.6));
+            // no fire where the rock comes down to the deck
+            if (roofOver(c, u, v) < y + 9) continue;
             c.b(u, y - 1, v, "polished_blackstone_bricks");
             c.b(u, y, v, "polished_blackstone_bricks");
             c.b(u, y + 1, v, "chiseled_polished_blackstone");
@@ -337,6 +346,7 @@ final class GWall {
 
     /** A bowl of soul fire; its flames are glass and froglight tongues above the living fire. */
     static void bowl(GCanvas c, int cu, int y, int cv, double r, int flame) {
+        flame = Math.min(flame, roofOver(c, cu, cv) - y - 5);
         c.ring(cu, y - 1, y - 1, cv, -1, r - 1.5, "polished_blackstone_bricks");
         c.ring(cu, y, y, cv, -1, r - 0.4, "@black");
         c.ring(cu, y + 1, y + 1, cv, r - 1.2, r + 0.4, "waxed_oxidized_cut_copper");
@@ -538,7 +548,7 @@ final class GWall {
                 boolean rear = v < 0 && y > W && y < W + 7 && GCanvas.arch(u, y - W - 1, 1.4, 2);
                 boolean deck = y > DECK && y < DECK + 6 && GCanvas.arch(u, y - DECK - 1, 1.1, 2);
                 double slit = a * 6 / Math.PI + 0.5;
-                boolean window = y > 8 && y < top - 2 && storey >= 3 && storey <= 8 && Math.abs(slit - Math.rint(slit)) < 0.06;
+                boolean window = y > 8 && y < Math.min(top - 2, roof - 4) && storey >= 3 && storey <= 8 && Math.abs(slit - Math.rint(slit)) < 0.06;
                 if (y <= top && (door || pass || rear || deck)) c.e(cu + u, y, v);
                 else if (window) {
                     c.b(cu + u, y, v, d > R - 1.6 ? (v < 0 ? "orange_stained_glass" : "light_blue_stained_glass") : v < 0 ? "shroomlight" : "sea_lantern");

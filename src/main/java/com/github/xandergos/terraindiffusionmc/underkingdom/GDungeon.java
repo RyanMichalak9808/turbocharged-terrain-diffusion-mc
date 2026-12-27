@@ -85,7 +85,7 @@ final class GDungeon {
     private static boolean open(GCanvas c, int i, int j, int a, int level) {
         // a tree that joins every room: along the rows to the middle column and along that column
         if (a == 0 || i == 0) return true;
-        return c.p.h(i, level * 7 + 3, j, 62) < 0.4;
+        return c.p.h(i, level * 7 + 3, j, 62) < 0.7;
     }
 
     private static void level(GCanvas c, int level, int n, int h, int exit) {
@@ -121,7 +121,7 @@ final class GDungeon {
                 if (t == HALL && t2 == HALL || a == 0 && (t == STAIR || t2 == STAIR)) {
                     if (t == HALL || a == 1) continue;
                 }
-                doorway(c, i * S + (a == 0 ? 7 : 0), j * S + (a == 1 ? 7 : 0), a, H, c.p.h(i, level, j * 2 + a, 64), t == TREASURY || t2 == TREASURY);
+                doorway(c, i * S + (a == 0 ? 7 : 0), j * S + (a == 1 ? 7 : 0), a, H, c.p.h(i, level, j * 2 + a, 64), t == TREASURY || t2 == TREASURY, wide(t) && wide(t2));
             }
             if (t == HALL || t == STAIR || t == DOWN) continue;
             int li = i, lj = j;
@@ -129,15 +129,21 @@ final class GDungeon {
         }
     }
 
+    /** Rooms that stand wide open to each other; cells, stairs, the guard post and the treasury keep narrow doorways that few men can hold. */
+    private static boolean wide(int type) {
+        return type != CELLS && type != TREASURY && type != POST && type != STAIR && type != DOWN && type != CISTERN;
+    }
+
     /** A pointed opening through the two walls between rooms; {@code a} = 0 leads along u. */
-    private static void doorway(GCanvas c, int u, int v, int a, int H, float r, boolean strong) {
-        for (int k = 0; k <= 1; k++) for (int o = -2; o <= 2; o++) for (int y = 0; y <= Math.min(5, H); y++) {
+    private static void doorway(GCanvas c, int u, int v, int a, int H, float r, boolean strong, boolean wide) {
+        int half = wide ? 2 : 1;
+        for (int k = 0; k <= 1; k++) for (int o = -half - 1; o <= half + 1; o++) for (int y = 0; y <= Math.min(4 + half, H); y++) {
             int x = a == 0 ? u + k : u + o, z = a == 0 ? v + o : v + k;
-            boolean in = y > 0 && Math.abs(o) <= 1 && y <= (o == 0 ? 4 : 3);
+            boolean in = y > 0 && Math.abs(o) <= half && y <= Math.min(H - 1, 3 + half - Math.abs(o));
             if (in) c.b(x, y, z, "minecraft:air");
-            else c.b(x, y, z, Math.abs(o) == 2 && y == 3 ? "chiseled_polished_blackstone" : "polished_blackstone_bricks");
+            else c.b(x, y, z, Math.abs(o) == half + 1 && y == 3 ? "chiseled_polished_blackstone" : "polished_blackstone_bricks");
             if (in && strong && k == 0) c.b(x, y, z, o == 0 && y < 3 ? "minecraft:air" : "iron_bars");
-            if (in && !strong && k == 0 && r < 0.25 && (o != 0 || y > 2)) c.b(x, y, z, "iron_bars");
+            if (in && !strong && !wide && k == 0 && r < 0.25 && (o != 0 || y > 2)) c.b(x, y, z, "iron_bars");
         }
     }
 
@@ -168,6 +174,12 @@ final class GDungeon {
         c.s(6, H, -6, "cobweb");
     }
 
+    /** Whether a cell holds a barrel of loot; its door always stands open. */
+    private static boolean barrel(GCanvas c, int s, int t) {
+        float r = c.rnd(s, 2, t, 66);
+        return r >= 0.5 && r < 0.75;
+    }
+
     /** Six cells along an aisle, some with a skeleton still in chains. */
     private static void cells(GCanvas c, int H) {
         c.lamp(0, H, 0, false, true);
@@ -176,19 +188,22 @@ final class GDungeon {
                 // the aisle that crosses to the next rooms stays open
                 boolean gap = Math.abs(v) <= 1;
                 if (gap) continue;
-                boolean gate = Math.abs(v) == 4 && y <= 2;
-                c.b(3 * s, y, v, y > 3 ? "@wall" : gate ? "iron_door[facing=" + c.dir(s > 0 ? 1 : 3) + ",half=" + (y == 1 ? "lower" : "upper") + ",hinge=left,open=" + (c.rnd(s, 1, v, 65) < 0.7 || c.rnd(s, 2, Integer.signum(v), 66) >= 0.5) + ",powered=false]" : "iron_bars");
+                // each door stands between the side wall and a pier, with its lever on the pier
+                boolean gate = Math.abs(v) == 3 && y <= 2;
+                boolean open = c.rnd(s, 1, v, 65) < 0.3 || barrel(c, s, Integer.signum(v));
+                c.b(3 * s, y, v, y > 3 || Math.abs(v) == 4 || Math.abs(v) == 3 && y == 3 ? "@wall" : gate ? "iron_door[facing=" + c.dir(s > 0 ? 1 : 3) + ",half=" + (y == 1 ? "lower" : "upper") + ",hinge=" + (s * v > 0 ? "right" : "left") + ",open=" + open + ",powered=" + open + "]" : "iron_bars");
+                if (Math.abs(v) == 4 && y == 2) c.b(2 * s, y, v, "lever[face=wall,facing=" + c.dir(s > 0 ? 3 : 1) + ",powered=" + open + "]");
             }
             for (int t = -1; t <= 1; t += 2) {
                 for (int u = 3; u <= 6; u++) for (int y = 1; y <= H; y++) c.b(s * u, y, 2 * t, "@wall");
-                float r = c.rnd(s, 2, t, 66);
+                float r = barrel(c, s, t) ? 0.6f : c.rnd(s, 2, t, 66);
                 c.b(6 * s, 1, 6 * t, "hay_block[axis=y]");
                 c.b(5 * s, 1, 6 * t, "gray_carpet");
                 c.chain(6 * s, 3, H, 4 * t);
                 if (r < 0.5) {
                     c.b(6 * s, 1, 4 * t, "bone_block[axis=y]");
                     c.b(6 * s, 2, 4 * t, "skeleton_skull[rotation=" + (c.frame()[3] * 4 + (s > 0 ? 12 : 4)) % 16 + "]");
-                } else if (r < 0.75) c.barrel(6 * s, 1, 3 * t, "dungeon");
+                } else if (r < 0.61) c.barrel(6 * s, 1, 3 * t, "dungeon");
                 else c.b(6 * s, 1, 3 * t, "cauldron");
             }
         }

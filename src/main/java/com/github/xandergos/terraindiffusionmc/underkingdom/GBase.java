@@ -35,7 +35,8 @@ final class GBase {
         part(p, "barracks", -96, -85, -68, -43, c -> barracks(c.shift(-83, 0, -64, 1), false));
         part(p, "field hospital", -66, -89, -30, -39, c -> hospital(c.shift(-48, 0, -64, 0)));
         part(p, "command keep", -17, -56, 17, -17, c -> keep(c.shift(0, 0, -36, 0)));
-        part(p, "war horses", 20, -88, 44, -36, c -> stable(c.shift(32, 0, -62, 0)));
+        part(p, "war horses", 20, -76, 44, -26, c -> stable(c.shift(32, 0, -52, 0)));
+        part(p, "stable yard", 8, -91, 45, -6, GBase::stableYard);
         part(p, "beast pens", 47, -88, 84, -40, c -> pens(c.shift(66, 0, -64, 0)));
         part(p, "base smithy", -61, -35, -23, -17, c -> smithy(c.shift(-42, 0, -26, 0)));
         part(p, "siege works", 58, -30, 97, 64, c -> siege(c.shift(78, 0, 20, 0)));
@@ -336,10 +337,11 @@ final class GBase {
         // walls between dormitories, mess and armory
         for (int v = 10; v <= 56; v++) for (int y = 1; y <= 7; y++) if (Math.abs(v - 34) > 2 || y > 4) c.b(-62, floor + y, v, "@tuff");
         for (int u = -61; u <= -34; u++) for (int y = 1; y <= 7; y++) if (Math.abs(u + 48) > 2 || y > 4) c.b(u, floor + y, 33, "@tuff");
-        for (int row = 0; row < 3; row++) for (int v = 13; v <= 50; v += 4) {
+        for (int row = 0; row < 3; row++) for (int v = 13; v <= 51; v += 2) {
             int u = -92 + row * 9;
+            if (Math.abs(v - 34) < 3) continue;
             c.bed(u, floor + 1, v, 3, row == 1 ? "black" : "red");
-            c.b(u - 1, floor + 1, v + 1, "barrel[facing=up,open=false]#" + (v % 8 == 1 ? "loot/barrel" : "plain"));
+            if (v % 4 == 1) c.b(u - 1, floor + 1, v + 1, "barrel[facing=up,open=false]#" + (v % 16 == 1 ? "loot/barrel" : "plain"));
             c.bed(u + 3, floor + 1, v, 1, row == 1 ? "red" : "black");
         }
         for (int u = -58; u <= -38; u += 6) for (int v = 38; v <= 52; v++) {
@@ -391,22 +393,21 @@ final class GBase {
         GHouse.stair(c, w, d, 0, fh, "dark_oak_planks");
         for (int f = 0; f < 2; f++) {
             int y = f * fh;
-            for (int s = -1; s <= 1; s += 2) for (int v = -d + (s < 0 ? 8 : 3); v <= d - 3; v += 3) {
+            // beds along both walls and two double rows between them, heads together
+            for (int v = -d + 2; v <= d - 2; v += 2) for (int s = -1; s <= 1; s += 2) {
                 if (f == 0 && mess && s > 0) continue;
-                int u = s * (w - 2);
-                c.bed(u, y + 1, v, s > 0 ? 1 : 3, f == 0 ? "red" : "black");
-                c.b(u - s, y + 1, v, "minecraft:air");
-                c.b(u + s, y + 1, v + 1, "dark_oak_trapdoor[facing=" + c.dir(s > 0 ? 3 : 1) + ",half=top,open=false]");
-                c.b(u, y + 1, v + 1, "barrel[facing=up,open=false]#" + ((v + f) % 2 == 0 ? "loot/barrel" : "plain"));
+                String cover = f == 0 ? "red" : "black";
+                boolean stair = s < 0 && v < -d + 8, corner = f == 1 && s > 0 && v == -d + 2;
+                if (!stair && !corner) c.bed(s * (w - 2), y + 1, v, s > 0 ? 1 : 3, cover);
+                c.bed(5 * s, y + 1, v, s > 0 ? 3 : 1, cover);
+                c.bed(2 * s, y + 1, v, s > 0 ? 1 : 3, cover);
+                if (v == d - 2) continue;
+                if (!stair && !corner) c.b(s * (w - 1), y + 1, v + 1, "barrel[facing=up,open=false]#" + ((v + f) % 6 == 0 ? "loot/barrel" : "plain"));
+                for (int k = 3; k <= 4; k++) c.b(k * s, y + 1, v + 1, "dark_oak_slab[type=top]");
+                if (Math.floorMod(v, 4) == 1) c.b((v & 4) == 0 ? 3 * s : 4 * s, y + 2, v + 1, "candle[candles=2,lit=true]");
             }
             for (int v = -d + 4; v <= d - 3; v += 6) {
                 c.lamp(0, y + fh - 1, v, false, true);
-                if (f == 1 || !mess) for (int k = 0; k <= 2; k++) {
-                    c.b(0, y + 1, v + k, "dark_oak_slab[type=top]");
-                    c.stair(-1, y + 1, v + k, "dark_oak_planks", 3, false);
-                    c.stair(1, y + 1, v + k, "dark_oak_planks", 1, false);
-                    if (k == 1) c.b(0, y + 2, v + k, "candle[candles=2,lit=true]");
-                }
                 if (f == 1) c.beam(-w + 1, y + fh, v, w - 1, y + fh, v, "stripped_dark_oak_log");
             }
         }
@@ -516,6 +517,31 @@ final class GBase {
         c.b(-5, fh, -d + 1, "ladder[facing=" + c.dir(0) + ",waterlogged=false]");
         c.chest(-7, fh + 1, -d + 1, 0, "base");
         c.rack(4, 3, -d + 1, 0, "saddle,lead,iron_horse_armor");
+    }
+
+    /** The yard before the stable, the way from it to the road that leads to the gate of the base, and a smaller yard behind it. */
+    private static void stableYard(GCanvas c) {
+        GMason.pave(c, 20, -31, 44, -20);
+        GMason.pave(c, 24, -84, 40, -73);
+        for (int v = -20; v <= -8; v++) for (int u = 8; u <= 35; u++) {
+            // out of the yard, then a turn toward the road
+            boolean down = Math.abs(u - 32) <= 3, across = v >= -14 && u <= 32;
+            if (!down && !across) continue;
+            boolean edge = down ? u == 35 || v == -8 || u == 29 && v < -14 : v == -14 || v == -8;
+            c.leg(u, 0, v, "cobbled_deepslate");
+            c.b(u, 0, v, edge ? "polished_blackstone_bricks" : Math.abs(down && v < -14 ? u - 32 : v + 11) <= 1 ? "polished_deepslate" : "@floor");
+        }
+        int[][] posts = {{21, -30}, {43, -30}, {21, -21}, {43, -21}, {28, -17}, {36, -17}, {36, -7}, {27, -15}, {27, -7}, {18, -15}, {18, -7}, {10, -15}, {10, -7}, {25, -83}, {39, -83}, {25, -74}, {39, -74}};
+        for (int[] q : posts) {
+            c.leg(q[0], 0, q[1], "@rough");
+            c.b(q[0], 0, q[1], "polished_blackstone");
+            GHouse.lampPost(c, q[0], q[1], false);
+        }
+        // hitching rails and a trough on both sides of the yard
+        for (int s = -1; s <= 1; s += 2) {
+            for (int v = -28; v <= -24; v++) c.b(32 + 10 * s, 1, v, "dark_oak_fence");
+            for (int v = -28; v <= -26; v++) c.b(32 + 8 * s, 1, v, v == -27 ? "hay_block[axis=" + c.axis('v') + "]" : "water_cauldron[level=3]");
+        }
     }
 
     /** Beast pens: deep barred enclosures on both sides of a walled aisle, with a keeper's hut. */
