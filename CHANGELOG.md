@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.23.0 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.23.1 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,9 +11,14 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer; Terralith, Biomes O' Plenty, Repurposed Structures, Dungeons and Taverns, Incendium, Nullscape (see 3.17.0 and 3.22.0)
 
 ## Downloads
-In `releases/3.23.0/26.3/` and `releases/3.23.0/26.2/` on master, one folder per Minecraft version. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.23.0-cuda-jar.bat` (NVIDIA) or `get-3.23.0-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.23.0-jars.sh`, then check the jar against `SHA256SUMS-3.23.0.txt`.
+In `releases/3.23.1/26.3/` and `releases/3.23.1/26.2/` on master, one folder per Minecraft version. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.23.1-cuda-jar.bat` (NVIDIA) or `get-3.23.1-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.23.1-jars.sh`, then check the jar against `SHA256SUMS-3.23.1.txt`.
+
+## 3.23.1 – Rain Check
+A fix for "Biome mods replace" (the Biome Layout choice from 3.18.2). Other worlds are the same as 3.23.0. New worlds only.
+- **Hot, rainy land gets jungles and rainforests again.** Terralith's, Biomes O' Plenty's and vanilla's biome tables make the hottest land desert or badlands however much it rains, so the wet tropics of the TTD climate came out as desert. Hot land now only counts as "hottest" when it is dry.
+- Tested on a 26.3 CPU server with both mods: over a 28 km square, rainforest, fungal jungle and rocky jungle went up, and desert went from 5.4% to 4.6% of the land. The world setup button was tested in a real 26.3 client: a world created with "Biome mods replace" used it, and a server world keeps its choice after a restart.
 
 ## 3.23.0 – Two Worlds
 Minecraft 26.2 support. On 26.3 nothing changes compared to 3.22.0.
