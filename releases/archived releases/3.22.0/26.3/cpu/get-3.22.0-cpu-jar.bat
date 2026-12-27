@@ -1,11 +1,11 @@
 @echo off
 setlocal
-rem Downloads (if needed) the parts of the 3.22.0 -cpu jar, joins them and checks the result.
+rem Downloads (if needed) the parts of the 3.22.0 -cpu jar for Minecraft 26.3, joins them and checks the result.
 rem Double-click this file. The finished jar appears next to it.
 cd /d "%~dp0"
 set "JAR=terrain-diffusion-mc-3.22.0-cpu+26.3.jar"
 set "URL=https://raw.githubusercontent.com/RyanMichalak9808/terrain-diffusion-mc/master/releases/archived%%20releases/3.22.0/26.3/cpu/terrain-diffusion-mc-3.22.0-cpu%%2B26.3.jar"
-set "SHA=35f601b83c9a19e292c348be088a7198a3dd1798a6756c4ef2d57fd9c30ad463"
+set "SHA=4ec521b1bbb8ab706d2c7a42d0519c19aa2aa5312a43aa5a0092041d599c4085"
 
 for %%P in (part0 part1) do (
   if not exist "%JAR%.%%P" (

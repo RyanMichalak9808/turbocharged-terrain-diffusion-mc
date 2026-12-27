@@ -6,7 +6,7 @@ import java.util.HashSet;
 import java.util.List;
 
 /**
- * 3.22.0: fits out the keep after {@link KPalace} has built it. A stair (or a ladder in a narrow keep) leads from the second
+ * 3.19.0: fits out the keep after {@link KPalace} has built it. A stair (or a ladder in a narrow keep) leads from the second
  * hall to an attic treasury under the copper roof, and a ladder from there to the crown deck. Both hold chests, and so do the
  * halls and the upper wall galleries. Halls get heraldic banners, carpets, chandeliers and themed furniture (armory,
  * library, feast hall, treasury, one per wing). Everything reads the canvas first, so it only takes free cells and only

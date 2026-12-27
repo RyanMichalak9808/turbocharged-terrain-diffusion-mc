@@ -1,11 +1,11 @@
 @echo off
 setlocal
-rem Downloads (if needed) the parts of the 3.22.0 -cuda jar, joins them and checks the result.
+rem Downloads (if needed) the parts of the 3.22.0 -cuda jar for Minecraft 26.3, joins them and checks the result.
 rem Double-click this file. The finished jar appears next to it.
 cd /d "%~dp0"
 set "JAR=terrain-diffusion-mc-3.22.0-cuda+26.3.jar"
 set "URL=https://raw.githubusercontent.com/RyanMichalak9808/terrain-diffusion-mc/master/releases/archived%%20releases/3.22.0/26.3/cuda/terrain-diffusion-mc-3.22.0-cuda%%2B26.3.jar"
-set "SHA=bb26a7589f82f0a46c56ebe22180b5faa1273aba82cba9ec1177b447e1e5f3e2"
+set "SHA=8187a5ebcaa4304e9a2c7cc64e64225987415c58455ebb4d140c66b5ca5e9d05"
 
 for %%P in (part0 part1 part2 part3) do (
   if not exist "%JAR%.%%P" (
