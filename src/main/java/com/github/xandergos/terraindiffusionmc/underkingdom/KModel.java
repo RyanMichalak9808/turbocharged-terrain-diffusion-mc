@@ -38,6 +38,9 @@ public final class KModel {
     /** Roof height (relative to f) at the centre and the 10th percentile over the city ring (the vertical budget). */
     public int ceilCentre, ceilLow;
 
+    /** Side of the great gate (0 north, 1 east, 2 south): where the caves outside are widest. */
+    public int gate;
+
     public int side() {
         return half;
     }
@@ -115,7 +118,7 @@ public final class KModel {
         t.putIntArray("ray", ray);
         t.putIntArray("thick", thick);
         t.putIntArray("pillar", new int[]{pillarX, pillarZ, pillarR});
-        t.putIntArray("stats", new int[]{ceilMin, ceilMed, ceilCentre, ceilLow});
+        t.putIntArray("stats", new int[]{ceilMin, ceilMed, ceilCentre, ceilLow, gate});
     }
 
     public static KModel load(net.minecraft.nbt.CompoundTag t) {
@@ -141,6 +144,7 @@ public final class KModel {
         m.ceilMed = st.length > 1 ? st[1] : 66;
         m.ceilCentre = st.length > 2 ? st[2] : 66;
         m.ceilLow = st.length > 3 ? st[3] : 60;
+        m.gate = st.length > 4 ? st[4] : 0;
         return m;
     }
 }

@@ -42,6 +42,7 @@ public final class BlueMapBridge {
             if (!(start instanceof StructureStart s) || !s.isValid()) return;
             Identifier id = registry.getKey(structure);
             if (id == null || !id.getNamespace().equals(TerrainDiffusionMc.MOD_ID)) return;
+            if (id.getPath().equals("underkingdom_grounds")) return;  // tiles of a kingdom that already has its marker
             BoundingBox box = s.getBoundingBox();
             BuiltStructures.Site site = new BuiltStructures.Site(id.getPath(),
                     (box.minX() + box.maxX()) / 2, (box.minY() + box.maxY()) / 2, (box.minZ() + box.maxZ()) / 2);

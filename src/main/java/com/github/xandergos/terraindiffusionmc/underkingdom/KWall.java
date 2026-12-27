@@ -87,9 +87,20 @@ final class KWall {
             int y = F + h;
             int lim = back0 + (int) Math.round(5.0 * (1.0 - h / (double) T)) + (pierBay ? 3 : 0);
             if (d >= back0) {
+                int lat = Math.min(Math.abs(u), Math.abs(v));
+                if (al4(u, v) && lat <= 6 && h <= 15) {
+                    // the gate goes right through the back of the wall, in a frame of dressed stone
+                    if (h <= 7 ? lat <= 4 : KFacade.arch(lat, h - 7, 9)) {
+                        c.air(x, y, z);
+                        continue;
+                    }
+                    if (d <= lim + 2) c.set(x, y, z, lat <= 5 ? "polished_tuff" : "polished_blackstone_bricks");
+                    continue;
+                }
                 if (d <= lim + 2) {
-                    boolean solidMass = d <= lim || (d <= lim + 2 && g.h3(x, h, z, 33) < 0.5);
-                    if (solidMass) c.set(x, y, z, rubble(h, x, z));
+                    boolean solidMass = d <= lim;
+                    boolean lit = !pierBay && d == lim && h > 8 && h < T - 5 && h % 9 >= 3 && h % 9 <= 6 && Math.abs(tpos - (3 + bwE) / 2) < 0.6;
+                    if (solidMass) c.set(x, y, z, lit ? (h % 9 == 4 ? "shroomlight" : "orange_stained_glass") : h == T - 1 || h % 18 == 0 ? "polished_tuff" : rubble(h, x, z));
                     else if (d <= back0 + 2) c.set(x, y, z, g.masonry(h, x, z));
                     else c.air(x, y, z);
                 }
@@ -122,6 +133,10 @@ final class KWall {
             for (int lv : new int[]{G1, G2, G3}) if (lv <= T) c.set(x, F + lv - 1, z, P.lantern(true));
         }
         terrace(x, z, d, T, bayIdx, tpos, back0);
+    }
+
+    private static boolean al4(int u, int v) {
+        return alpha(u, v) < 6;
     }
 
     String rubble(int h, int x, int z) {

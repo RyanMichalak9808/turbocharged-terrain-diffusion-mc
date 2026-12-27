@@ -12,7 +12,7 @@ import java.util.List;
  * cavern roof) and flare (upward too, but only when the roof is a few blocks away). A block string may end in
  * {@code #tag}, which tells {@link KPiece} what to put in the block (a loot table, the royal key, a book).
  */
-public final class KCanvas {
+public class KCanvas {
     public static final int SOFT = 1 << 30, DOWN = 1 << 29, UP = 1 << 28, FLARE = 1 << 27, IDMASK = (1 << 27) - 1;
 
     final KModel m;

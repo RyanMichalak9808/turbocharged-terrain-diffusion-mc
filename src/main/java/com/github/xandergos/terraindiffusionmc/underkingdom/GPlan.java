@@ -1,0 +1,364 @@
+package com.github.xandergos.terraindiffusionmc.underkingdom;
+
+import net.minecraft.nbt.CompoundTag;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.IntBinaryOperator;
+
+/**
+ * The master plan of a Great Kingdom: everything around and beneath the walled city. It is a pure function of a few
+ * numbers (centre, plaza level, city radius, gate side, world floor, seed), so every chunk and every later session works
+ * from the same plan without reading other chunks. It holds the shape of the carved outer cavern (ground, roof, edge),
+ * the roads, and the list of buildings, each of which is generated on its own when a chunk first needs it.
+ *
+ * <p>Local coordinates: {@code v} runs from the city toward the great gate, {@code u} to the right of it.</p>
+ */
+final class GPlan {
+    static final int[] DX = {0, 1, 0, -1}, DZ = {-1, 0, 1, 0};
+    /** Depth the plaza needs above the world floor for the forge and the dungeon. */
+    static final int LOWER_DEPTH = 46;
+    /** No part of a kingdom is farther from its centre than this. */
+    static final int REACH = 540;
+
+    final int cx, cz, F, Rc, gate, minY;
+    /** Centre and half size of the city piece's box. */
+    final int boxX, boxZ, cityBox;
+    final long seed;
+    /** Radius of the outer wall. */
+    final int Rw;
+    /** Roof of the outer cavern above the plaza. */
+    static final int ROOF = 84;
+    /** Walkway of the outer wall above the plaza. */
+    static final int WALK = 34;
+
+    /** Centres of the four quarters (u and v, both signs). */
+    static final int QUARTER = 146;
+    static final int QUARRY_R = 74;
+
+    /** Floor of the great forge below the plaza (0 when there is no room), and the dungeon levels under it. */
+    final int forgeFloor, levels, levelHeight;
+    /** Radius of the forge hall and its centre west of the plaza, under the royal vault. */
+    static final int FORGE_R = 54, FORGE_WEST = 16;
+    final int quarryFloor;
+
+    final List<GPart> parts = new ArrayList<>();
+    private final int salt;
+    private IntBinaryOperator surface;
+    private final Map<Long, Integer> roof = new ConcurrentHashMap<>();
+    private final List<double[]> pads = new ArrayList<>(), roads = new ArrayList<>();
+
+    GPlan(int cx, int cz, int F, int Rc, int gate, int minY, int boxX, int boxZ, int cityBox, long seed, IntBinaryOperator surface) {
+        this.boxX = boxX;
+        this.boxZ = boxZ;
+        this.cityBox = cityBox;
+        this.cx = cx;
+        this.cz = cz;
+        this.F = F;
+        this.Rc = Rc;
+        this.gate = gate;
+        this.minY = minY;
+        this.seed = seed;
+        this.surface = surface;
+        this.salt = (int) (seed ^ seed >>> 32);
+        this.Rw = Math.max(320, Math.min(336, 4 * Rc));
+        int avail = F - (minY + 7);
+        if (avail >= LOWER_DEPTH - 7) {
+            boolean deep = avail >= 78;
+            levels = deep ? Math.min(3, (avail - 65) / 10) : 1;
+            levelHeight = deep ? 10 : 8;
+            forgeFloor = deep ? -62 : -(avail - 3 - levelHeight);
+        } else forgeFloor = levels = levelHeight = 0;
+        quarryFloor = Math.max(-104, -avail);
+        layout();
+    }
+
+    static GPlan of(KGen g, int gate, int minY, IntBinaryOperator surface) {
+        return new GPlan(g.cx, g.cz, g.F, g.Rc, gate, minY, g.m.cx, g.m.cz, KPiece.boxRadius(g.m), g.seed, surface);
+    }
+
+    void save(CompoundTag t) {
+        t.putIntArray("plan", new int[]{cx, cz, F, Rc, gate, minY, boxX, boxZ, cityBox});
+        t.putLong("seed", seed);
+    }
+
+    static GPlan load(CompoundTag t, IntBinaryOperator surface) {
+        int[] p = t.getIntArray("plan").orElse(new int[9]);
+        return new GPlan(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], t.getLongOr("seed", 0L), surface);
+    }
+
+    long key() {
+        return cx * 73856093L ^ cz * 19349663L ^ seed * 83492791L ^ F * 31L + gate;
+    }
+
+    /** Floor of a dungeon level, 0 the highest. */
+    int dungeonFloor(int level) {
+        return forgeFloor - 3 - (level + 1) * levelHeight;
+    }
+
+    boolean lower() {
+        return forgeFloor < 0;
+    }
+
+    // ---- local frame ----
+
+    int u(int x, int z) {
+        int r = gate + 1 & 3;
+        return (x - cx) * DX[r] + (z - cz) * DZ[r];
+    }
+
+    int v(int x, int z) {
+        return (x - cx) * DX[gate] + (z - cz) * DZ[gate];
+    }
+
+    int x(int u, int v) {
+        return cx + DX[gate + 1 & 3] * u + DX[gate] * v;
+    }
+
+    int z(int u, int v) {
+        return cz + DZ[gate + 1 & 3] * u + DZ[gate] * v;
+    }
+
+    /** The axis (0 gate, 1 right, 2 back, 3 left) that points west, where the stair to the great forge is. */
+    int west() {
+        return 3 - gate & 3;
+    }
+
+    // ---- layout ----
+
+    /** Whether anything of this kingdom reaches into an area. */
+    boolean reaches(int x0, int z0, int size) {
+        for (int x = x0; x <= x0 + size; x += 8) for (int z = z0; z <= z0 + size; z += 8) if (inside(x, z) > -14) return true;
+        for (GPart p : parts) if (p.touches(x0, z0, x0 + size - 1, z0 + size - 1)) return true;
+        return false;
+    }
+
+    private void pad(double u, double v, double r, double level) {
+        pads.add(new double[]{u, v, r, level});
+    }
+
+    private void road(double u0, double v0, double u1, double v1, double half) {
+        roads.add(new double[]{u0, v0, u1, v1, half});
+    }
+
+    private void layout() {
+        int q = QUARTER, in = Rc + 8;
+        road(0, in, 0, Rw + 110, 10);
+        int[][] ax = {{1, 0}, {0, -1}, {-1, 0}};
+        int west = west();
+        for (int k = 0; k < 3; k++) {
+            int len = west == k + 1 ? 170 : 236;
+            road(ax[k][0] * in, ax[k][1] * in, ax[k][0] * len, ax[k][1] * len, 5);
+        }
+        // lanes: gate road to the military base and to the village with the inn, and the back road to the quarry and the far village
+        road(0, q, q - 58, q, 4);
+        road(0, q, -q + 44, q, 4);
+        road(0, -q, -q + QUARRY_R + 4, -q, 4);
+        road(0, -q, q, -q, 4);
+        road(0, Rw - 52, -40, Rw - 52, 3);
+        pad(q, q, 88, 0);
+        pad(-q, q, 56, 0);
+        pad(q, -q, 56, 0);
+        pad(-q, -q, QUARRY_R + 16, 0);
+        pad(-50, Rw - 52, 28, 0);
+        GWall.layout(this);
+        GAvenue.layout(this);
+        GAqueduct.layout(this);
+        GQuarry.layout(this);
+        GBase.layout(this);
+        GTowns.layout(this);
+        GCeiling.layout(this);
+        if (lower()) {
+            GForge.layout(this);
+            GDungeon.layout(this);
+        }
+    }
+
+    void add(GPart part) {
+        parts.add(part);
+    }
+
+    // ---- shape of the outer cavern ----
+
+    float n2(double x, double z, int s) {
+        int xi = (int) Math.floor(x), zi = (int) Math.floor(z);
+        float fx = (float) (x - xi), fz = (float) (z - zi);
+        fx = fx * fx * (3 - 2 * fx);
+        fz = fz * fz * (3 - 2 * fz);
+        float a = KShape.hash(xi, s, zi, salt), b = KShape.hash(xi + 1, s, zi, salt);
+        float c = KShape.hash(xi, s, zi + 1, salt), d = KShape.hash(xi + 1, s, zi + 1, salt);
+        return (a + (b - a) * fx) * (1 - fz) + (c + (d - c) * fx) * fz;
+    }
+
+    float h(int x, int y, int z, int s) {
+        return KShape.hash(x, y, z, salt + s);
+    }
+
+    /** Blocks from the edge of the carved cavern, positive inside. */
+    double inside(int x, int z) {
+        double dx = x - cx, dz = z - cz, r = Math.sqrt(dx * dx + dz * dz);
+        double rough = 14 * (n2(x / 26.0, z / 26.0, 11) - 0.5) + 6 * (n2(x / 9.0, z / 9.0, 12) - 0.5);
+        double e = Rw + 34 + rough - r;
+        int u = u(x, z), v = v(x, z);
+        if (v > 0) {
+            e = Math.max(e, 48 + rough - Math.hypot(u, v - (Rw + 62)));
+            if (v < Rw + 180) e = Math.max(e, 10 + rough * 0.35 - Math.abs(u));
+        }
+        return e;
+    }
+
+    /** Whether the pass that shapes the ground has anything to do in this column. */
+    boolean carved(int x, int z) {
+        double dx = x - cx, dz = z - cz, r2 = dx * dx + dz * dz;
+        return r2 > (Rc + 1.0) * (Rc + 1.0) && inside(x, z) > 0;
+    }
+
+    /** Distance to a road's edge (negative on it). */
+    double road(int u, int v) {
+        double best = 1e9;
+        for (double[] s : roads) best = Math.min(best, segment(u, v, s) - s[4]);
+        return best;
+    }
+
+    static double segment(double u, double v, double[] s) {
+        double du = s[2] - s[0], dv = s[3] - s[1], l = du * du + dv * dv;
+        double t = l == 0 ? 0 : Math.max(0, Math.min(1, ((u - s[0]) * du + (v - s[1]) * dv) / l));
+        return Math.hypot(u - s[0] - t * du, v - s[1] - t * dv);
+    }
+
+    private static double ease(double t) {
+        t = Math.max(0, Math.min(1, t));
+        return t * t * (3 - 2 * t);
+    }
+
+    /** How far below the plaza the quarry goes at a point, 0 outside it: terraces on the side of the city, one sheer face opposite. */
+    int pit(int u, int v) {
+        double a = u + QUARTER, b = v + QUARTER, r = Math.hypot(a, b);
+        if (r > QUARRY_R + 3) return 0;
+        double edge = QUARRY_R + 3 * (n2(u / 7.0, v / 7.0, 13) - 0.5) * terraced(a, b) - r;
+        if (edge <= 0) return 0;
+        double width = 0.35 + 4.4 * terraced(a, b);
+        return Math.min(-quarryFloor, TERRACE * (1 + (int) (edge / width)));
+    }
+
+    static final int TERRACE = 8;
+
+    /** 0 along the sheer face of the quarry, 1 on the terraced side. */
+    static double terraced(double a, double b) {
+        double off = Math.abs(Math.atan2(b, a) + Math.PI * 0.75);
+        off = Math.min(off, 2 * Math.PI - off);
+        return ease((off - 1.15) / 0.75);
+    }
+
+    /** Rock of the quarry walls, in beds with ore seams. */
+    String bed(int x, int y, int z) {
+        double w = y + 5 * n2(x / 30.0, z / 30.0, 14);
+        int k = Math.floorMod((int) Math.floor(w / 5), 9);
+        float r = h(x, y, z, 15);
+        if (r < 0.018) return "deepslate_iron_ore";
+        if (r < 0.034) return "deepslate_copper_ore";
+        if (r < 0.042) return "deepslate_coal_ore";
+        if (r < 0.045) return "deepslate_gold_ore";
+        return switch (k) {
+            case 0, 4 -> "tuff";
+            case 1 -> r < 0.6 ? "polished_deepslate" : "deepslate";
+            case 2, 7 -> "deepslate";
+            case 3 -> r < 0.8 ? "calcite" : "diorite";
+            case 5 -> r < 0.5 ? "cobbled_deepslate" : "deepslate";
+            case 6 -> r < 0.7 ? "granite" : "tuff";
+            default -> r < 0.7 ? "smooth_basalt" : "tuff";
+        };
+    }
+
+    /** Ground level (Y of the top solid block). */
+    int ground(int x, int z) {
+        int u = u(x, z), v = v(x, z);
+        if (u < 0 && v < 0) {
+            int pit = pit(u, v);
+            if (pit > 0) return F - pit;
+        }
+        double r = Math.hypot(u, v);
+        double hill = 13 * (n2(x / 62.0, z / 62.0, 1) - 0.42) + 4 * (n2(x / 19.0, z / 19.0, 2) - 0.5);
+        double flat = ease((Rc + 44 - r) / 24);
+        flat = Math.max(flat, ease((26 - Math.abs(r - Rw)) / 14));
+        flat = Math.max(flat, ease((12 - road(u, v)) / 12));
+        for (double[] p : pads) flat = Math.max(flat, ease((p[2] + 14 - Math.hypot(u - p[0], v - p[1])) / 14));
+        if (v > 0 && Math.abs(u) < 60 && r > Rw) flat = Math.max(flat, ease((60 - Math.abs(u)) / 20.0));
+        double g = hill * (1 - flat);
+        // the dry moat in front of the wall
+        double m = r - Rw;
+        if (m > 9 && m < 24) g -= 9 * ease(Math.min(m - 9, 24 - m) / 4);
+        return F + (int) Math.round(g);
+    }
+
+    /** Lowest surface around a point of a 16 block grid, minus the rock that has to stay over the cavern. */
+    private int roofLimit(int gx, int gz) {
+        long k = (long) gx << 32 ^ gz & 0xFFFFFFFFL;
+        Integer v = roof.get(k);
+        if (v == null) {
+            int x = gx * 16, z = gz * 16;
+            int s = surface.applyAsInt(x, z);
+            for (int d = 0; d < 4; d++) s = Math.min(s, surface.applyAsInt(x + DX[d] * 8, z + DZ[d] * 8));
+            roof.put(k, v = s - 18);
+        }
+        return v;
+    }
+
+    /** Roof level (Y of the highest air block) before any natural cavern above it. */
+    int roof(int x, int z) {
+        double up = ROOF + 18 * (n2(x / 55.0, z / 55.0, 3) - 0.5) + 7 * (n2(x / 17.0, z / 17.0, 4) - 0.5) + 3 * (n2(x / 6.0, z / 6.0, 5) - 0.5);
+        int gx = Math.floorDiv(x, 16), gz = Math.floorDiv(z, 16);
+        double fx = (x - gx * 16) / 16.0, fz = (z - gz * 16) / 16.0;
+        double lim = (roofLimit(gx, gz) * (1 - fx) + roofLimit(gx + 1, gz) * fx) * (1 - fz)
+                + (roofLimit(gx, gz + 1) * (1 - fx) + roofLimit(gx + 1, gz + 1) * fx) * fz;
+        double y = Math.min(F + up, lim);
+        double e = inside(x, z);
+        int g = ground(x, z);
+        if (e < 34) {
+            double k = Math.max(0, e) / 34;
+            y = g + (y - g) * Math.sqrt(1 - (1 - k) * (1 - k));
+        }
+        int v = v(x, z);
+        if (v > Rw + 96) y = Math.min(y, F + 16 + 5 * n2(x / 7.0, z / 7.0, 6));
+        return (int) Math.floor(y);
+    }
+
+    /** Ground cover of the outer cavern. */
+    String cover(int x, int z) {
+        int u = u(x, z), v = v(x, z);
+        double rd = road(u, v);
+        float a = h(x, 0, z, 21);
+        int pit = u < 0 && v < 0 ? pit(u, v) : 0;
+        if (pit > 0) return pit == -quarryFloor ? (a < 0.4 ? "gravel" : a < 0.7 ? "cobbled_deepslate" : "tuff") : a < 0.2 ? "gravel" : bed(x, F - pit, z);
+        if (rd <= 0) {
+            if (v > Rc && Math.abs(u) <= 10) {
+                int au = Math.abs(u);
+                if (au == 10) return "polished_blackstone_bricks";
+                if (au == 9 || au == 4) return "waxed_weathered_cut_copper";
+                if (au <= 3) return Math.floorMod(v, 12) < 2 ? "gilded_blackstone" : (u + v & 1) == 0 ? "polished_deepslate" : "deepslate_tiles";
+                return a < 0.1 ? "cracked_deepslate_tiles" : (Math.floorDiv(v, 3) + au & 1) == 0 ? "polished_tuff" : "tuff_bricks";
+            }
+            return a < 0.4 ? "tuff_bricks" : a < 0.6 ? "polished_tuff" : a < 0.75 ? "cobbled_deepslate" : a < 0.9 ? "cracked_deepslate_bricks" : "gravel";
+        }
+        if (rd < 2 && a < 0.4) return "gravel";
+        double m = Math.hypot(u, v) - Rw;
+        if (m > 7) return a < 0.35 ? "blackstone" : a < 0.6 ? "cobbled_deepslate" : a < 0.8 ? "tuff" : a < 0.9 ? "soul_soil" : "gravel";
+        float n = n2(x / 21.0, z / 21.0, 7), k = n2(x / 34.0, z / 34.0, 8);
+        if (n > 0.62) return a < 0.75 ? "moss_block" : a < 0.9 ? "rooted_dirt" : "tuff";
+        if (k > 0.66) return a < 0.7 ? "mycelium" : a < 0.9 ? "coarse_dirt" : "podzol";
+        if (n > 0.52) return a < 0.4 ? "moss_block" : a < 0.7 ? "coarse_dirt" : "gravel";
+        return a < 0.32 ? "tuff" : a < 0.55 ? "deepslate" : a < 0.75 ? "cobbled_deepslate" : a < 0.88 ? "gravel" : "coarse_dirt";
+    }
+
+    /** Whether loose scenery may stand here: off the roads and away from every building. */
+    boolean wild(int u, int v, double margin) {
+        double r = Math.hypot(u, v);
+        if (r < Rc + 24 + margin || Math.abs(r - Rw) < 26 + margin) return false;
+        if (road(u, v) < 4 + margin) return false;
+        for (double[] p : pads) if (Math.hypot(u - p[0], v - p[1]) < p[2] + margin) return false;
+        for (GPart p : parts) if (p.ground && p.near(x(u, v), z(u, v), margin)) return false;
+        return true;
+    }
+}

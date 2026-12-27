@@ -24,9 +24,13 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 public class KPiece extends StructurePiece {
     private final KModel model;
     private final long seed;
+    /** World floor the kingdom's lower levels were planned for, or 0 when this city has no grounds around it. */
+    private final int minY;
+    private GPlan plan;
 
-    public KPiece(KModel model, long seed, int minY, int maxY) {
+    public KPiece(KModel model, long seed, int minY, int maxY, int worldFloor) {
         super(KRegistry.PIECE, 0, boxOf(model, minY, maxY));
+        this.minY = worldFloor;
         this.model = model;
         this.seed = seed;
         this.setOrientation(null);
@@ -36,12 +40,17 @@ public class KPiece extends StructurePiece {
         super(KRegistry.PIECE, tag);
         this.model = KModel.load(tag.getCompound("model").orElse(new CompoundTag()));
         this.seed = tag.getLongOr("seed", 0L);
+        this.minY = tag.getIntOr("world_floor", 0);
         this.setOrientation(null);
     }
 
     static BoundingBox boxOf(KModel m, int minY, int maxY) {
-        int r = Math.min(m.half - 2, m.cityRadius() + 14);
+        int r = boxRadius(m);
         return new BoundingBox(m.cx - r, minY, m.cz - r, m.cx + r, maxY, m.cz + r);
+    }
+
+    static int boxRadius(KModel m) {
+        return Math.min(m.half - 2, m.cityRadius() + 14);
     }
 
     @Override
@@ -50,6 +59,7 @@ public class KPiece extends StructurePiece {
         model.save(m);
         tag.put("model", m);
         tag.putLong("seed", seed);
+        tag.putInt("world_floor", minY);
     }
 
     @Override
@@ -62,6 +72,24 @@ public class KPiece extends StructurePiece {
             org.slf4j.LoggerFactory.getLogger("TTD-Underkingdom").warn("Underkingdom at {},{} could not be built: {}", model.cx, model.cz, t.toString());
             return;
         }
+        sweepFluids(level, chunkPos, level.getMinY() + 1, level.getMaxY() - 1);
+        if (minY != 0) GGround.place(level, chunkPos, grounds());
+        place(level, chunkPos, built, seed);
+    }
+
+    private synchronized GPlan grounds() {
+        if (plan == null) plan = GGround.shared(GPlan.of(KGen.of(model, seed), model.gate, minY, com.github.xandergos.terraindiffusionmc.world.TerrainColumns::surfaceY));
+        return plan;
+    }
+
+    /** Whether the city piece of this kingdom builds a chunk (the grounds leave it to that piece). */
+    static boolean covers(GPlan p, ChunkPos pos) {
+        int r = p.cityBox;
+        return pos.getMaxBlockX() >= p.boxX - r && pos.getMinBlockX() <= p.boxX + r && pos.getMaxBlockZ() >= p.boxZ - r && pos.getMinBlockZ() <= p.boxZ + r;
+    }
+
+    /** Writes one chunk of a generated building into the world, with its block contents, people and guards. */
+    static void place(WorldGenLevel level, ChunkPos chunkPos, KBuilt built, long seed) {
         KBuilt.ChunkData data = built.chunk(chunkPos.x(), chunkPos.z());
         if (data == null) return;
         int minX = chunkPos.getMinBlockX(), minZ = chunkPos.getMinBlockZ();
@@ -69,7 +97,6 @@ public class KPiece extends StructurePiece {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         RandomSource rnd = RandomSource.create(seed ^ chunkPos.pack());
         BlockState[] cache = new BlockState[built.palette.length];
-        sweepFluids(level, chunkPos, lo, hi);
         for (int i = 0; i < data.pos().length; i++) {
             int code = data.pos()[i], val = data.val()[i];
             int x = minX + ((code >> 4) & 15), z = minZ + (code & 15), y = (code >> 8) - 2048;
@@ -115,7 +142,13 @@ public class KPiece extends StructurePiece {
         if (tag.startsWith("loot/")) RandomizableContainer.setBlockEntityLootTable(level, rnd, pos.immutable(), loot(tag.substring(5)));
         else if (tag.equals("key") && be instanceof net.minecraft.world.Container box) box.setItem(13, KVault.key(KVault.KEYS));
         else if (tag.equals("royal") && be instanceof net.minecraft.world.level.block.entity.vault.VaultBlockEntity vault) KVault.configure(vault);
-        else if (tag.startsWith("ledger:") && be instanceof net.minecraft.world.level.block.entity.LecternBlockEntity lectern) lectern.setBook(KVault.ledger(tag.substring(7)));
+        else if (tag.startsWith("spawner:") && be instanceof net.minecraft.world.level.block.entity.SpawnerBlockEntity spawner) {
+            spawner.setEntityId(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(net.minecraft.resources.Identifier.withDefaultNamespace(tag.substring(8))), rnd);
+        } else if (tag.startsWith("rack:") && be instanceof net.minecraft.world.Container shelf) {
+            String[] items = tag.substring(5).split(",");
+            for (int i = 0; i < items.length && i < shelf.getContainerSize(); i++) shelf.setItem(i, new net.minecraft.world.item.ItemStack(
+                    net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.withDefaultNamespace(items[i]))));
+        } else if (tag.startsWith("ledger:") && be instanceof net.minecraft.world.level.block.entity.LecternBlockEntity lectern) lectern.setBook(KVault.ledger(tag.substring(7)));
     }
 
     /** The city's plan (positions only, nothing generated). */

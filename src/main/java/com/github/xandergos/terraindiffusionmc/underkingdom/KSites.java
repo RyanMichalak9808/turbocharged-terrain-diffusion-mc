@@ -37,6 +37,8 @@ public final class KSites {
     private static final Logger LOG = LoggerFactory.getLogger("TTD-Underkingdom");
     public static final Identifier SET_ID = Identifier.fromNamespaceAndPath(TerrainDiffusionMc.MOD_ID, "underkingdom");
     static final int LOOKAHEAD_CHUNKS = 24;
+    /** With the grounds a kingdom reaches this many chunks from its centre. */
+    private static final int GROUNDS_CHUNKS = 24;
 
     public record Entry(@Nullable KModel model) {
     }
@@ -114,6 +116,40 @@ public final class KSites {
     public static Entry get(long worldSeed, int chunkX, int chunkZ) {
         if (!eligible(chunkX, chunkZ)) return NONE;
         prefetchNeighbours(chunkX, chunkZ);
+        return measured(chunkX, chunkZ);
+    }
+
+    static long citySeed(long worldSeed, KModel m) {
+        return worldSeed ^ (m.cx * 31L + m.cz);
+    }
+
+    /** The plan of the kingdom whose grounds reach into a square area, or null. Measures a site only when it is near enough to matter. */
+    static @Nullable GPlan groundsAt(long worldSeed, int x0, int z0, int size, int minY) {
+        RandomSpreadStructurePlacement p = placement;
+        if (p == null) return null;
+        int mx = x0 + size / 2, mz = z0 + size / 2, sp = p.spacing(), reach = GPlan.REACH + size / 2 + KSampler.MAX_SHIFT + 16;
+        GPlan best = null;
+        double near = 1e18;
+        for (int rx = Math.floorDiv(mx - reach >> 4, sp); rx <= Math.floorDiv(mx + reach >> 4, sp); rx++) {
+            for (int rz = Math.floorDiv(mz - reach >> 4, sp); rz <= Math.floorDiv(mz + reach >> 4, sp); rz++) {
+                ChunkPos c = p.getPotentialStructureChunk(worldSeed, rx * sp, rz * sp);
+                double dx = c.getMinBlockX() + 8 - mx, dz = c.getMinBlockZ() + 8 - mz, d = dx * dx + dz * dz;
+                if (Math.abs(dx) > reach || Math.abs(dz) > reach || d >= near) continue;
+                // off the axes a kingdom ends well before its farthest point, the road outside the gate
+                if (Math.hypot(dx, dz) > 336 + 60 + size * 0.71 + 40 && Math.min(Math.abs(dx), Math.abs(dz)) > 60 + size / 2.0 + 40) continue;
+                if (!eligible(c.x(), c.z())) continue;
+                KModel m = measured(c.x(), c.z()).model();
+                if (m == null) continue;
+                GPlan plan = GGround.shared(GPlan.of(KGen.of(m, citySeed(worldSeed, m)), m.gate, minY, TerrainColumns::surfaceY));
+                if (!plan.reaches(x0, z0, size)) continue;
+                best = plan;
+                near = d;
+            }
+        }
+        return best;
+    }
+
+    private static Entry measured(int chunkX, int chunkZ) {
         long k = key(chunkX, chunkZ);
         CompletableFuture<Entry> f = INDEX.get(k);
         if (f != null && f.isDone()) return f.join();
@@ -181,7 +217,7 @@ public final class KSites {
         RandomSpreadStructurePlacement p = placement;
         if (p == null || !TerrainDiffusionConfig.kingdomsEnabled()) return;
         int sp = p.spacing();
-        int reach = server.getPlayerList().getViewDistance() + LOOKAHEAD_CHUNKS;
+        int reach = server.getPlayerList().getViewDistance() + LOOKAHEAD_CHUNKS + (TerrainDiffusionConfig.kingdomGrounds() ? GROUNDS_CHUNKS : 0);
         for (ServerPlayer pl : server.getPlayerList().getPlayers()) {
             int cx = pl.blockPosition().getX() >> 4, cz = pl.blockPosition().getZ() >> 4;
             for (int rx = Math.floorDiv(cx - reach, sp); rx <= Math.floorDiv(cx + reach, sp); rx++) {

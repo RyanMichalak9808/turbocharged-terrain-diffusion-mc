@@ -791,6 +791,11 @@ public final class TerrainDiffusionConfig {
         return readBoolean("kingdoms.enabled", true);
     }
 
+    /** The land around an Underkingdom (outer wall, towns, quarry) and the forge and dungeon below it (3.28.0). */
+    public static boolean kingdomGrounds() {
+        return readBoolean("kingdoms.grounds", true);
+    }
+
     /** No Underkingdom starts closer than this to 0,0 (blocks). */
     public static int kingdomMinDistance() {
         return Math.max(0, Math.min(100000, readInt("kingdoms.min_distance", 800)));

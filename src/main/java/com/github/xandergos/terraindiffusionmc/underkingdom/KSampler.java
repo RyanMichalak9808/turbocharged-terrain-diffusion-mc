@@ -107,7 +107,9 @@ public final class KSampler {
                     if (run[cc * levels + l] < need || (l > 0 && air[cc * levels + l - 1])) continue;
                     int radius = coverage(run, sur, cells, levels, mid + di, mid + dj, l, need, y0);
                     if (radius < MIN_RADIUS) continue;
-                    double score = radius + 0.15 * Math.min(run[cc * levels + l] * CH, 110) - 0.25 * Math.hypot(di, dj) * COARSE;
+                    double score = radius + 0.15 * Math.min(run[cc * levels + l] * CH, 110) - 0.25 * Math.hypot(di, dj) * COARSE
+                            // room for the forge and the dungeon below the plaza
+                            - 2.0 * Math.max(0, GPlan.LOWER_DEPTH - ((l - 1) * CH + com.github.xandergos.terraindiffusionmc.underlands.UnderlandsLayout.FLOOR_BUFFER));
                     if (score > bestScore) {
                         bestScore = score;
                         best = new Spot(xs[cc], zs[cc], y0 + (l - 1) * CH, radius, run[cc * levels + l] * CH);
@@ -225,7 +227,33 @@ public final class KSampler {
         m.ceilMed = nCeil == 0 ? MIN_HEIGHT : tmp[nCeil / 2];
         scanRays(field, surface, m);
         findPillar(m);
+        m.gate = gateSide(field, m, surface.applyAsInt(m.cx, m.cz));
         return m;
+    }
+
+    /** The side (north, east or south; the west side has the way to the forge) with the most open cave where the great gate would open. */
+    private static int gateSide(Field field, KModel m, int surface) {
+        int[] far = {350, 366, 382, 400, 420, 440, 465, 490}, up = {3, 8, 14}, side = {-24, 0, 24};
+        int n = 3 * far.length * up.length * side.length, k = 0;
+        int[] px = new int[n], pz = new int[n];
+        float[] py = new float[n], ps = new float[n], res = new float[n];
+        for (int d = 0; d < 3; d++) for (int f : far) for (int h : up) for (int s : side) {
+            px[k] = m.cx + GPlan.DX[d] * f + GPlan.DX[d + 1] * s;
+            pz[k] = m.cz + GPlan.DZ[d] * f + GPlan.DZ[d + 1] * s;
+            py[k] = m.f + h;
+            ps[k++] = surface;
+        }
+        field.cave(n, px, py, pz, ps, res);
+        int best = 0, most = -1;
+        for (int d = 0; d < 3; d++) {
+            int open = 0;
+            for (int i = d * n / 3; i < (d + 1) * n / 3; i++) if (res[i] < 0f) open++;
+            if (open > most) {
+                most = open;
+                best = d;
+            }
+        }
+        return best;
     }
 
     /** 16 rays at three heights for wall distance, 48 sectors at mid height for the rock thickness behind the wall. */

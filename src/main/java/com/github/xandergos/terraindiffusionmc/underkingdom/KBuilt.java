@@ -68,6 +68,37 @@ public final class KBuilt {
         return f.join();
     }
 
+    private static final int KEEP_PARTS = 96;
+    private static final Map<Long, CompletableFuture<KBuilt>> PARTS = new LinkedHashMap<>(64, 0.75f, true);
+
+    /** One building of a Great Kingdom, generated when a chunk first needs it. */
+    static KBuilt part(GPlan plan, int index) {
+        long key = plan.key() * 1009 + index;
+        CompletableFuture<KBuilt> f;
+        boolean mine = false;
+        synchronized (PARTS) {
+            f = PARTS.get(key);
+            if (f == null) {
+                PARTS.put(key, f = new CompletableFuture<>());
+                mine = true;
+                if (PARTS.size() > KEEP_PARTS) PARTS.remove(PARTS.keySet().iterator().next());
+            }
+        }
+        if (mine) {
+            try {
+                GCanvas c = new GCanvas(plan);
+                plan.parts.get(index).build.accept(c);
+                f.complete(build(c));
+            } catch (Throwable t) {
+                synchronized (PARTS) {
+                    PARTS.remove(key);
+                }
+                f.completeExceptionally(t);
+            }
+        }
+        return f.join();
+    }
+
     static KBuilt build(KCanvas canvas) {
         Map<Long, List<long[]>> tmp = new HashMap<>();
         canvas.map.forEach((key, val) -> {

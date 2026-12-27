@@ -249,6 +249,9 @@ public final class SettingsCatalog {
         bool("kingdoms.enabled", CAVES, "Underkingdoms", Applies.NEW_CHUNKS,
                 "A walled city with a hanging palace, causeways, canals and cliff galleries inside the biggest underlands caverns. "
                         + "/locate structure terrain-diffusion-mc:underkingdom finds one.");
+        bool("kingdoms.grounds", CAVES, "Great Kingdom grounds", Applies.NEW_CHUNKS,
+                "The land around each Underkingdom: a giant outer wall with a great gate and watchtowers, an avenue of kings, a military base, "
+                        + "villages, a quarry and hanging towers, with the great forge and a dungeon below the city.");
         intSetting("kingdoms.min_distance", CAVES, "Underkingdom distance from spawn", Applies.NEW_CHUNKS, 0, 100000,
                 "No Underkingdom within this many blocks of 0,0, so a new world loads as quickly as before.");
         bool("passes.enabled", OCEANS, "Mountain pass gatehouses", Applies.NEW_CHUNKS,
