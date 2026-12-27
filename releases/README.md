@@ -4,7 +4,8 @@ Each release has its own folder. From 3.18.0 on, it has one subfolder per Minecr
 
 Only the current release sits directly in `releases/`. Older releases are in [`archived releases/`](archived%20releases/), and versions before 3.12 are reduced to download scripts in [`before-3.12/`](archived%20releases/before-3.12/).
 
-- [`3.18.2/`](3.18.2/): Minecraft 26.3, in `3.18.2/26.3/` (current; includes 3.18.1, 3.17.0, 3.16.14, 3.16.13, 3.16.12, 3.16.11, 3.16.10, 3.16.9, 3.16.8, 3.16.7, 3.16.6, 3.16.5, 3.16.4, 3.16.3 and earlier)
+- [`3.20.1/`](3.20.1/): Minecraft 26.3, in `3.20.1/26.3/` (current; includes 3.18.2, 3.18.1, 3.17.0, 3.16.14, 3.16.13, 3.16.12, 3.16.11, 3.16.10, 3.16.9, 3.16.8, 3.16.7, 3.16.6, 3.16.5, 3.16.4, 3.16.3 and earlier)
+- [`3.18.2/`](archived%20releases/3.18.2/): Minecraft 26.3, in `3.18.2/26.3/` (includes 3.18.1, 3.17.0, 3.16.14, 3.16.13, 3.16.12, 3.16.11, 3.16.10, 3.16.9, 3.16.8, 3.16.7, 3.16.6, 3.16.5, 3.16.4, 3.16.3 and earlier)
 - [`3.18.1/`](archived%20releases/3.18.1/): Minecraft 26.3, in `archived releases/3.18.1/26.3/` (includes 3.17.0, 3.16.14, 3.16.13, 3.16.12, 3.16.11, 3.16.10, 3.16.9, 3.16.8, 3.16.7, 3.16.6, 3.16.5, 3.16.4, 3.16.3 and earlier)
 - [`3.17.0/`](archived%20releases/3.17.0/): Minecraft 26.3 (includes 3.16.14, 3.16.13, 3.16.12, 3.16.11, 3.16.10, 3.16.9, 3.16.8, 3.16.7, 3.16.6, 3.16.5, 3.16.4, 3.16.3 and earlier)
 - [`3.16.14/`](archived%20releases/3.16.14/): Minecraft 26.3 (includes 3.16.13, 3.16.12, 3.16.11, 3.16.10, 3.16.9, 3.16.8, 3.16.7, 3.16.6, 3.16.5, 3.16.4, 3.16.3 and earlier)
@@ -32,21 +33,21 @@ Only the current release sits directly in `releases/`. Older releases are in [`a
 - [`3.12.0/`](archived%20releases/3.12.0/): Minecraft 26.3 (includes 3.11.0 – Many Biomes, which has no jars of its own)
 - [Before 3.12](archived%20releases/before-3.12/): 3.10.0 down to 3.5.0 for Minecraft 26.3, and 2.2.0 for Minecraft 1.21.11. Download scripts only; the jars are in the repository's history.
 
-## 3.18.2 – Your Biomes, Your Way, for Minecraft 26.3 (current)
+## 3.20.1 – Straight to CPU, for Minecraft 26.3 (current)
 
-Files are in [`3.18.2/26.3/`](3.18.2/26.3/): the CUDA and CPU builds each have their own subfolder ([`cuda/`](3.18.2/26.3/cuda/), [`cpu/`](3.18.2/26.3/cpu/)) with their parts and download script. Needs Fabric Loader 0.20.1+, Fabric API and **Java 25**. Each jar is split into parts because GitHub refuses files over 100 MB.
+Files are in [`3.20.1/26.3/`](3.20.1/26.3/): the CUDA and CPU builds each have their own subfolder ([`cuda/`](3.20.1/26.3/cuda/), [`cpu/`](3.20.1/26.3/cpu/)) with their parts and download script. Needs Fabric Loader 0.20.1+, Fabric API and **Java 25**. Each jar is split into parts because GitHub refuses files over 100 MB.
 
 **Windows:** download the script for the jar you want and double-click it. It downloads the parts, joins them and checks the result. The finished jar appears next to the script, ready for your `mods` folder.
 
 | Build | Script | Needs |
 |-------|--------|-------|
-| **CUDA** (NVIDIA, GTX 1070 / 10-series OK) | [`get-3.18.2-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.18.2/26.3/cuda/get-3.18.2-cuda-jar.bat) (4 parts, 374 MB) | CUDA 12.x + **cuDNN 8.9.7** on PATH, see [`CUDA_INSTALL.md`](../CUDA_INSTALL.md) |
-| **CPU** (any machine, slower) | [`get-3.18.2-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.18.2/26.3/cpu/get-3.18.2-cpu-jar.bat) (2 parts, 102 MB) | Nothing |
-| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.18.2-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.18.2/26.3/terrain-diffusion-mc-3.18.2-windows%2B26.3.jar) (single file, 14 MB, no script needed) | Nothing |
+| **CUDA** (NVIDIA, GTX 1070 / 10-series OK) | [`get-3.20.1-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.20.1/26.3/cuda/get-3.20.1-cuda-jar.bat) (4 parts, 374 MB) | CUDA 12.x + **cuDNN 8.9.7** on PATH, see [`CUDA_INSTALL.md`](../CUDA_INSTALL.md) |
+| **CPU** (any machine, slower) | [`get-3.20.1-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.20.1/26.3/cpu/get-3.20.1-cpu-jar.bat) (2 parts, 102 MB) | Nothing |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.20.1-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.20.1/26.3/terrain-diffusion-mc-3.20.1-windows%2B26.3.jar) (single file, 14 MB, no script needed) | Nothing |
 
-**Linux/macOS, or if you cloned the repo:** run `3.18.2/26.3/join-3.18.2-jars.sh`. It joins whichever parts are present and checks them against [`SHA256SUMS-3.18.2.txt`](3.18.2/26.3/SHA256SUMS-3.18.2.txt).
+**Linux/macOS, or if you cloned the repo:** run `3.20.1/26.3/join-3.20.1-jars.sh`. It joins whichever parts are present and checks them against [`SHA256SUMS-3.20.1.txt`](3.20.1/26.3/SHA256SUMS-3.20.1.txt).
 
-3.18.2 – Your Biomes, Your Way: a **Biome Layout** choice on Create World > Customize. Terralith and Biomes O' Plenty either blend into TTD's zones (default, as in 3.17.0) or replace TTD's biome layout. These jars also include 3.18.1 – No Nagging, 3.17.0 – Guest Biomes and everything before them. See [`CHANGELOG.md`](../CHANGELOG.md).
+3.20.1 – Straight to CPU: the CPU build no longer tries GPU backends it does not have, and keeps its models loaded (about 15% faster in the test, about 3 GB more RAM). CUDA and Windows builds behave the same as 3.18.2. These jars also include 3.18.2 – Your Biomes, Your Way and everything before it. See [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## 3.18.1 – No Nagging, for Minecraft 26.3
 
