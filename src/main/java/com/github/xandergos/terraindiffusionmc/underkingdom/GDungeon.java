@@ -170,13 +170,14 @@ final class GDungeon {
 
     /** Six cells along an aisle, some with a skeleton still in chains. */
     private static void cells(GCanvas c, int H) {
+        c.lamp(0, H, 0, false, true);
         for (int s = -1; s <= 1; s += 2) {
             for (int v = -6; v <= 6; v++) for (int y = 1; y <= H; y++) {
                 // the aisle that crosses to the next rooms stays open
                 boolean gap = Math.abs(v) <= 1;
                 if (gap) continue;
                 boolean gate = Math.abs(v) == 4 && y <= 2;
-                c.b(3 * s, y, v, y > 3 ? "@wall" : gate ? "iron_door[facing=" + c.dir(s > 0 ? 1 : 3) + ",half=" + (y == 1 ? "lower" : "upper") + ",hinge=left,open=" + (c.rnd(s, 1, v, 65) < 0.7) + ",powered=false]" : "iron_bars");
+                c.b(3 * s, y, v, y > 3 ? "@wall" : gate ? "iron_door[facing=" + c.dir(s > 0 ? 1 : 3) + ",half=" + (y == 1 ? "lower" : "upper") + ",hinge=left,open=" + (c.rnd(s, 1, v, 65) < 0.7 || c.rnd(s, 2, Integer.signum(v), 66) >= 0.5) + ",powered=false]" : "iron_bars");
             }
             for (int t = -1; t <= 1; t += 2) {
                 for (int u = 3; u <= 6; u++) for (int y = 1; y <= H; y++) c.b(s * u, y, 2 * t, "@wall");

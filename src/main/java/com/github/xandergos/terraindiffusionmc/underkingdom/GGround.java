@@ -125,7 +125,9 @@ final class GGround {
                     for (int y = Math.max(lo, wallBase(p, x, z, g)); y < g; y++) level.setBlock(q.set(x, y, z), KBlocks.state(p.bed(x, y, z)), 2);
                 } else for (int y = Math.max(lo, base); y < g; y++) level.setBlock(q.set(x, y, z), (x * 7 + y * 13 + z * 5 & 7) < 5 ? rock : under, 2);
                 level.setBlock(q.set(x, g, z), top, 2);
-                for (int y = g + 1; y <= roof; y++) {
+                int lava = p.moat(x, z) ? p.F + GPlan.LAVA : g;
+                for (int y = g + 1; y <= lava; y++) level.setBlock(q.set(x, y, z), Blocks.LAVA.defaultBlockState(), 2);
+                for (int y = lava + 1; y <= roof; y++) {
                     if (!level.getBlockState(q.set(x, y, z)).isAir()) level.setBlock(q, air, 2);
                 }
                 // water and lava above or beside the cavern would pour in: it stops at the edge
@@ -148,7 +150,10 @@ final class GGround {
             if (r < p.Rw - 4) continue;
             double e = p.inside(x, z);
             if (e > 0 || e < -4) continue;
+            // where the moat runs along the edge, its outer bank is solid whatever cave lies behind it
+            boolean bank = r > p.Rw + 5 && r < p.Rw + 30;
             for (int y = p.F - 14; y <= Math.min(hi, p.F + 40); y++) {
+                if (bank && y <= p.F + GPlan.LAVA + 1 && !KPiece.rock(level.getBlockState(q.set(x, y, z)))) level.setBlock(q, rock, 2);
                 if (!level.getBlockState(q.set(x, y, z)).getFluidState().isEmpty()) level.setBlock(q, rock, 2);
             }
         }

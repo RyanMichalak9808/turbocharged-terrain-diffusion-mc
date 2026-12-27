@@ -20,6 +20,7 @@ final class GAqueduct {
             int a = u, b = Math.min(last, u + BUILD - 1);
             p.add(GPart.local(p, "aqueduct", 0, SIDE, 0, a - 1, -6, b + 1, 6, true, c -> run(c, a, b, u0, last)));
         }
+        p.add(GPart.local(p, "aqueduct spring", last, SIDE, 0, -14, -14, 14, 14, true, GAqueduct::spring));
         p.add(GPart.local(p, "cistern", u0 - 10, SIDE, 0, 11, 11, true, GAqueduct::cistern));
     }
 
@@ -31,10 +32,6 @@ final class GAqueduct {
             boolean wall = Math.abs(Math.hypot(u, SIDE) - c.p.Rw) < 13;
             for (int v = -4; v <= 4; v++) {
                 int av = Math.abs(v), g = c.ground(u, v);
-                if (u > last - 3) {
-                    // the spring: rock and a grate in the cavern wall
-                    for (int y = TOP - 5; y <= TOP + 5; y++) if (!(av <= 2 && y >= TOP - 1 && y <= TOP + 2)) c.b(u, y, v, "@rough");
-                }
                 for (int y = g + 1; y < TOP - 2; y++) {
                     if (wall && y <= GPlan.WALK + 5) continue;
                     boolean lower = y <= 20;
@@ -47,7 +44,6 @@ final class GAqueduct {
                     c.b(u, y, v, y == 20 || y == 21 ? "polished_tuff" : pier && (k == 0 || k == 3) && av == w ? "@tuff" : y < 6 ? "@rough" : "@wall");
                 }
                 for (int y = TOP - 2; y <= TOP + 1; y++) {
-                    if (u > last - 3) continue;
                     String m;
                     if (av == 4) m = y == TOP - 2 ? "polished_tuff_slab[type=top]" : y == TOP - 1 ? "polished_tuff" : null;
                     else if (av == 3) m = y == TOP + 1 ? "tuff_brick_wall" : "tuff_bricks";
@@ -66,8 +62,30 @@ final class GAqueduct {
             }
             for (int v = -2; v <= 2; v++) c.b(a - 1, TOP, v, "water[level=0]");
         }
-        if (b == last) for (int v = -2; v <= 2; v++) for (int y = TOP + 1; y <= TOP + 2; y++) c.b(last, y, v, v % 2 == 0 ? "iron_bars" : "minecraft:air");
-        for (int u = Math.max(a, last - 3); u <= b; u++) for (int v = -2; v <= 2; v++) c.b(u, TOP, v, "water[level=0]");
+    }
+
+    /** Where the water comes from: a shoulder of living rock from the ground to the roof, with a barred spring in its face. */
+    private static void spring(GCanvas c) {
+        for (int a = -14; a <= 14; a++) for (int v = -14; v <= 14; v++) {
+            int u = a, x = c.x(u, v), z = c.z(u, v), g = c.ground(u, v), top = Math.max(c.roof(u, v), TOP + 9);
+            double d = Math.hypot(u - 3, v), rough = 6 * (c.p.n2(x / 7.0, z / 7.0, 231) - 0.5);
+            for (int y = Math.min(g, 0) - 2; y <= top; y++) {
+                double foot = Math.max(0, 1 - (y - g) / 16.0), head = Math.max(0, 1 - (top - y) / 14.0);
+                double ledge = 3 * (c.p.n2(x / 9.0 + y / 6.0, z / 9.0 - y / 8.0, 232) - 0.5);
+                if (d > 9 + rough + ledge + 3 * foot * foot + 3 * head * head) continue;
+                int av = Math.abs(v);
+                if (av <= 2 && u <= 5 && y >= TOP - 1 && y <= TOP + 3 - (av == 2 ? 1 : 0)) {
+                    c.b(u, y, v, y == TOP - 1 ? (v == 0 && Math.floorMod(u, 4) == 0 ? "sea_lantern" : "deepslate_tiles") : y == TOP ? "water[level=0]" : u == 1 && av != 1 ? "iron_bars" : "minecraft:air");
+                } else c.b(u, y, v, "@wild");
+            }
+        }
+        // the masons' arch in front of it
+        for (int u = -10; u <= -8; u++) for (int v = -4; v <= 4; v++) for (int y = TOP - 1; y <= TOP + 6; y++) {
+            boolean in = GCanvas.arch(v, y - TOP, 2, 2);
+            if (in && y > TOP) c.b(u, y, v, "minecraft:air");
+            else if (!in && y >= TOP && Math.hypot(v, Math.max(0, y - TOP - 2)) < 4.3) c.b(u, y, v, y == TOP + 6 || Math.abs(v) == 3 ? "polished_tuff" : "@tuff");
+        }
+        for (int s = -1; s <= 1; s += 2) c.lamp(-11, TOP + 2, 3 * s, true, false);
     }
 
     /** A round basin with pillars; the fall comes down on its far side. */

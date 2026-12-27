@@ -679,7 +679,7 @@ final class GWall {
         c.at(at[0], at[1], at[2], at[3]);
     }
 
-    /** The bridge over the dry moat, with a bowl of soul fire at each corner. */
+    /** The bridge over the moat of lava, with a bowl of soul fire at each corner. */
     private static void bridge(GCanvas c) {
         for (int v = 12; v <= 38; v++) for (int u = -10; u <= 10; u++) {
             c.b(u, 0, v, Math.abs(u) == 10 ? "polished_blackstone_bricks" : Math.abs(u) == 9 ? "waxed_weathered_cut_copper" : "@floor");
@@ -687,7 +687,7 @@ final class GWall {
             int under = Math.abs(t) < 1 ? -1 - (int) Math.round(6 * (1 - GCanvas.arc(t))) : -10;
             for (int y = -1; y >= under; y--) c.b(u, y, v, "@wall");
             if (Math.abs(t) >= 1) c.leg(u, -1, v, "@wall");
-            else for (int y = under - 1; y > c.ground(u, v); y--) c.e(u, y, v);
+            else for (int y = under - 1; y > c.ground(u, v); y--) c.b(u, y, v, y <= GPlan.LAVA ? "lava[level=0]" : "minecraft:air");
             for (int y = 1; y <= 5; y++) c.e(u, y, v);
             if (Math.abs(u) == 10) c.b(u, 1, v, v % 6 == 0 ? "chiseled_polished_blackstone" : "polished_blackstone_brick_wall");
         }

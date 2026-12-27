@@ -104,6 +104,7 @@ public final class GPreview {
                 int b = GGround.wallBase(p, x, z, g);
                 if (b < g - GGround.CRUST) for (int y = b; y < g; y++) ids[at(x, y, z)] = id(p.bed(x, y, z));
                 for (int y = g + 1; y <= r; y++) ids[at(x, y, z)] = 0;
+                if (p.moat(x, z)) for (int y = g + 1; y <= p.F + GPlan.LAVA; y++) ids[at(x, y, z)] = id("lava[level=0]");
             } else if (m.open(x, z) && Math.hypot(x - p.cx, z - p.cz) <= p.Rc + 1) {
                 for (int y = m.floorY(x, z) + 1; y < Math.min(m.ceilY(x, z), Y0 + H); y++) ids[at(x, y, z)] = 0;
             }

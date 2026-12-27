@@ -393,15 +393,20 @@ final class GBase {
             int y = f * fh;
             for (int s = -1; s <= 1; s += 2) for (int v = -d + (s < 0 ? 8 : 3); v <= d - 3; v += 3) {
                 if (f == 0 && mess && s > 0) continue;
-                // bunks: a bed below, a bed above on a plank
                 int u = s * (w - 2);
                 c.bed(u, y + 1, v, s > 0 ? 1 : 3, f == 0 ? "red" : "black");
-                c.b(u, y + 2, v + 1, "dark_oak_fence");
                 c.b(u - s, y + 1, v, "minecraft:air");
+                c.b(u + s, y + 1, v + 1, "dark_oak_trapdoor[facing=" + c.dir(s > 0 ? 3 : 1) + ",half=top,open=false]");
                 c.b(u, y + 1, v + 1, "barrel[facing=up,open=false]#" + ((v + f) % 2 == 0 ? "loot/barrel" : "plain"));
             }
             for (int v = -d + 4; v <= d - 3; v += 6) {
                 c.lamp(0, y + fh - 1, v, false, true);
+                if (f == 1 || !mess) for (int k = 0; k <= 2; k++) {
+                    c.b(0, y + 1, v + k, "dark_oak_slab[type=top]");
+                    c.stair(-1, y + 1, v + k, "dark_oak_planks", 3, false);
+                    c.stair(1, y + 1, v + k, "dark_oak_planks", 1, false);
+                    if (k == 1) c.b(0, y + 2, v + k, "candle[candles=2,lit=true]");
+                }
                 if (f == 1) c.beam(-w + 1, y + fh, v, w - 1, y + fh, v, "stripped_dark_oak_log");
             }
         }

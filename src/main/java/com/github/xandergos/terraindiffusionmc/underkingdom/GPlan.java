@@ -349,16 +349,26 @@ final class GPlan {
         double r = Math.hypot(u, v);
         double hill = 13 * (n2(x / 62.0, z / 62.0, 1) - 0.42) + 4 * (n2(x / 19.0, z / 19.0, 2) - 0.5);
         double flat = ease((Rc + 44 - r) / 24);
-        flat = Math.max(flat, ease((26 - Math.abs(r - Rw)) / 14));
+        // level on both banks of the moat, or its lava would run out over the lower side
+        flat = Math.max(flat, ease(((r > Rw ? 42 : 26) - Math.abs(r - Rw)) / 14));
         flat = Math.max(flat, ease((12 - road(u, v)) / 12));
         for (double[] p : pads) flat = Math.max(flat, ease((p[2] + 14 - Math.hypot(u - p[0], v - p[1])) / 14));
         if (u > 0 && v < 0) flat = Math.max(flat, ease((26 - Math.abs(r - GTowns.slum(this))) / 10) * slum(u, v));
         if (v > 0 && Math.abs(u) < 60 && r > Rw) flat = Math.max(flat, ease((60 - Math.abs(u)) / 20.0));
         double g = hill * (1 - flat);
-        // the dry moat in front of the wall
+        // the moat in front of the wall, with lava in it
         double m = r - Rw;
         if (m > 9 && m < 24) g -= 9 * ease(Math.min(m - 9, 24 - m) / 4);
         return Math.max(minY + 6, F + (int) Math.round(g));
+    }
+
+    /** Lava level of the moat above the plaza, and its bed's distances from the middle of the wall. */
+    static final int LAVA = -5;
+
+    /** Whether a point is in the moat, so that everything open below {@link #LAVA} there is lava. */
+    boolean moat(int x, int z) {
+        double m = Math.hypot(x - cx, z - cz) - Rw;
+        return m > 9 && m < 24 && ground(x, z) < F + LAVA;
     }
 
     /** Lowest surface around a point of a 16 block grid, minus the rock that has to stay over the cavern. */
@@ -414,6 +424,8 @@ final class GPlan {
         int u = u(x, z), v = v(x, z);
         double rd = road(u, v);
         float a = h(x, 0, z, 21);
+        double m = Math.hypot(u, v) - Rw;
+        if (m > 9.5 && m < 23.5) return a < 0.3 ? "blackstone" : a < 0.55 ? "smooth_basalt" : a < 0.8 ? "cobbled_deepslate" : a < 0.9 || !moat(x, z) ? "deepslate" : "magma_block";
         int pit = u < 0 && v < 0 ? pit(u, v) : 0;
         if (pit > 0) return pit == -quarryFloor ? (a < 0.4 ? "gravel" : a < 0.7 ? "cobbled_deepslate" : "tuff") : a < 0.2 ? "gravel" : bed(x, F - pit, z);
         if (rd <= 0) {
@@ -429,7 +441,6 @@ final class GPlan {
         if (rd < 2 && a < 0.4) return "gravel";
         // the way to the quarry is worn by carts: rubble that spreads wider the nearer the pit is
         if (v < -120 && u < -12 && Math.abs(v - QUARRY_V) < 9 + (-12 - u) * 0.13 && a < 0.8) return a < 0.35 ? "gravel" : a < 0.55 ? "cobbled_deepslate" : a < 0.7 ? "tuff" : "cracked_deepslate_bricks";
-        double m = Math.hypot(u, v) - Rw;
         if (m > 7) return a < 0.4 ? "blackstone" : a < 0.7 ? "cobbled_deepslate" : a < 0.92 ? "tuff" : "gravel";
         // bare rock that was hewn flat: broad beds of one stone, dressed blocks where the masons worked, rubble in between
         float n = n2(x / 27.0, z / 27.0, 7), k = n2(x / 11.0, z / 11.0, 8);

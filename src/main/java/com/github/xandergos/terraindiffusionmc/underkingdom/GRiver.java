@@ -108,6 +108,9 @@ final class GRiver {
                 p.add(GPart.local(p, "river bend", r.u(r.len), r.v(r.len), r.dir, 14, 14, false, c -> bend(c, y)));
             }
         }
+        Run sea = runs.getLast();
+        p.add(GPart.local(p, "river mouth", sea.u, sea.v, sea.dir, -16, sea.len - 26, 16, sea.len + 40, false, c -> mouth(c, sea)));
+        light(p, sea);
         p.add(GPart.local(p, "port", side * PORT_U, PORT_V, 0, 46, 46, true, this::port));
     }
 
@@ -211,7 +214,31 @@ final class GRiver {
             int a = u, b = v;
             p.add(GPart.local(p, "island", 0, 0, 0, a, b, a + 31, b + 31, false, c -> rock(c, spots, a, b)));
         }
-        int mu = last.u(peak), mv = last.v(peak);
+    }
+
+    /** The cave the sea runs into: it opens wider and wider until the island ends, deep enough for any boat. */
+    private void mouth(GCanvas c, Run r) {
+        int in = inner(), h = level(r, r.len), from = r.len - 26;
+        for (int t = from; t <= r.len + 40; t++) for (int o = -16; o <= 16; o++) {
+            int i = o * in;
+            double far = Math.min(1, (t - from) / 40.0), half = HALF_WATER + 1 + 6 * far + 2 * wobble(c, o, 0, t, 224) * far, lid = 8 + 3 * far + wobble(c, o, 9, t, 230) - Math.pow(i / (half + 3), 2) * 4;
+            boolean path = i > HALF_WATER && i <= HALF_WATER + WALK && t < from + 34;
+            if (path) {
+                c.b(o, h, t, "@floor");
+                for (int y = h - 5; y < h; y++) c.b(o, y, t, "@isle");
+            } else if (Math.abs(i) <= half) for (int y = h - 5; y <= h; y++) c.b(o, y, t, "water[level=0]");
+            if (path || Math.abs(i) <= half) for (int y = h + 1; y <= h + Math.max(5, lid); y++) c.e(o, y, t);
+        }
+        for (int t = from + 4; t < from + 34; t += 9) {
+            c.b(in * (HALF_WATER + WALK), h + 1, t, "cobblestone_wall");
+            c.lamp(in * (HALF_WATER + WALK), h + 2, t, false, false);
+        }
+    }
+
+    /** The light on top of the island, with a ladder down to the stair beside the river. */
+    private void light(GPlan p, Run last) {
+        int peak = REST + last.drops * step + 6, in = inner(), top = GPlan.SEA - p.F;
+        int mu = last.u(peak) + GMason.r(last.dir, in, 0)[0], mv = last.v(peak) + GMason.r(last.dir, in, 0)[1];
         p.add(GPart.local(p, "island light", mu, mv, last.dir, 12, 12, false, c -> {
             // a square tower of rough stone with a fire on top, to be seen from far out
             int g = GPlan.SEA - c.p.F + 13;
@@ -225,11 +252,14 @@ final class GRiver {
                 if (wall) c.b(u, g + 12, v, (u + v & 1) == 0 ? "stone_bricks" : "cobblestone_wall");
             }
             for (int y = g + 1; y <= g + 2; y++) c.e(0, y, 3);
-            c.ladder(-2, g + 1, g + 11, 0, 1);
+            c.box(2 * in, top - 4, 0, 2 * in, g + 11, 0, "stone_bricks");
+            for (int y = top + 6; y < g; y++) for (int u = -1; u <= 1; u++) for (int v = 0; v <= 2; v++) if (u != 0 || v != 1) c.b(2 * in + u, y, 1 + v - 1, "@isle");
+            c.box(2 * in, top - 4, 0, 2 * in, g + 11, 0, "stone_bricks");
+            c.ladder(2 * in, top + 1, g + 11, 1, 0);
             c.box(-1, g + 12, -1, 1, g + 12, 1, "hay_block[axis=y]");
             c.b(0, g + 13, 0, "campfire[lit=true,signal_fire=true,facing=north]");
             for (int k = 0; k < 4; k++) c.lamp(3 * GCanvas.sgn(k & 1), g + 13, 3 * GCanvas.sgn(k >> 1), false, false);
-            c.barrel(2, g + 1, -2, "barrel");
+            c.barrel(-2 * in, g + 1, -2, "barrel");
         }));
     }
 

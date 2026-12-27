@@ -103,7 +103,7 @@ final class GForge {
                 String m = null;
                 if (head || horn || butt) m = horn ? "waxed_cut_copper" : "@black";
                 if (head && Math.abs(dy - 2.4) < 0.9 && Math.abs(ao - 2.4) < 0.9 && d < 50.5) m = "shroomlight";
-                if (jaw && head) m = ao > 2 ? "polished_blackstone" : null;
+                if (jaw && head) m = ao > 2 ? "polished_blackstone" : d < 50 ? null : "magma_block";
                 if (m != null) c.b(su * i, y, sv * j, m);
             }
             // the fall, from the open mouth into the channel
@@ -217,6 +217,7 @@ final class GForge {
                 }
             }
             sword(c, 8, H - 1);
+            for (int s = -1; s <= 1; s += 2) for (int t = -1; t <= 1; t += 2) c.b(4 * s, H - 2, 4 * t, "shroomlight");
             for (int s = -1; s <= 1; s += 2) {
                 for (int k = 2; k <= 8; k++) c.log(s * k, low, 0, "polished_basalt", 'u');
                 c.chain(s * 8, H - 16, H - 8, 0);
