@@ -1,20 +1,24 @@
 #!/usr/bin/env python3
-"""Builds a release: cpu, cuda and windows jars for every supported Minecraft version, laid out in releases/<version>/.
+"""Builds a release: one cpu, one cuda and one windows jar, each for every supported Minecraft version.
 
-Usage: tools/package-release.py [--no-build] [26.3] [26.2]
+Usage: tools/package-release.py [--no-build]
 
-The mod version comes from gradle.properties. For each Minecraft version (all of them unless named) this fills
-releases/<mod version>/<Minecraft version>/ with the jars (split into parts where GitHub's 100 MB limit needs it), the
-Windows download scripts, a join script and the checksums. Any other version at the top of releases/ is moved to
-"releases/archived releases/" and the links in its download scripts are updated. releases/README.md, README.md and
-CHANGELOG.md are yours to update. Needs Java 25 (JAVA_HOME).
+The mod version comes from gradle.properties. Each variant is built once per Minecraft version and merged into one jar
+(tools/merge_versions.py). This fills releases/<mod version>/26.2-26.3/ with the jars (split into parts where GitHub's
+100 MB limit needs it), the Windows download scripts, a join script and the checksums. Any other version at the top of
+releases/ is moved to "releases/archived releases/" and the links in its download scripts are updated. The joined jars
+are left in build/release/ for tools/check-merged-jar.py. releases/README.md, README.md and CHANGELOG.md are yours to
+update. Needs Java 25 (JAVA_HOME).
 """
 import hashlib, pathlib, re, shutil, subprocess, sys
+
+from merge_versions import merge_jars
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RELEASES = ROOT / "releases"
 ARCHIVE = RELEASES / "archived releases"
-SUPPORTED = ["26.3", "26.2"]
+SUPPORTED = ["26.3", "26.2"]  # newest first
+MC = f"{SUPPORTED[-1]}-{SUPPORTED[0]}"
 VARIANTS = {"cpu": ["-PuseCpu=true"], "cuda": ["-PuseCuda=true"], "windows": []}
 PART = 99_614_720
 RAW = "https://raw.githubusercontent.com/RyanMichalak9808/terrain-diffusion-mc/master/releases"
@@ -72,18 +76,29 @@ def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def package(version, mc, build):
-    folder = RELEASES / version / mc
+def build_variant(version, variant, flags, build):
+    """One jar for all supported Minecraft versions."""
+    jars = []
+    for mc in SUPPORTED:
+        if build:
+            subprocess.run([str(ROOT / "gradlew"), "build", "-q", f"-Pmc={mc}", *flags], cwd=ROOT, check=True)
+        libs = ROOT / ("build/libs" if mc == "26.3" else f"build/mc{mc}/libs")
+        jars.append(libs / f"terrain-diffusion-mc-{version}-{variant}+{mc}.jar")
+    merged = ROOT / "build/release" / f"terrain-diffusion-mc-{version}-{variant}+{MC}.jar"
+    merged.parent.mkdir(parents=True, exist_ok=True)
+    merge_jars(merged, jars)
+    return merged
+
+
+def package(version, build):
+    folder = RELEASES / version / MC
     if folder.exists():
         shutil.rmtree(folder)
     folder.mkdir(parents=True)
-    libs = ROOT / ("build/libs" if mc == "26.3" else f"build/mc{mc}/libs")
     sums = []
     for variant, flags in VARIANTS.items():
-        name = f"terrain-diffusion-mc-{version}-{variant}+{mc}.jar"
-        if build:
-            subprocess.run([str(ROOT / "gradlew"), "build", "-q", f"-Pmc={mc}", *flags], cwd=ROOT, check=True)
-        data = (libs / name).read_bytes()
+        jar = build_variant(version, variant, flags, build)
+        name, data = jar.name, jar.read_bytes()
         digest = sha256(data)
         sums.append(f"{digest}  {name}\n")
         if len(data) <= PART:
@@ -96,13 +111,14 @@ def package(version, mc, build):
             (target / f"{name}.{part}").write_bytes(data[i * PART:(i + 1) * PART])
         joined = b"".join((target / f"{name}.{part}").read_bytes() for part in parts)
         (target / f"get-{version}-{variant}-jar.bat").write_text(BAT.format(
-            version=version, variant=variant, mc=mc, jar=name, jar_url=name.replace("+", "%%2B"), raw=RAW, sha=sha256(joined),
+            version=version, variant=variant, mc=MC, jar=name, jar_url=name.replace("+", "%%2B"), raw=RAW, sha=sha256(joined),
             parts=" ".join(parts), join="+".join(f'"%JAR%.{p}"' for p in parts)))
+        print(f"{name}: {len(data) / 1e6:.0f} MB in {len(parts)} parts", flush=True)
     (folder / f"SHA256SUMS-{version}.txt").write_text("".join(sums))
     join = folder / f"join-{version}-jars.sh"
-    join.write_text(JOIN.format(version=version, mc=mc))
+    join.write_text(JOIN.format(version=version, mc=MC))
     join.chmod(0o755)
-    print(f"releases/{version}/{mc}: {len(sums)} jars", flush=True)
+    print(f"releases/{version}/{MC}: {len(sums)} jars", flush=True)
 
 
 def archive(current):
@@ -120,14 +136,10 @@ def archive(current):
 
 
 def main():
-    args = sys.argv[1:]
-    build = "--no-build" not in args
-    versions = [a for a in args if a != "--no-build"] or SUPPORTED
-    if set(versions) - set(SUPPORTED):
+    if set(sys.argv[1:]) - {"--no-build"}:
         sys.exit(__doc__)
     version = re.search(r"^mod_version=(.+)$", (ROOT / "gradle.properties").read_text(), re.M).group(1).strip()
-    for mc in versions:
-        package(version, mc, build)
+    package(version, "--no-build" not in sys.argv)
     archive(version)
 
 

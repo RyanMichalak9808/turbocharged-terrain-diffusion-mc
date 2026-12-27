@@ -129,3 +129,4 @@ libs/
 # Prebuilt jars shipped in releases/
 !releases/*.jar
 logs/
+__pycache__/
