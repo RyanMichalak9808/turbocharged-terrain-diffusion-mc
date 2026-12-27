@@ -35,6 +35,7 @@ Something to find under the mountains, and enough light to see it by. New worlds
 - **Mineshafts and strongholds stay inside the world.** Minecraft picked their depth as if every world were as deep as scale 6. At smaller scales roughly half of them (more at scales 1 and 2) were placed below the bedrock, where nothing gets built: `/locate` pointed at a spot with nothing there, and a stronghold down there meant no End portal. Every one now lands between the real bottom of the world and sea level.
 - **Mineshaft lighting.** The rail inclines of the shaft towers have a lantern beside the track every 12 blocks, the scaffolding on cliff faces has one every 14 blocks, and about 60% of the unlit roof beams in ordinary mineshafts get a torch. Stretches between the lights stay dark on purpose.
 - Settings: `caves.mountain_rooms` (0 turns the rooms off) and `caves.small_finds` (0 turns the finds off). `/td-rooms <x> <z> <radius>` lists the rooms near a spot, for operators.
+- **No more sculk in the Underkingdom.** A city in the deep dark had sculk growing over its plaza, and wild shriekers that could call a Warden into the streets. Natural sculk and lichen now stay out of the city, and ore veins and plants no longer replace its blocks.
 - Minecraft 26.2: Biomes O' Plenty biomes now get their own surface blocks.
 - Everything is made of vanilla blocks, so vanilla clients see all of it.
 
