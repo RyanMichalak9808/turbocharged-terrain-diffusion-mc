@@ -7,7 +7,8 @@ server, then run:
     python3 tools/ore-profile.py <region folder> [<region folder> ...]
 
 One region folder per world scale. This rewrites src/client/resources/assets/terrain-diffusion-mc/ore_profile.json,
-which holds, for each world floor and ore, the ores per 1,000 blocks of rock in steps of 8 blocks.
+which holds, for each world floor and ore, the ores per 1,000 blocks of rock in steps of 8 blocks,
+without motherlodes.
 """
 import collections
 import glob
@@ -26,6 +27,9 @@ ROCK = {"stone", "deepslate", "tuff", "granite", "diorite", "andesite", "calcite
 STEP = 8
 # A step with less rock than this in the whole sample says nothing reliable, so it takes no part.
 MIN_ROCK = 20_000
+# More of one ore than this in a 16x16x8 piece is a motherlode. Those are rare and huge, so a single one
+# would outweigh every ordinary vein in the sample; the piece is left out for that ore.
+MOTHERLODE = 40
 OUT = os.path.join(os.path.dirname(__file__), "..", "src/client/resources/assets/terrain-diffusion-mc/ore_profile.json")
 
 
@@ -61,7 +65,9 @@ def chunks(folder):
 
 
 def measure(folder):
-    counts = collections.defaultdict(lambda: np.zeros(len(ORES) + 1, dtype=np.int64))
+    # Per height: how many of each ore, and how much rock (ores included) that was counted in.
+    found = collections.defaultdict(lambda: np.zeros((2, len(ORES)), dtype=np.int64))
+    rock = collections.Counter()
     seen, floor = 0, None
     for chunk in chunks(folder):
         seen += 1
@@ -84,15 +90,17 @@ def measure(folder):
                 blocks = np.repeat(kinds[:1], 4096)
             y = int(section["Y"]) * 16
             for part, layer in enumerate(blocks.reshape(16 // STEP, -1)):
-                counts[y + part * STEP] += np.bincount(layer[layer >= 0], minlength=len(ORES) + 1)
-    levels = {y for y, c in counts.items() if c.sum() >= MIN_ROCK}
+                count = np.bincount(layer[layer >= 0], minlength=len(ORES) + 1)
+                ordinary = count[:-1] <= MOTHERLODE
+                found[y + part * STEP] += np.array([count[:-1], np.full(len(ORES), count.sum())]) * ordinary
+                rock[y + part * STEP] += int(count.sum())
+    levels = {y for y, amount in rock.items() if amount >= MIN_ROCK}
     result = {ore: [] for ore in ORES}
     for y in range(floor, max(levels) + STEP, STEP):
-        # Averaged with the steps above and below, so one large vein doesn't stand out as a spike.
-        c = sum(counts[n] for n in (y - STEP, y, y + STEP))
-        rock = int(c.sum())
+        # Averaged with the steps above and below, so the last bit of chance doesn't show as jagged edges.
+        ores, blocks = sum(found[n] for n in (y - STEP, y, y + STEP))
         for i, ore in enumerate(ORES):
-            result[ore].append(round(1000 * int(c[i]) / rock, 3) if y in levels else 0)
+            result[ore].append(round(1000 * int(ores[i]) / int(blocks[i]), 3) if y in levels and blocks[i] else 0)
     print(f"{folder}: {seen} chunks, floor {floor}, rock up to {max(levels) + STEP}")
     return floor, {ore: v for ore, v in result.items() if any(v)}
 

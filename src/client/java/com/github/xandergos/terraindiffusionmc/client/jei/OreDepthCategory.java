@@ -73,7 +73,7 @@ final class OreDepthCategory extends AbstractRecipeCategory<OreProfile> {
         int i = index(ore, px);
         int y = ore.minY() + i * ore.step();
         tooltip.add(Component.literal("Y " + y + " to " + (y + ore.step() - 1) + ": " + share(ore.share()[i]) + " per 1,000"));
-        tooltip.add(Component.literal("Measured with default settings"));
+        tooltip.add(Component.literal("Default settings, motherlodes not counted"));
     }
 
     private static int index(OreProfile ore, int px) {

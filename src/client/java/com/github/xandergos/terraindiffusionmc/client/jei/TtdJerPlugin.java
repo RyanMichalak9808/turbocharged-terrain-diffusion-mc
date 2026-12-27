@@ -30,7 +30,7 @@ import java.util.Map;
 public final class TtdJerPlugin implements IJERPlugin {
     private static final Logger LOG = LoggerFactory.getLogger(TtdJerPlugin.class);
 
-    /** Loot table path to the name shown in JER. */
+    /** Loot table path to the name shown in JER, which has room for about 19 letters. */
     private static final Map<String, String> CHESTS = new LinkedHashMap<>();
 
     static {
@@ -38,13 +38,13 @@ public final class TtdJerPlugin implements IJERPlugin {
         CHESTS.put("underkingdom/barrel", "Underkingdom Barrel");
         CHESTS.put("underkingdom/smith", "Underkingdom Smith");
         CHESTS.put("underkingdom/library", "Underkingdom Library");
-        CHESTS.put("underkingdom/tower", "Underkingdom Wall Tower");
+        CHESTS.put("underkingdom/tower", "Underkingdom Tower");
         CHESTS.put("underkingdom/palace", "Underkingdom Keep");
-        CHESTS.put("underkingdom/throne", "Underkingdom Throne Hall");
-        CHESTS.put("underkingdom/royal_chest", "Underkingdom Royal Chest");
-        CHESTS.put("underkingdom/royal_vault", "Underkingdom Royal Vault");
-        CHESTS.put("mountain/miner", "Mountain Mining Camp");
-        CHESTS.put("mountain/explorer", "Mountain Explorer's Chest");
+        CHESTS.put("underkingdom/throne", "Underkingdom Throne");
+        CHESTS.put("underkingdom/royal_chest", "Royal Chest");
+        CHESTS.put("underkingdom/royal_vault", "Royal Vault");
+        CHESTS.put("mountain/miner", "Mountain Mine Camp");
+        CHESTS.put("mountain/explorer", "Mountain Explorer");
         CHESTS.put("mountain/fossil_dig", "Mountain Fossil Dig");
     }
 
