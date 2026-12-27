@@ -286,7 +286,7 @@ final class GDungeon {
             int h = (int) (c.p.n2(c.x(u, v) / 4.0, c.z(u, v) / 4.0, 69) * H * 0.9) - 1;
             for (int y = 1; y <= h; y++) c.b(u, y, v, "@rubble");
             float r = c.rnd(u, 3, v, 70);
-            if (h >= 0 && h < H && r < 0.12) c.b(u, Math.max(0, h) + 1, v, r < 0.06 ? "brown_mushroom" : "red_mushroom");
+            if (h >= 0 && h < H && r < 0.12) c.b(u, Math.max(0, h) + 1, v, r < 0.06 ? "cobweb" : "bone_block[axis=x]");
         }
         c.chest(0, 1, 6, 2, "dungeon");
     }
@@ -375,7 +375,7 @@ final class GDungeon {
     /** From the guard post of the lowest level to the bottom of the quarry: along the plan's back axis, then toward the pit. */
     private static void tunnel(GPlan p) {
         int fu = p.u(p.cx - GPlan.FORGE_WEST, p.cz), fv = p.v(p.cx - GPlan.FORGE_WEST, p.cz);
-        int from = p.dungeonFloor(p.levels - 1), to = p.quarryFloor, start = fv - HALF, bend = -GPlan.QUARTER, end = -GPlan.QUARTER + 14;
+        int from = p.dungeonFloor(p.levels - 1), to = p.quarryFloor, start = fv - HALF, bend = GPlan.QUARRY_V, end = GPlan.QUARRY_U + 14;
         p.add(GPart.local(p, "tunnel", fu, start, 2, -4, -8, 4, start - bend + 4, false, c -> {
             int len = start - bend;
             for (int v = -8; v <= len + 3; v++) bore(c, v, step(from, to, v - 6), v < 1 ? 1 : v > len + 1 ? 2 : 0, v > len - 3);

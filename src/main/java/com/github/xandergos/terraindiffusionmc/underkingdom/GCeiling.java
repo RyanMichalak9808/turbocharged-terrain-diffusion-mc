@@ -2,8 +2,8 @@ package com.github.xandergos.terraindiffusionmc.underkingdom;
 
 /** The roof of the outer cavern: hanging towers joined by bridges, the golden sun over the avenue, and glowing crystals and vines between them. */
 final class GCeiling {
-    /** Where the four groups of hanging towers are: degrees clockwise from the gate, seen from the city, and distance. */
-    private static final int[][] GROUPS = {{78, 226}, {157, 226}, {203, 226}, {282, 226}};
+    /** Where the four groups of hanging towers are (u, v) and which way their first bridge leads. */
+    private static final int[][] GROUPS = {{352, 24, 0}, {262, -300, 1}, {-352, -14, 2}, {-308, 262, 3}};
     private static final int ARM = 34;
 
     private GCeiling() {
@@ -11,31 +11,28 @@ final class GCeiling {
 
     static void layout(GPlan p) {
         for (int[] g : GROUPS) {
-            double a = Math.toRadians(g[0]);
-            int cu = (int) Math.round(Math.sin(a) * g[1]), cv = (int) Math.round(Math.cos(a) * g[1]);
-            int turn = g[0] / 90;
+            int cu = g[0], cv = g[1], turn = g[2];
             p.add(GPart.local(p, "sky stair", cu, cv, turn, 12, 12, true, GCeiling::spire));
             for (int k = 0; k < 3; k++) {
                 int arm = k;
                 p.add(GPart.local(p, "hanging tower", cu, cv, turn + k, -13, 6, 13, ARM + 14, false, c -> hanging(c, arm)));
             }
         }
-        int sun = (p.Rc + p.Rw) / 2 + 8;
+        int sun = 296;
         for (int a = -1; a <= 0; a++) for (int b = -1; b <= 0; b++) {
-            int u0 = a * 44, v0 = b * 44;
-            p.add(GPart.local(p, "golden sun", 0, sun, 0, u0, v0, u0 + 43, v0 + 43, false, c -> sun(c, u0, v0)));
+            int u0 = a * 56, v0 = b * 56;
+            p.add(GPart.local(p, "golden sun", 0, sun, 0, u0, v0, u0 + 55, v0 + 55, false, c -> sun(c, u0, v0)));
         }
         // crystals and vines on a loose grid
         int n = 24;
-        for (int gu = -13; gu <= 13; gu++) for (int gv = -13; gv <= 13; gv++) {
+        for (int gu = -19; gu <= 19; gu++) for (int gv = -19; gv <= 19; gv++) {
             float r = KShape.hash(gu, 0, gv, (int) p.seed + 5), s = KShape.hash(gu, 1, gv, (int) p.seed + 5), t = KShape.hash(gu, 2, gv, (int) p.seed + 5);
             int u = gu * n + (int) (s * 18) - 9, v = gv * n + (int) (t * 18) - 9;
             double d = Math.hypot(u, v);
-            if (d < p.Rc + 24 || d > p.Rw - 8 || Math.hypot(u, v - sun) < 50) continue;
+            if (d < p.Rc + 24 || d > p.Rw - 34 || Math.hypot(u, v - sun) < 62 || v > 0 && Math.abs(u) < 52 && v > p.Rw - 90 || Math.hypot(u - GGardens.U, v - GGardens.V) < 50 || Math.hypot(u - GHalls.MAGE_U, v - GHalls.MAGE_V) < 18) continue;
             boolean near = false;
             for (int[] g : GROUPS) {
-                double a = Math.toRadians(g[0]);
-                if (Math.hypot(u - Math.sin(a) * g[1], v - Math.cos(a) * g[1]) < 54) near = true;
+                if (Math.hypot(u - g[0], v - g[1]) < 54) near = true;
             }
             if (near) continue;
             if (r < 0.45) p.add(GPart.local(p, "crystals", u, v, 0, 7, 7, false, GCeiling::crystals));
@@ -183,30 +180,41 @@ final class GCeiling {
 
     // ---- the golden sun ----
 
-    /** A quarter of the sun: a glowing face with copper rings and long rays, 84 blocks across, set flush in the rock. */
+    /** How deep the sun is cut at a point: a lopsided bowl with crooked rays of different lengths, never even. */
+    private static double cut(GCanvas c, int u, int v) {
+        GPlan p = c.p;
+        int x = c.x(u, v), z = c.z(u, v);
+        double wu = u + 3 * (p.n2(x / 11.0, z / 11.0, 161) - 0.5), wv = v + 3 * (p.n2(x / 11.0, z / 11.0, 162) - 0.5), r = Math.hypot(wu, wv), a = Math.atan2(wv, wu);
+        double turn = (a / (2 * Math.PI) + 0.5) * 17, rim = 20 + 1.8 * Math.sin(a * 2 + 0.7) + 1.1 * Math.sin(a * 5 + 2);
+        if (r < rim) return 2.2 + 7 * Math.pow(1 - r / rim, 0.7) + 1.6 * (p.n2(x / 3.0, z / 3.0, 163) - 0.5);
+        int k = (int) Math.floor(turn);
+        float len = KShape.hash(k, 3, 0, (int) p.seed + 9), off = KShape.hash(k, 4, 0, (int) p.seed + 9), wide = KShape.hash(k, 5, 0, (int) p.seed + 9);
+        double tip = (k % 2 == 0 ? 42 : 30) + 11 * len, side = Math.abs(turn - k - 0.42 - 0.16 * off) * r / 17 * 2 * Math.PI, half = (2.3 + 1.2 * wide) * (tip - r) / (tip - rim) + 0.4;
+        if (r > tip || side > half) return 0;
+        // the rays break off here and there and run out in cracks
+        if (p.n2(x / 4.0, z / 4.0, 164) < 0.1 + 0.3 * (r - rim) / (tip - rim)) return 0;
+        return 0.8 + 3.4 * (tip - r) / (tip - rim) * (1 - 0.6 * side / Math.max(0.4, half));
+    }
+
+    /** A quarter of the sun the first masons cut up into the roof: gold and light at the back of the cuts, broken rock around them. */
     private static void sun(GCanvas c, int u0, int v0) {
-        int low = 300;
-        for (int u = -36; u <= 36; u += 6) for (int v = -36; v <= 36; v += 6) if (Math.hypot(u, v) < 40) low = Math.min(low, c.roof(u, v));
-        int y = Math.min(low, 78);
-        if (y < 50) return;
-        for (int u = u0; u <= u0 + 43; u++) for (int v = v0; v <= v0 + 43; v++) {
-            double r = Math.hypot(u, v), a = Math.atan2(v, u) / (2 * Math.PI) * 16;
-            double k = Math.abs(a - Math.rint(a)) * 2;  // 0 in the middle of a ray, 1 between two
-            boolean longRay = Math.floorMod((int) Math.rint(a), 2) == 0;
-            double tip = longRay ? 42 : 34;
-            boolean ray = r > 21 && r < tip && k < 0.72 * (tip - r) / (tip - 21);
-            if (r > 20.5 && !ray) continue;
+        for (int u = u0; u <= u0 + 55; u++) for (int v = v0; v <= v0 + 55; v++) {
+            double r = Math.hypot(u, v);
+            if (r > 55) continue;
+            int roof = c.roof(u, v), deep = (int) Math.round(cut(c, u, v));
+            if (roof < 40) continue;
+            boolean near = deep > 0;
+            for (int d = 0; d < 4 && !near; d++) near = cut(c, u + GPlan.DX[d], v + GPlan.DZ[d]) > 0.5;
+            if (!near) continue;
+            for (int y = 1; y <= deep; y++) c.e(u, roof + y, v);
+            float k = c.rnd(u, 0, v, 165), w = (float) c.p.n2(c.x(u, v) / 3.5, c.z(u, v) / 3.5, 166);
             String m;
-            if (r < 3) m = "shroomlight";
-            else if (r < 5) m = "waxed_cut_copper";
-            else if (r < 13) m = k < 0.42 ? "ochre_froglight[axis=y]" : (r < 9 ? "yellow_terracotta" : "waxed_copper_block");
-            else if (r < 14.5) m = "gold_block";
-            else if (r < 18.5) m = Math.floorMod((int) Math.floor(a * 3), 2) == 0 ? "waxed_cut_copper" : "honeycomb_block";
-            else if (r <= 20.5) m = "waxed_exposed_cut_copper";
-            else m = k < 0.2 ? "ochre_froglight[axis=y]" : "waxed_cut_copper";
-            int drop = r < 5 ? 3 : r < 14.5 ? 2 : r <= 20.5 ? 1 : 0;
-            c.b(u, y - drop, v, m);
-            c.hang(u, y - drop + 1, v, "@rough");
+            if (deep == 0) m = k < 0.12 ? "raw_gold_block" : "@wild";
+            else if (r < 20) m = w > 0.62 ? "shroomlight" : w > 0.45 ? "ochre_froglight[axis=y]" : k < 0.35 ? "gold_block" : k < 0.75 ? "raw_gold_block" : "honeycomb_block";
+            else m = k < 0.42 ? "ochre_froglight[axis=y]" : k < 0.62 ? "raw_gold_block" : k < 0.75 ? "gold_block" : k < 0.88 ? "yellow_terracotta" : "@wild";
+            c.b(u, roof + deep + 1, v, m);
+            for (int y = deep + 2; y <= 13; y++) c.b(u, roof + y, v, "@wild");
+            c.up(c.x(u, v), c.y(roof + 13), c.z(u, v), "deepslate");
         }
     }
 

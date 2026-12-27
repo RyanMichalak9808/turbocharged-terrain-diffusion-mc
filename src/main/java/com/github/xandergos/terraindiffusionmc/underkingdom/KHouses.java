@@ -86,7 +86,7 @@ final class KHouses {
         return true;
     }
 
-    /** Leftover pockets of free ground become small moss gardens with azalea trees, a lamp and a bench. */
+    /** Leftover pockets of free ground become small paved courts with a glowing crystal, a lamp and benches. */
     void gardens() {
         int outer = g.Rc - 5, inner = g.rp + 3;
         for (int u = -outer; u <= outer; u += 2) {
@@ -99,23 +99,17 @@ final class KHouses {
                 gardens++;
                 for (int x = x0; x < x0 + w; x++) for (int z = z0; z < z0 + d; z++) {
                     boolean edge = x == x0 || x == x0 + w - 1 || z == z0 || z == z0 + d - 1;
-                    c.set(x, F, z, edge ? "mossy_stone_bricks" : "moss_block");
+                    c.set(x, F, z, edge ? "tuff_bricks" : (x + z & 1) == 0 ? "polished_deepslate" : "deepslate_tiles");
                     for (int y = 1; y <= 4; y++) c.air(x, F + y, z);
                     city.mark(x, z);
-                    if (!edge) {
-                        float h = g.h3(x, 1, z, 9);
-                        if (h < 0.35) c.set(x, F + 1, z, "moss_carpet");
-                        else if (h < 0.5) c.set(x, F + 1, z, "azalea_leaves[persistent=true]");
-                    }
                 }
                 int mx = x0 + 2, mz = z0 + 2;
-                c.set(mx, F + 1, mz, "oak_log[axis=y]");
-                c.set(mx, F + 2, mz, "flowering_azalea_leaves[persistent=true]");
-                c.set(mx + 1, F + 2, mz, "azalea_leaves[persistent=true]");
-                c.set(mx - 1, F + 2, mz, "flowering_azalea_leaves[persistent=true]");
-                c.set(mx, F + 2, mz + 1, "azalea_leaves[persistent=true]");
-                c.set(mx, F + 3, mz, "flowering_azalea_leaves[persistent=true]");
-                c.set(mx, F + 2, mz - 1, "flowering_azalea_leaves[persistent=true]");
+                boolean violet = g.h3(mx, 0, mz, 9) < 0.5;
+                // a crystal in a stone basin, with a bench on two sides
+                for (int k = 0; k < 4; k++) c.set(mx + GPlan.DX[k], F + 1, mz + GPlan.DZ[k], k % 2 == 0 ? P.slab("polished_tuff", false) : "amethyst_cluster[facing=up]");
+                c.set(mx, F + 1, mz, violet ? "pearlescent_froglight[axis=y]" : "sea_lantern");
+                c.set(mx, F + 2, mz, violet ? "purple_stained_glass" : "light_blue_stained_glass");
+                c.set(mx, F + 3, mz, violet ? "purple_stained_glass" : "light_blue_stained_glass");
                 c.set(x0, F + 1, z0, "polished_blackstone_brick_wall");
                 c.set(x0, F + 2, z0, P.lantern(false));
             }

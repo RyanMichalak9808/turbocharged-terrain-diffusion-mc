@@ -73,6 +73,7 @@ public class KPiece extends StructurePiece {
             return;
         }
         sweepFluids(level, chunkPos, level.getMinY() + 1, level.getMaxY() - 1);
+        hollow(level, chunkPos);
         if (minY != 0) GGround.place(level, chunkPos, grounds());
         place(level, chunkPos, built, seed);
     }
@@ -110,8 +111,8 @@ public class KPiece extends StructurePiece {
             if ((val & KCanvas.SOFT) != 0 && !(old.isAir() || old.canBeReplaced() || !old.getFluidState().isEmpty())) continue;
             level.setBlock(p, st, 2);
             if ((val & KCanvas.DOWN) != 0) fillDown(level, p, st, lo);
-            if ((val & KCanvas.UP) != 0) fillUp(level, p, st, hi, 96);
-            else if ((val & KCanvas.FLARE) != 0) fillUp(level, p, st, hi, 8);
+            if ((val & KCanvas.UP) != 0) fillUp(level, p, st, hi, 400);
+            else if ((val & KCanvas.FLARE) != 0) fillUp(level, p, st, hi, 24);
             if (st.is(BlockTags.FENCES) || st.is(Blocks.IRON_BARS) || st.is(BlockTags.WALLS) || st.getBlock() instanceof StairBlock || st.is(Blocks.GLASS_PANE)) {
                 level.getChunk(p).markPosForPostProcessing(p.immutable());
             }
@@ -148,7 +149,8 @@ public class KPiece extends StructurePiece {
             String[] items = tag.substring(5).split(",");
             for (int i = 0; i < items.length && i < shelf.getContainerSize(); i++) shelf.setItem(i, new net.minecraft.world.item.ItemStack(
                     net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.withDefaultNamespace(items[i]))));
-        } else if (tag.startsWith("ledger:") && be instanceof net.minecraft.world.level.block.entity.LecternBlockEntity lectern) lectern.setBook(KVault.ledger(tag.substring(7)));
+        } else if (tag.startsWith("history:")) KHistory.fill(be, tag.substring(8));
+        else if (tag.startsWith("ledger:") && be instanceof net.minecraft.world.level.block.entity.LecternBlockEntity lectern) lectern.setBook(KVault.ledger(tag.substring(7)));
     }
 
     /** The city's plan (positions only, nothing generated). */
@@ -197,6 +199,25 @@ public class KPiece extends StructurePiece {
         }
     }
 
+    /** Cuts the room the keep needs out of the rock: the city's own circle, up to the rough hollow above it ({@link KDome}). */
+    private void hollow(WorldGenLevel level, ChunkPos chunkPos) {
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        BlockState air = Blocks.AIR.defaultBlockState(), rock = Blocks.DEEPSLATE.defaultBlockState();
+        double r = Math.max(KDome.KEEP, model.r0) + 2;
+        int hi = level.getMaxY() - 1;
+        for (int x = chunkPos.getMinBlockX(); x <= chunkPos.getMaxBlockX(); x++) for (int z = chunkPos.getMinBlockZ(); z <= chunkPos.getMaxBlockZ(); z++) {
+            if (Math.hypot(x - model.cx, z - model.cz) > r || !model.open(x, z)) continue;
+            int floor = model.floorY(x, z), ceil = Math.min(hi, model.ceilY(x, z));
+            for (int y = floor - 3; y <= floor; y++) if (loose(level.getBlockState(q.set(x, y, z)))) level.setBlock(q, rock, 2);
+            for (int y = floor + 1; y < ceil; y++) if (!level.getBlockState(q.set(x, y, z)).isAir()) level.setBlock(q, air, 2);
+            // nothing that flows or falls may lie open over the city
+            for (int y = ceil; y < Math.min(hi, ceil + 4); y++) {
+                BlockState s = level.getBlockState(q.set(x, y, z));
+                if (!s.getFluidState().isEmpty() || s.is(Blocks.GRAVEL)) level.setBlock(q, rock, 2);
+            }
+        }
+    }
+
     /** Continues {@code st} downward from {@code start} through loose ground (air, fluid, soil, plants) until real rock. */
     private static void fillDown(WorldGenLevel level, BlockPos start, BlockState st, int lo) {
         BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
@@ -209,19 +230,28 @@ public class KPiece extends StructurePiece {
     }
 
     /**
-     * Continues {@code st} upward from {@code start} to the real cavern roof, if it is within {@code max} blocks. The measured
-     * roof is a 2-block grid cut off at the height scan's limit, so mounts built to it could end short of the rock.
+     * Continues {@code st} upward from {@code start} into the real cavern roof, if rock is within {@code max} blocks. The
+     * measured roof is a 2-block grid cut off at the height scan's limit, so mounts built to it could end short of the rock.
+     * Whatever hangs from the roof (vines, crystals, dripstone) is no roof: the fill goes through it, and two blocks into the
+     * rock behind.
      */
     private static void fillUp(WorldGenLevel level, BlockPos start, BlockState st, int hi, int max) {
         BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
         int y = start.getY() + 1, end = Math.min(hi, start.getY() + max + 1);
-        while (y <= end) {
-            BlockState s = level.getBlockState(q.set(start.getX(), y, start.getZ()));
-            if (!(s.isAir() || !s.getFluidState().isEmpty() || s.canBeReplaced() || s.is(Blocks.POINTED_DRIPSTONE))) break;
-            y++;
-        }
+        while (y <= end && !rock(level.getBlockState(q.set(start.getX(), y, start.getZ())))) y++;
         if (y > end) return;
-        while (--y > start.getY()) level.setBlock(q.set(start.getX(), y, start.getZ()), st, 2);
+        int stop = Math.min(hi, y + 1);
+        for (int k = start.getY() + 1; k <= stop; k++) {
+            q.set(start.getX(), k, start.getZ());
+            if (!level.getBlockState(q).is(Blocks.BEDROCK)) level.setBlock(q, st, 2);
+        }
+    }
+
+    /** Whether a block is part of the cavern's rock (or a building joined to it) and not something that hangs from it. */
+    static boolean rock(BlockState s) {
+        if (s.isAir() || !s.getFluidState().isEmpty() || s.canBeReplaced()) return false;
+        return s.isSolidRender() && !s.is(BlockTags.LEAVES) && !s.is(BlockTags.LOGS) && !s.is(Blocks.AMETHYST_BLOCK) && !s.is(Blocks.BUDDING_AMETHYST) && !s.is(Blocks.SEA_LANTERN)
+                && !s.is(Blocks.PRISMARINE_BRICKS) && !s.is(Blocks.MOSS_BLOCK) && !s.is(Blocks.SHROOMLIGHT) && !s.is(Blocks.PEARLESCENT_FROGLIGHT) && !s.is(Blocks.VERDANT_FROGLIGHT) && !s.is(Blocks.OCHRE_FROGLIGHT);
     }
 
     static boolean loose(BlockState s) {

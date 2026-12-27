@@ -21,7 +21,7 @@ final class GPlan {
     /** Depth the plaza needs above the world floor for the forge and the dungeon. */
     static final int LOWER_DEPTH = 46;
     /** No part of a kingdom is farther from its centre than this. */
-    static final int REACH = 540;
+    static final int REACH = 700;
 
     final int cx, cz, F, Rc, gate, minY;
     /** Centre and half size of the city piece's box. */
@@ -34,12 +34,16 @@ final class GPlan {
     /** Walkway of the outer wall above the plaza. */
     static final int WALK = 34;
 
-    /** Centres of the four quarters (u and v, both signs). */
-    static final int QUARTER = 146;
+    /** Middle of the quarry, the military base, the two villages, and the lane level they share with the avenue and the back road. */
+    static final int QUARRY_U = -235, QUARRY_V = -215, BASE_U = 190, BASE_V = 190, NEAR_U = -148, NEAR_V = 190, FAR_U = 170, FAR_V = -215;
+    /** Lane between the avenue, the depot and the tavern row just inside the inner gate. */
+    static final int GATE_LANE = 352;
     static final int QUARRY_R = 74;
 
     /** Floor of the great forge below the plaza (0 when there is no room), and the dungeon levels under it. */
     final int forgeFloor, levels, levelHeight;
+    /** Rock between the plaza and the lowest level anything may be dug to. */
+    final int avail;
     /** Radius of the forge hall and its centre west of the plaza, under the royal vault. */
     static final int FORGE_R = 54, FORGE_WEST = 16;
     final int quarryFloor;
@@ -63,8 +67,8 @@ final class GPlan {
         this.seed = seed;
         this.surface = surface;
         this.salt = (int) (seed ^ seed >>> 32);
-        this.Rw = Math.max(320, Math.min(336, 4 * Rc));
-        int avail = F - (minY + 7);
+        this.Rw = 480;
+        avail = F - (minY + 7);
         if (avail >= LOWER_DEPTH - 7) {
             boolean deep = avail >= 78;
             levels = deep ? Math.min(3, (avail - 65) / 10) : 1;
@@ -121,9 +125,14 @@ final class GPlan {
         return cz + DZ[gate + 1 & 3] * u + DZ[gate] * v;
     }
 
-    /** The axis (0 gate, 1 right, 2 back, 3 left) that points west, where the stair to the great forge is. */
+    /** The axis (0 gate, 1 right, 2 back, 3 left) of the stair to the great forge. */
     int west() {
-        return 3 - gate & 3;
+        return 3;
+    }
+
+    /** Floor for a room that should lie {@code want} below the plaza, or 0 where the world floor is too near for any room. */
+    int dig(int want) {
+        return avail < 22 ? 0 : -Math.min(want, avail - 4);
     }
 
     // ---- layout ----
@@ -144,37 +153,59 @@ final class GPlan {
     }
 
     private void layout() {
-        int q = QUARTER, in = Rc + 8;
+        int in = Rc + 8;
         road(0, in, 0, Rw + 110, 10);
-        int[][] ax = {{1, 0}, {0, -1}, {-1, 0}};
-        int west = west();
-        for (int k = 0; k < 3; k++) {
-            int len = west == k + 1 ? 170 : 236;
-            road(ax[k][0] * in, ax[k][1] * in, ax[k][0] * len, ax[k][1] * len, 5);
-        }
-        // lanes: gate road to the military base and to the village with the inn, and the back road to the quarry and the far village
-        road(0, q, q - 58, q, 4);
-        road(0, q, -q + 44, q, 4);
-        road(0, -q, -q + QUARRY_R + 4, -q, 4);
-        road(0, -q, q, -q, 4);
-        road(0, Rw - 52, -40, Rw - 52, 3);
-        pad(q, q, 88, 0);
-        pad(-q, q, 56, 0);
-        pad(q, -q, 56, 0);
-        pad(-q, -q, QUARRY_R + 16, 0);
-        pad(-50, Rw - 52, 28, 0);
-        if (lower()) pad(u(cx - FORGE_WEST - GForge.head(this), cz), v(cx - FORGE_WEST - GForge.head(this), cz), 24, 0);
+        road(in, 0, 128, 0, 5);
+        road(0, -in, 0, -392, 5);
+        road(-in, 0, -106, 0, 5);
+        // lanes: to the base and the near village, the depot and the taverns, the quarry and the far village
+        road(0, BASE_V, BASE_U - 94, BASE_V, 4);
+        road(0, NEAR_V, NEAR_U + 58, NEAR_V, 4);
+        road(NEAR_U - 58, NEAR_V, GStores.FOOD_U, NEAR_V, 3);
+        road(GStores.FOOD_U, NEAR_V, GStores.FOOD_U, GStores.FOOD_V + 38, 3);
+        road(0, GATE_LANE, -64, GATE_LANE, 4);
+        road(0, GATE_LANE, 168, GATE_LANE, 4);
+        road(0, QUARRY_V, QUARRY_U + QUARRY_R + 6, QUARRY_V, 5);
+        road(0, FAR_V, FAR_U - 58, FAR_V, 4);
+        road(FAR_U + 58, FAR_V, GHalls.MAGE_U, FAR_V, 3);
+        road(GHalls.MAGE_U, FAR_V, GHalls.MAGE_U, GHalls.MAGE_V - 16, 3);
+        road(0, GHalls.CRAFT_V, GHalls.CRAFT_U - 44, GHalls.CRAFT_V, 4);
+        road(0, GHalls.CRAFT_V, -20, GHalls.CRAFT_V, 4);
+        road(GHalls.CRAFT_U + 44, GHalls.CRAFT_V, 216, -366, 3);
+        pad(BASE_U, BASE_V, 142, 0);
+        pad(NEAR_U, NEAR_V, 56, 0);
+        pad(FAR_U, FAR_V, 56, 0);
+        pad(QUARRY_U, QUARRY_V, GQuarry.RING + 6, 0);
+        pad(-112, QUARRY_V, 34, 0);
+        pad(-160, 0, 66, 0);
+        pad(GRail.LINE_U - 20, GRail.SMELT_V, 44, 0);
+        pad(GStores.FOOD_U, GStores.FOOD_V, 54, 0);
+        pad(-110, GATE_LANE, 60, 0);
+        pad(90, GATE_LANE, 40, 0);
+        pad(130, GATE_LANE, 44, 0);
+        pad(GGardens.U, GGardens.V, GGardens.R + 4, 0);
+        pad(0, GHalls.MARKET_V, 36, 0);
+        pad(GHalls.BANK_U, GHalls.MARKET_V, 26, 0);
+        pad(GHalls.CRAFT_U, GHalls.CRAFT_V, 60, 0);
+        pad(-54, GHalls.CRAFT_V, 42, 0);
+        pad(GHalls.MAGE_U, GHalls.MAGE_V, 22, 0);
+        GCeiling.layout(this);
         GWall.layout(this);
         GAvenue.layout(this);
         GAqueduct.layout(this);
         GQuarry.layout(this);
         GBase.layout(this);
         GTowns.layout(this);
-        GCeiling.layout(this);
         if (lower()) {
             GForge.layout(this);
             GDungeon.layout(this);
         }
+        GDeep.layout(this);
+        GStores.layout(this);
+        GRail.layout(this);
+        GHalls.layout(this);
+        GGardens.layout(this);
+        GRiver.layout(this);
         GWilds.layout(this);
     }
 
@@ -254,7 +285,7 @@ final class GPlan {
 
     /** How far below the plaza the quarry goes at a point, 0 outside it: terraces on the side of the city, one sheer face opposite. */
     int pit(int u, int v) {
-        double a = u + QUARTER, b = v + QUARTER, r = Math.hypot(a, b);
+        double a = u - QUARRY_U, b = v - QUARRY_V, r = Math.hypot(a, b);
         if (r > QUARRY_R + 3) return 0;
         double edge = QUARRY_R + 3 * (n2(u / 7.0, v / 7.0, 13) - 0.5) * terraced(a, b) - r;
         if (edge <= 0) return 0;
@@ -333,7 +364,7 @@ final class GPlan {
         double fx = (x - gx * 16) / 16.0, fz = (z - gz * 16) / 16.0;
         double lim = (roofLimit(gx, gz) * (1 - fx) + roofLimit(gx + 1, gz) * fx) * (1 - fz)
                 + (roofLimit(gx, gz + 1) * (1 - fx) + roofLimit(gx + 1, gz + 1) * fx) * fz;
-        double y = Math.min(F + up, lim);
+        double y = Math.min(F + KDome.raise(cx, cz, gate, x, z, up), lim);
         double e = inside(x, z);
         int g = ground(x, z);
         if (e < 34) {
@@ -341,7 +372,7 @@ final class GPlan {
             y = g + (y - g) * Math.sqrt(1 - (1 - k) * (1 - k));
         }
         int v = v(x, z);
-        if (v > Rw + 96) y = Math.min(y, F + 16 + 5 * n2(x / 7.0, z / 7.0, 6));
+        if (v > Rw + 96 && Math.abs(u(x, z)) < 40) y = Math.min(y, F + 16 + 5 * n2(x / 7.0, z / 7.0, 6));
         return (int) Math.floor(y);
     }
 
@@ -369,20 +400,23 @@ final class GPlan {
             return a < 0.4 ? "tuff_bricks" : a < 0.6 ? "polished_tuff" : a < 0.75 ? "cobbled_deepslate" : a < 0.9 ? "cracked_deepslate_bricks" : "gravel";
         }
         if (rd < 2 && a < 0.4) return "gravel";
+        // the way to the quarry is worn by carts: rubble that spreads wider the nearer the pit is
+        if (v < -120 && u < -12 && Math.abs(v - QUARRY_V) < 9 + (-12 - u) * 0.13 && a < 0.8) return a < 0.35 ? "gravel" : a < 0.55 ? "cobbled_deepslate" : a < 0.7 ? "tuff" : "cracked_deepslate_bricks";
         double m = Math.hypot(u, v) - Rw;
-        if (u > 0 && v < 0 && Math.abs(Math.hypot(u, v) - GTowns.slum(this)) < 15 + 3 * a && slum(u, v) > a) return a < 0.5 ? "packed_mud" : a < 0.75 ? "gravel" : a < 0.93 ? "coarse_dirt" : "cobbled_deepslate";
-        if (m > 7) return a < 0.35 ? "blackstone" : a < 0.6 ? "cobbled_deepslate" : a < 0.8 ? "tuff" : a < 0.9 ? "soul_soil" : "gravel";
-        float n = n2(x / 21.0, z / 21.0, 7), k = n2(x / 34.0, z / 34.0, 8);
-        if (n > 0.62) return a < 0.75 ? "moss_block" : a < 0.9 ? "rooted_dirt" : "tuff";
-        if (k > 0.66) return a < 0.7 ? "mycelium" : a < 0.9 ? "coarse_dirt" : "podzol";
-        if (n > 0.52) return a < 0.4 ? "moss_block" : a < 0.7 ? "coarse_dirt" : "gravel";
-        return a < 0.32 ? "tuff" : a < 0.55 ? "deepslate" : a < 0.75 ? "cobbled_deepslate" : a < 0.88 ? "gravel" : "coarse_dirt";
+        if (m > 7) return a < 0.4 ? "blackstone" : a < 0.7 ? "cobbled_deepslate" : a < 0.92 ? "tuff" : "gravel";
+        // bare rock that was hewn flat: broad beds of one stone, dressed blocks where the masons worked, rubble in between
+        float n = n2(x / 27.0, z / 27.0, 7), k = n2(x / 11.0, z / 11.0, 8);
+        if (k > 0.74) return a < 0.4 ? "gravel" : a < 0.75 ? "cobbled_deepslate" : "tuff";
+        if (k < 0.2) return (Math.floorDiv(x, 3) + Math.floorDiv(z, 3) & 1) == 0 ? a < 0.8 ? "polished_deepslate" : "deepslate" : a < 0.8 ? "deepslate_tiles" : "cobbled_deepslate";
+        String bed = n > 0.62 ? "blackstone" : n > 0.4 ? "deepslate" : n > 0.27 ? "tuff" : "smooth_basalt";
+        return a < 0.76 ? bed : a < 0.88 ? "cobbled_deepslate" : a < 0.95 ? "deepslate" : "tuff";
     }
 
     /** Whether loose scenery may stand here: off the roads and away from every building. */
     boolean wild(int u, int v, double margin) {
         double r = Math.hypot(u, v);
         if (r < Rc + 24 + margin || Math.abs(r - Rw) < 26 + margin) return false;
+        if (v > 0 && Math.abs(u) < 44 && r > Rw - 80) return false;
         if (road(u, v) < 4 + margin) return false;
         for (double[] p : pads) if (Math.hypot(u - p[0], v - p[1]) < p[2] + margin) return false;
         for (GPart p : parts) if (p.ground && p.near(x(u, v), z(u, v), margin)) return false;

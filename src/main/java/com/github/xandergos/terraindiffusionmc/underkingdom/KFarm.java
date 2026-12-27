@@ -46,7 +46,7 @@ final class KFarm {
                 for (int y = 1; y < h; y++) c.set(x, F + y, z, y == h - 1 && rr < 1 ? "mossy_stone_bricks" : (g.h3(x, y, z, 41) < 0.3 ? "mossy_cobblestone" : "stone_bricks"));
                 int ir = (int) Math.floor(rr);
                 String floor;
-                if (ir == 0) floor = "moss_block";
+                if (ir == 0) floor = "polished_tuff";
                 else if (ir == 3) floor = "stone_bricks";
                 else floor = "farmland[moisture=7]";
                 c.set(x, F + h, z, floor);
@@ -56,8 +56,7 @@ final class KFarm {
                     c.set(x, F + h - 1, z, "stone_bricks");
                 } else if (ir == 0) {
                     float f = g.h3(x, h, z, 43);
-                    if (f < 0.3) c.set(x, F + h + 1, z, "flowering_azalea");
-                    else if (f < 0.5) c.set(x, F + h + 1, z, "azalea");
+                    if (f < 0.1) c.set(x, F + h + 1, z, P.lantern(false));
                 } else {
                     String crop = ((u / 4 + v / 4) & 1) == 0 ? "wheat[age=7]" : ((u / 4 + v / 4) & 2) == 0 ? "carrots[age=7]" : "potatoes[age=7]";
                     c.set(x, F + h + 1, z, crop);

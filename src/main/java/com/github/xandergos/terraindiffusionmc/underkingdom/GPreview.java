@@ -24,6 +24,7 @@ import java.util.stream.IntStream;
  * {@code name:u,y,v:u,y,v[:fov]} (camera and target in the plan's local coordinates).</p>
  */
 public final class GPreview {
+    private static final double AMB = System.getenv("AMB") == null ? 0.30 : Double.parseDouble(System.getenv("AMB"));
     static int W, H, D, X0, Y0, Z0;
     static short[] ids;
     static byte[] warm, cold;
@@ -70,6 +71,7 @@ public final class GPreview {
         if (m == null) throw new IllegalStateException("no such site");
         long seed = 12345L ^ (m.cx * 31L + m.cz);
         KGen gen = KGen.of(m, seed);
+        String only = System.getenv("ONLY");
         GPlan p = GPlan.of(gen, m.gate, layout.minY(), (x, z) -> surface);
         System.out.printf("kingdom %d,%d F %d Rc %d Rw %d gate %s depth %d forge %d dungeon %d x %d quarry %d parts %d%n", p.cx, p.cz, p.F, p.Rc, p.Rw, P.DIRS[p.gate], p.F - p.minY,
                 p.forgeFloor, p.levels, p.levelHeight, p.quarryFloor, p.parts.size());
@@ -81,7 +83,7 @@ public final class GPreview {
         Z0 -= p.gate == 0 ? 90 : 0;
         W = 2 * R + 1 + ((p.gate & 1) == 1 ? 90 : 0);
         D = 2 * R + 1 + ((p.gate & 1) == 0 ? 90 : 0);
-        H = p.F + 125 - Y0;
+        H = p.F + 140 - Y0;
         ids = new short[W * D * H];
         id("air");
         short rock = id("deepslate"), tuff = id("tuff"), bed = id("bedrock");
@@ -111,14 +113,15 @@ public final class GPreview {
             GPart part = null;
             if (i < p.parts.size()) {
                 part = p.parts.get(i);
-                if (part.name.equals(System.getenv("SKIP"))) continue;
+                if (part.name.equals(System.getenv("SKIP")) || only != null && !part.name.matches(only)) continue;
                 GCanvas gc = new GCanvas(p);
                 part.build.accept(gc);
                 c = gc;
                 if (gc.map.size() > 0 && (gc.minX < part.x0 || gc.maxX > part.x1 || gc.minZ < part.z0 || gc.maxZ > part.z1)) {
                     System.out.printf("OUTSIDE ITS AREA: %s %d,%d..%d,%d wrote %d,%d..%d,%d%n", part.name, part.x0, part.z0, part.x1, part.z1, gc.minX, gc.minZ, gc.maxX, gc.maxZ);
                 }
-            } else c = KGen.generate(m, seed);
+            } else if (only != null && !"city".matches(only)) continue;
+            else c = KGen.generate(m, seed);
             for (String s : c.palette) {
                 String e = s.equals("minecraft:air") ? null : KBlocks.check(s);
                 if (e == null) e = contents(s);
@@ -246,7 +249,7 @@ public final class GPreview {
         int[] low = {999, 0, 0};
         for (int i = 0; i < tail; i++) {
             int x = q[i] % W + X0, z = q[i] / W % D + Z0, y = q[i] / up + Y0 - p.F, u = p.u(x, z), v = p.v(x, z);
-            if (y < low[0] && Math.hypot(u + GPlan.QUARTER, v + GPlan.QUARTER) < GPlan.QUARRY_R) low = new int[]{y, u, v};
+            if (y < low[0] && Math.hypot(u - GPlan.QUARRY_U, v - GPlan.QUARRY_V) < GPlan.QUARRY_R) low = new int[]{y, u, v};
         }
         System.out.printf("walk: %d spots reached, lowest in the quarry %d at %d,%d%n", tail, low[0], low[1], low[2]);
         lost.forEach((k, v) -> System.out.printf("OUT OF REACH %s: %d of %d, e.g. %s%n", k, v.size(), all.get(k), v.subList(0, Math.min(5, v.size()))));
@@ -590,7 +593,7 @@ public final class GPreview {
                             }
                             wl = Math.pow(0.86, 15 - wl) * (wl > 0 ? 1 : 0);
                             cl = Math.pow(0.86, 15 - cl) * (cl > 0 ? 1 : 0);
-                            double sh = hf == 1 ? (dy < 0 ? 1 : 0.62) : hf == 0 ? 0.72 : 0.86, amb = 0.30;
+                            double sh = hf == 1 ? (dy < 0 ? 1 : 0.62) : hf == 0 ? 0.72 : 0.86, amb = AMB;
                             double lr = sh * (amb + 1.0 * wl + 0.55 * cl), lg = sh * (amb * 1.03 + 0.80 * wl + 0.85 * cl), lb = sh * (amb * 1.15 + 0.52 * wl + 1.0 * cl);
                             if (gl != 0 && Math.abs(gl) > 5) lr = lg = lb = 1.25;
                             double fog = 1 - Math.exp(-hit / 520);

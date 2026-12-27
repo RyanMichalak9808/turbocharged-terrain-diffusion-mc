@@ -89,9 +89,11 @@ final class GCanvas extends KCanvas {
             case "@hot" -> r < 0.45 ? "magma_block" : r < 0.8 ? "polished_blackstone_bricks" : "gilded_blackstone";
             case "@plank" -> r < 0.7 ? "spruce_planks" : "dark_oak_planks";
             case "@shanty" -> r < 0.35 ? "spruce_planks" : r < 0.6 ? "oak_planks" : r < 0.8 ? "stripped_spruce_log[axis=y]" : "mud_bricks";
-            case "@hay" -> r < 0.7 ? "coarse_dirt" : r < 0.85 ? "hay_block[axis=y]" : "podzol";
-            case "@yard" -> r < 0.45 ? "coarse_dirt" : r < 0.75 ? "gravel" : r < 0.9 ? "packed_mud" : "tuff";
-            case "@green" -> r < 0.6 ? "moss_block" : r < 0.85 ? "rooted_dirt" : "coarse_dirt";
+            case "@hay" -> r < 0.55 ? "tuff" : r < 0.8 ? "hay_block[axis=y]" : "gravel";
+            case "@yard" -> r < 0.35 ? "tuff" : r < 0.6 ? "gravel" : r < 0.85 ? "cobbled_deepslate" : "deepslate";
+            case "@green" -> r < 0.5 ? "tuff" : r < 0.75 ? "gravel" : r < 0.9 ? "cobbled_deepslate" : "hay_block[axis=y]";
+            // rock that nobody shaped
+            case "@wild" -> r < 0.62 ? "deepslate" : r < 0.8 ? "tuff" : r < 0.93 ? "cobbled_deepslate" : "blackstone";
             default -> m;
         };
     }

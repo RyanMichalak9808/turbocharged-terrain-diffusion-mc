@@ -33,6 +33,7 @@ final class GGround {
     }
 
     static void place(WorldGenLevel level, ChunkPos pos, GPlan p) {
+        shroud(level, pos, p);
         terrain(level, pos, p);
         int x0 = pos.getMinBlockX(), z0 = pos.getMinBlockZ(), x1 = pos.getMaxBlockX(), z1 = pos.getMaxBlockZ();
         for (int i = 0; i < p.parts.size(); i++) {
@@ -56,6 +57,9 @@ final class GGround {
         return low;
     }
 
+    private static void shroud(WorldGenLevel level, ChunkPos pos, GPlan p) {
+    }
+
     private static void terrain(WorldGenLevel level, ChunkPos pos, GPlan p) {
         BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
         BlockState air = Blocks.AIR.defaultBlockState(), rock = Blocks.DEEPSLATE.defaultBlockState(), under = Blocks.TUFF.defaultBlockState();
@@ -66,7 +70,7 @@ final class GGround {
                 int g = p.ground(x, z), roof = Math.min(hi, p.roof(x, z));
                 BlockState top = KBlocks.state(p.cover(x, z));
                 int u = p.u(x, z), v = p.v(x, z), base = g - CRUST;
-                if (u < 0 && v < 0 && Math.hypot(u + GPlan.QUARTER, v + GPlan.QUARTER) < GPlan.QUARRY_R + 10) {
+                if (u < 0 && v < 0 && Math.hypot(u - GPlan.QUARRY_U, v - GPlan.QUARRY_V) < GPlan.QUARRY_R + 10) {
                     // the quarry: its walls are closed against natural caves and show their beds
                     for (int y = Math.max(lo, wallBase(p, x, z, g)); y < g; y++) level.setBlock(q.set(x, y, z), KBlocks.state(p.bed(x, y, z)), 2);
                 } else for (int y = Math.max(lo, base); y < g; y++) level.setBlock(q.set(x, y, z), (x * 7 + y * 13 + z * 5 & 7) < 5 ? rock : under, 2);

@@ -15,10 +15,10 @@ final class GTowns {
     }
 
     static void layout(GPlan p) {
-        village(p, -GPlan.QUARTER, GPlan.QUARTER, 1);
-        village(p, GPlan.QUARTER, -GPlan.QUARTER, 2);
+        village(p, GPlan.NEAR_U, GPlan.NEAR_V, 1);
+        village(p, GPlan.FAR_U, GPlan.FAR_V, 2);
         slums(p);
-        int iu = -50, iv = p.Rw - 52;
+        int iu = 50, iv = GPlan.GATE_LANE + 34;
         p.add(GPart.local(p, "inn", iu, iv, 1, -14, -20, 10, 27, true, GTowns::inn));
         p.add(GPart.local(p, "inn stable", iu, iv, 1, 11, -20, 26, 12, true, c -> innStable(c.shift(18, 0, -7, 0))));
     }
@@ -71,8 +71,7 @@ final class GTowns {
             int au = Math.abs(u), av = Math.abs(v);
             boolean street = au <= 2 || av <= 2 || r < 8 || (au == 22 || au == 21) && av <= 38 || (av == 22 || av == 21) && au <= 38;
             float x = c.rnd(u, 0, v, 92);
-            c.b(u, 0, v, street ? x < 0.45 ? "gravel" : x < 0.75 ? "cobbled_deepslate" : "packed_mud" : x < 0.65 ? "moss_block" : x < 0.85 ? "rooted_dirt" : "coarse_dirt");
-            if (!street && x > 0.94) c.s(u, 1, v, x > 0.98 ? "red_mushroom" : x > 0.96 ? "brown_mushroom" : "fern");
+            c.b(u, 0, v, street ? x < 0.4 ? "tuff_bricks" : x < 0.7 ? "cobbled_deepslate" : x < 0.85 ? "polished_tuff" : "gravel" : x < 0.45 ? "deepslate" : x < 0.75 ? "tuff" : x < 0.9 ? "cobbled_deepslate" : "polished_deepslate");
             if ((au == 4 && av % 14 == 9 || av == 4 && au % 14 == 9) && r < 54) GHouse.lampPost(c, u, v, false);
         }
     }
@@ -116,16 +115,16 @@ final class GTowns {
         };
         for (int u = -6; u <= 6; u++) for (int v = -6; v <= 6; v++) {
             int m = Math.max(Math.abs(u), Math.abs(v));
-            c.leg(u, -1, v, "coarse_dirt");
-            c.b(u, -1, v, "coarse_dirt");
+            c.leg(u, -1, v, "cobbled_deepslate");
+            c.b(u, -1, v, m == 6 ? "cobbled_deepslate" : "coarse_dirt");
             if (m == 6) {
-                c.b(u, 0, v, "coarse_dirt");
+                c.b(u, 0, v, "tuff_bricks");
                 boolean gate = u == 0 && v == 6, post = Math.abs(u) == 6 && Math.abs(v) == 6 || u == 0 || v == 0;
                 c.b(u, 1, v, gate ? "spruce_fence_gate[facing=" + c.dir(0) + "]" : "spruce_fence");
                 if (post && !gate) c.lamp(u, 2, v, false, false);
             } else if (u == 0) c.b(u, 0, v, "water[level=0]");
             else if (Math.abs(u) == 3 && Math.abs(v) == 3) {
-                c.b(u, 0, v, "coarse_dirt");
+                c.b(u, 0, v, "polished_tuff");
                 c.b(u, 1, v, "spruce_fence");
                 c.lamp(u, 2, v, false, false);
             } else {
@@ -136,7 +135,7 @@ final class GTowns {
         c.b(0, 0, 5, "spruce_planks");
         c.b(0, 0, 2, "spruce_slab[type=top,waterlogged=true]");
         c.b(5, 1, 5, "composter");
-        c.b(5, 0, 5, "coarse_dirt");
+        c.b(5, 0, 5, "polished_tuff");
     }
 
     private static void paddock(GCanvas c, String beast) {

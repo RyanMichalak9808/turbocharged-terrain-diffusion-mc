@@ -6,7 +6,9 @@ package com.github.xandergos.terraindiffusionmc.underkingdom;
  * colossus the masons were cutting out of the rock and the camp at the bottom.
  */
 final class GQuarry {
-    private static final int C = GPlan.QUARTER, R = GPlan.QUARRY_R;
+    private static final int CU = GPlan.QUARRY_U, CV = GPlan.QUARRY_V, R = GPlan.QUARRY_R;
+    /** Radius of the wall that keeps common people away from the pit. */
+    static final int RING = 96;
     /** Direction of the middle of the sheer face. */
     private static final double FACE = -Math.PI * 0.75;
 
@@ -17,20 +19,102 @@ final class GQuarry {
         int depth = -p.quarryFloor;
         for (int a = 0; a < 2; a++) for (int b = 0; b < 2; b++) {
             int qa = a, qb = b;
-            p.add(GPart.local(p, "quarry stair", -C, -C, 0, a == 0 ? -R - 6 : 0, b == 0 ? -R - 6 : 0, a == 0 ? -1 : R + 6, b == 0 ? -1 : R + 6, false, c -> stair(c, depth, qa, qb)));
+            p.add(GPart.local(p, "quarry stair", CU, CV, 0, a == 0 ? -R - 6 : 0, b == 0 ? -R - 6 : 0, a == 0 ? -1 : R + 6, b == 0 ? -1 : R + 6, false, c -> stair(c, depth, qa, qb)));
         }
-        if (depth >= 40) p.add(GPart.local(p, "quarry colossus", -C, -C, 0, -R - 8, -R - 8, -R / 2 + 12, -R / 2 + 12, false, c -> colossus(c, depth)));
+        if (depth >= 40) p.add(GPart.local(p, "quarry colossus", CU, CV, 0, -R - 8, -R - 8, -R / 2 + 12, -R / 2 + 12, false, c -> colossus(c, depth)));
         for (int s = -1; s <= 1; s += 2) {
             int side = s;
             double a = FACE + s * 0.72;
             int mu = (int) Math.round(Math.cos(a) * R), mv = (int) Math.round(Math.sin(a) * R);
-            p.add(GPart.local(p, "quarry scaffold", -C, -C, 0, mu - 32, mv - 32, mu + 32, mv + 32, false, c -> scaffold(c, depth, side)));
+            p.add(GPart.local(p, "quarry scaffold", CU, CV, 0, mu - 32, mv - 32, mu + 32, mv + 32, false, c -> scaffold(c, depth, side)));
         }
-        p.add(GPart.local(p, "quarry crane", -C + 30, -C + R + 9, 2, -6, -16, 6, 42, true, c -> crane(c, 34, Math.min(depth - 14, 46))));
-        p.add(GPart.local(p, "quarry crane", -C + R + 9, -C - 34, 3, -6, -16, 6, 42, true, c -> crane(c, 38, Math.min(depth - 10, 62))));
-        p.add(GPart.local(p, "quarry crane", -C - 34, -C + R + 9, 2, -6, -16, 6, 42, true, c -> crane(c, 30, Math.min(depth - 20, 28))));
-        p.add(GPart.local(p, "quarry camp", -C, -C, 0, -52, -52, 24, 24, false, c -> camp(c, depth)));
-        p.add(GPart.local(p, "stone yard", -C + 58, -C + 62, 0, 13, 11, true, GQuarry::yard));
+        p.add(GPart.local(p, "quarry crane", CU + 30, CV + R + 9, 2, -6, -16, 6, 42, true, c -> crane(c, 34, Math.min(depth - 14, 46))));
+        p.add(GPart.local(p, "quarry crane", CU + R + 9, CV - 34, 3, -6, -16, 6, 42, true, c -> crane(c, 38, Math.min(depth - 10, 62))));
+        p.add(GPart.local(p, "quarry crane", CU - 34, CV + R + 9, 2, -6, -16, 6, 42, true, c -> crane(c, 30, Math.min(depth - 20, 28))));
+        p.add(GPart.local(p, "quarry camp", CU, CV, 0, -52, -52, 24, 24, false, c -> camp(c, depth)));
+        // the way in: worn rock, then the masons' yard, then the wall with its gate, then the pit
+        p.add(GPart.local(p, "stone yard", -112, CV, 0, 22, 27, true, GQuarry::approach));
+        for (int k = 0; k < 24; k++) {
+            int n = k;
+            double a = (k + 0.5) * Math.PI / 12;
+            int mu = (int) Math.round(Math.cos(a) * RING), mv = (int) Math.round(Math.sin(a) * RING);
+            p.add(GPart.local(p, "quarry wall", CU, CV, 0, mu - 16, mv - 16, mu + 16, mv + 16, false, c -> ring(c, n)));
+        }
+        p.add(GPart.local(p, "quarry gate", CU + RING, CV, 1, 14, 6, true, GQuarry::gate));
+        p.add(GPart.local(p, "cart track", 0, CV, 0, CU + R + 8, -9, -14, -7, false, c -> {
+            for (int u = CU + R + 8; u <= -14; u++) {
+                if (Math.abs(u - CU - RING) < 4) c.b(u, 0, -8, "polished_deepslate");
+                float r = c.rnd(u, 0, 0, 48);
+                if (u > -90 && r > 0.55 + (u + 90) / 250.0) continue;
+                c.b(u, 0, -8, "gravel");
+                c.b(u, 1, -8, "rail[shape=" + (c.axis('u') == 'z' ? "north_south" : "east_west") + "]");
+            }
+        }));
+    }
+
+    /** A twenty-fourth of the wall round the pit: rough stone, uneven on top, with lamps; open where the lane and the rail line come in. */
+    private static void ring(GCanvas c, int n) {
+        for (int u = -RING - 4; u <= RING + 4; u++) for (int v = -RING - 4; v <= RING + 4; v++) {
+            double r = Math.hypot(u, v), wob = 1.5 * (c.p.n2(c.x(u, v) / 13.0, c.z(u, v) / 13.0, 49) - 0.5);
+            if (Math.abs(r + wob - RING) > 1.6) continue;
+            double a = Math.atan2(v, u);
+            if (a < 0) a += 2 * Math.PI;
+            if ((int) (a / (Math.PI / 12)) != n || u > 0 && Math.abs(v) <= 13) continue;
+            double t = a * RING;
+            boolean post = Math.floorMod((int) t, 12) < 2;
+            int g = c.ground(u, v), h = (post ? 9 : 7) + (int) (c.p.n2(c.x(u, v) / 5.0, c.z(u, v) / 5.0, 50) * 2);
+            boolean rail = Math.abs(CU + u - GRail.LINE_U) <= 5 && v > 0;
+            for (int y = -2; y <= h; y++) if (!(rail && y > 0 && y < 7 && Math.abs(CU + u - GRail.LINE_U) <= 2)) c.b(u, g + y, v, post ? "@tuff" : y < 3 ? "@rough" : y == h ? "cobbled_deepslate" : "@wall");
+            if (post && Math.floorMod((int) t, 12) == 0) c.lamp(u, g + h + 1, v, false, false);
+        }
+    }
+
+    /** The gate in the quarry wall: two squat towers and a wide arch that carts fit through. Forward leads out. */
+    private static void gate(GCanvas c) {
+        for (int u = -14; u <= 14; u++) for (int v = -4; v <= 4; v++) {
+            boolean tower = Math.abs(u) > 9;
+            if (!tower && Math.abs(v) > 2) continue;
+            c.leg(u, 0, v, "@rough");
+            int h = tower ? 15 : 13;
+            for (int y = 0; y <= h; y++) c.b(u, y, v, y > 0 && GCanvas.arch(u, y - 1, 9, 2) && Math.abs(u) <= 9 && y < 10 ? "minecraft:air" : y == 0 ? "@floor" : y == 10 || y == h ? "polished_tuff" : tower && y % 5 == 3 && Math.abs(u) == 12 && Math.abs(v) == 4 ? "shroomlight" : "@wall");
+            if (tower ? Math.abs(u) == 14 || Math.abs(u) == 10 || Math.abs(v) == 4 : Math.abs(v) == 2) c.b(u, h + 1, v, (u + v & 1) == 0 ? "deepslate_bricks" : "deepslate_brick_wall");
+        }
+        for (int s = -1; s <= 1; s += 2) {
+            GWall.bowl(c, 12 * s, 18, 0, 2, 3);
+            c.box(12 * s, 16, 0, 12 * s, 17, 0, "polished_blackstone_bricks");
+        }
+        // a pick and a hammer over the arch
+        for (int k = -3; k <= 3; k++) c.b(k, 12, 3, k == 0 ? "waxed_copper_block" : "polished_deepslate");
+    }
+
+    /** The masons' yard: rows of cut blocks, tool sheds, benches and a saw frame. */
+    private static void approach(GCanvas c) {
+        for (int u = -22; u <= 22; u++) for (int v = -27; v <= 27; v++) {
+            if (Math.hypot(Math.max(0, Math.abs(u) - 14), Math.max(0, Math.abs(v) - 19)) > 8 + 2 * c.rnd(u, 0, v, 47)) continue;
+            c.leg(u, 0, v, "cobbled_deepslate");
+            c.b(u, 0, v, Math.abs(v) <= 5 ? "@floor" : "@yard");
+        }
+        for (int s = -1; s <= 1; s += 2) GWall.shifted(c, 0, 0, s * 17, s > 0 ? 2 : 0, k -> {
+            for (int u = -18; u <= 18; u += 9) for (int v = -8; v <= 0; v += 8) k.beam(u, 1, v, u, 5, v, "stripped_dark_oak_log");
+            for (int u = -19; u <= 19; u++) for (int v = -9; v <= 1; v++) {
+                k.b(u, 6 - (v + 9) / 4, v, (u & 3) == 0 ? "dark_oak_planks" : "deepslate_tiles");
+                if (v == -9) for (int y = 1; y <= 5; y++) k.b(u, y, v, y < 3 ? "@rough" : "spruce_planks");
+            }
+            for (int u = -16; u <= 16; u += 4) {
+                k.b(u, 1, -7, u % 8 == 0 ? "stonecutter[facing=" + k.dir(0) + "]" : "smithing_table");
+                if (u % 8 == 4) k.rack(u, 3, -8, 0, "iron_pickaxe,iron_shovel,iron_pickaxe");
+            }
+            for (int u = -13; u <= 13; u += 9) k.lamp(u, 4, -4, false, true);
+            for (int u = -13; u <= 13; u += 9) k.b(u, 5, -4, "dark_oak_planks");
+            k.barrel(17, 1, -7, "quarry");
+            k.chest(-17, 1, -7, 0, "quarry");
+        });
+        for (int u = -18; u <= 15; u += 7) for (int s = -1; s <= 1; s += 2) {
+            int h = 1 + (int) (c.rnd(u, 1, s, 47) * 3);
+            c.box(u, 1, s * 8, u + 3, h, s * 10, c.rnd(u, 2, s, 47) < 0.5 ? "polished_tuff" : "polished_deepslate");
+        }
+        c.being(0, 1, 12, "villager:mason");
+        c.being(4, 1, -12, "villager:mason");
     }
 
     /** Radius of the pit wall at a depth, without the steps of the terraces. */
@@ -288,7 +372,7 @@ final class GQuarry {
                 int h = 4 - Math.abs(u);
                 c.b(t[0] + u, f + h, t[1] + v, (v & 1) == 0 ? "white_wool" : "light_gray_wool");
                 for (int y = 1; y < h; y++) c.e(t[0] + u, f + y, t[1] + v);
-                c.b(t[0] + u, f, t[1] + v, "coarse_dirt");
+                c.b(t[0] + u, f, t[1] + v, "packed_mud");
             }
             c.bed(t[0] - 1, f + 1, t[1] + 4, 0, "gray");
             c.barrel(t[0] + 1, f + 1, t[1] + 5, "quarry");
@@ -297,30 +381,5 @@ final class GQuarry {
         c.chest(-2, f + 1, -14, 0, "quarry");
         c.being(2, f + 1, -10, "villager:mason");
         c.being(-14, f + 1, 0, "villager:toolsmith");
-    }
-
-    /** Masons' sheds at the rim where the lane arrives. */
-    private static void yard(GCanvas c) {
-        for (int u = -13; u <= 13; u++) for (int v = -11; v <= 11; v++) {
-            c.leg(u, 0, v, "cobbled_deepslate");
-            c.b(u, 0, v, "@yard");
-            for (int y = 1; y <= 6; y++) c.e(u, y, v);
-        }
-        for (int s = -1; s <= 1; s += 2) {
-            for (int u = -11; u <= 11; u += 11) for (int v = 5; v <= 10; v += 5) c.beam(u, 1, s * v, u, 4, s * v, "stripped_dark_oak_log");
-            for (int u = -12; u <= 12; u++) for (int v = 4; v <= 11; v++) c.b(u, 5 + (v < 8 ? v - 4 : 11 - v) / 2, s * v, (v + 1) / 2 % 2 == 0 ? "spruce_planks" : "dark_oak_planks");
-            c.lamp(-5, 4, s * 7, false, true);
-            c.b(-5, 5, s * 7, "dark_oak_planks");
-            c.lamp(6, 4, s * 7, false, true);
-            c.b(6, 5, s * 7, "dark_oak_planks");
-        }
-        for (int u = -9; u <= 9; u += 3) {
-            c.b(u, 1, 8, u % 2 == 0 ? "stonecutter[facing=" + c.dir(2) + "]" : "polished_tuff");
-            c.box(u, 1, -9, u + 1, 1 + Math.floorMod(u, 2), -8, u % 2 == 0 ? "polished_deepslate" : "calcite");
-        }
-        c.barrel(10, 1, 8, "quarry");
-        c.chest(10, 1, -8, 0, "quarry");
-        c.being(0, 1, 7, "villager:mason");
-        c.being(4, 1, -6, "villager:mason");
     }
 }

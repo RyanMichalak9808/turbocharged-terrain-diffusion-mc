@@ -146,7 +146,7 @@ public final class KSampler {
     }
 
     static KModel fine(Field field, IntBinaryOperator surface, Spot s, int layoutTop) {
-        int half = Math.max(56, Math.min(108, (s.r0 + 20) & ~1));
+        int half = Math.max(56, Math.min(108, (Math.max(KDome.KEEP, s.r0) + 20) & ~1));
         int cells = half;  // one cell per 2 blocks
         int y0 = s.f - 32, ymax = layoutTop + 10;
         int levels = (ymax - y0) / 2 + 1;
@@ -228,12 +228,13 @@ public final class KSampler {
         scanRays(field, surface, m);
         findPillar(m);
         m.gate = gateSide(field, m, surface.applyAsInt(m.cx, m.cz));
+        KDome.open(m, surface);
         return m;
     }
 
     /** The side (north, east or south; the west side has the way to the forge) with the most open cave where the great gate would open. */
     private static int gateSide(Field field, KModel m, int surface) {
-        int[] far = {350, 366, 382, 400, 420, 440, 465, 490}, up = {3, 8, 14}, side = {-24, 0, 24};
+        int[] far = {510, 526, 542, 560, 580, 600, 625, 650}, up = {3, 8, 14}, side = {-24, 0, 24};
         int n = 3 * far.length * up.length * side.length, k = 0;
         int[] px = new int[n], pz = new int[n];
         float[] py = new float[n], ps = new float[n], res = new float[n];
