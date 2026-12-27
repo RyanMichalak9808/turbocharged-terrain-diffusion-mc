@@ -4,7 +4,7 @@ rem Downloads (if needed) the parts of the 3.24.0 -cpu jar for Minecraft 26.3, j
 rem Double-click this file. The finished jar appears next to it.
 cd /d "%~dp0"
 set "JAR=terrain-diffusion-mc-3.24.0-cpu+26.3.jar"
-set "URL=https://raw.githubusercontent.com/RyanMichalak9808/terrain-diffusion-mc/master/releases/3.24.0/26.3/cpu/terrain-diffusion-mc-3.24.0-cpu%%2B26.3.jar"
+set "URL=https://raw.githubusercontent.com/RyanMichalak9808/terrain-diffusion-mc/master/releases/archived%%20releases/3.24.0/26.3/cpu/terrain-diffusion-mc-3.24.0-cpu%%2B26.3.jar"
 set "SHA=a54c7761086a2ac6d08ac7167ce84322558fbd9ee8651384f8dc21bf25915899"
 
 for %%P in (part0 part1) do (
