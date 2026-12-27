@@ -22,6 +22,7 @@ Optional support for compass, map and more structure mods. Without them, nothing
 - **BlueMap markers.** With BlueMap on the server, its web map gets markers for TTD's own structures: Bastion Harbors, Sea-Gate Citadels, mountain passes, fortresses, temples, bridges, fleet graveyards and the Underkingdom, in two groups (surface and underground) that can be hidden on the map. A marker appears once the structure's chunks have generated, so the map doesn't give away unexplored places. `bluemap.markers=false` turns them off.
 - **Towns and Towers, ChoiceTheorem's Overhauled Village, Structory and Structory: Towers** were tested together, and all of them generate structures on TTD terrain.
 - **No more villages on cliffs from structure mods.** These mods expect vanilla's gentle ground. A surface structure from any other mod is now skipped where the ground within 32 blocks of its start varies by more than 40 blocks (`structures.modded_max_slope`, 0 = no limit). `structures.modded_share` (default 1) thins them out. `/locate` and the compasses follow the same rule. Vanilla and TTD structures are not affected.
+- **"Biome mods replace":** badlands show their terracotta stripes instead of plain red sand.
 
 ## 3.25.0 – Hollow Peaks
 Something to find under the mountains, and enough light to see it by. New worlds, or parts of a world nobody has visited yet.
