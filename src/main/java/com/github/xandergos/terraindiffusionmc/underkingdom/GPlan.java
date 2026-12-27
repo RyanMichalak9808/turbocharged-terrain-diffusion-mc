@@ -144,6 +144,11 @@ final class GPlan {
         return false;
     }
 
+    /** Rooms under the ground whose outside natural rock hides: {x0, z0, x1, z1, y0, y1, radius or 0} in world coordinates. */
+    final List<double[]> hidden = new ArrayList<>();
+    /** Cargo lifts: {x, z of the cab's middle, floor of the upper cab, floor of the lower cab, half width}. */
+    final List<int[]> lifts = new ArrayList<>();
+
     private void pad(double u, double v, double r, double level) {
         pads.add(new double[]{u, v, r, level});
     }
@@ -177,7 +182,7 @@ final class GPlan {
         pad(FAR_U, FAR_V, 56, 0);
         pad(QUARRY_U, QUARRY_V, GQuarry.RING + 6, 0);
         pad(-112, QUARRY_V, 34, 0);
-        pad(-160, 0, 66, 0);
+        pad(-160, 0, 74, 0);
         pad(GRail.LINE_U - 20, GRail.SMELT_V, 44, 0);
         pad(GStores.FOOD_U, GStores.FOOD_V, 54, 0);
         pad(-110, GATE_LANE, 60, 0);

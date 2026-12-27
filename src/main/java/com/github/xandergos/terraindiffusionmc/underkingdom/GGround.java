@@ -57,7 +57,56 @@ final class GGround {
         return low;
     }
 
+    private static float n3(double x, double y, double z, GPlan p, int s) {
+        int xi = (int) Math.floor(x), yi = (int) Math.floor(y), zi = (int) Math.floor(z);
+        double fx = x - xi, fy = y - yi, fz = z - zi, sum = 0;
+        for (int k = 0; k < 8; k++) {
+            int a = k & 1, b = k >> 1 & 1, c = k >> 2;
+            sum += (a == 0 ? 1 - fx : fx) * (b == 0 ? 1 - fy : fy) * (c == 0 ? 1 - fz : fz) * p.h(xi + a, yi + b, zi + c, s);
+        }
+        return (float) sum;
+    }
+
+    /** Whether natural rock is wanted at a point (y above the plaza): near a hidden room, as far out as an uneven noise says. */
+    static boolean hides(GPlan p, double[] r, int x, int y, int z) {
+        double d;
+        double dy = Math.max(0, Math.max(r[4] - y, y - r[5]));
+        if (r[6] > 0) d = Math.max(0, Math.hypot(x - r[0], z - r[1]) - r[6]);
+        else d = Math.hypot(Math.max(0, Math.max(r[0] - x, x - r[2])), Math.max(0, Math.max(r[1] - z, z - r[3])));
+        d = Math.hypot(d, dy * 1.4);
+        if (d <= 3) return true;
+        if (d > MAX_HIDE) return false;
+        return d < 3 + 26 * n3(x / 21.0, y / 13.0, z / 21.0, p, 191) - 5 + 8 * (n3(x / 6.0, y / 5.0, z / 6.0, p, 192) - 0.4);
+    }
+
+    private static final int MAX_HIDE = 30;
+
+    /**
+     * Fills the caves around every underground room with rock, thick here and thin there, with ledges and blind side caves left
+     * open, so that no straight or round outline shows where a room is. The rock is whatever the cave's own floor is made of.
+     */
     private static void shroud(WorldGenLevel level, ChunkPos pos, GPlan p) {
+        int x0 = pos.getMinBlockX(), z0 = pos.getMinBlockZ(), lo = level.getMinY() + 5;
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        for (double[] r : p.hidden) {
+            double m = r[6] + MAX_HIDE;
+            if (x0 > r[2] + m || x0 + 15 < r[0] - m || z0 > r[3] + m || z0 + 15 < r[1] - m) continue;
+            int y0 = Math.max(lo, p.F + (int) r[4] - 21), y1 = p.F + (int) r[5] + 21;
+            for (int x = x0; x < x0 + 16; x++) for (int z = z0; z < z0 + 16; z++) {
+                int top = Math.min(y1, p.carved(x, z) ? p.ground(x, z) - 1 : Math.hypot(x - p.cx, z - p.cz) <= p.Rc + 2 ? p.F - 2 : y1);
+                BlockState last = Blocks.DEEPSLATE.defaultBlockState();
+                for (int y = y0; y <= top; y++) {
+                    BlockState s = level.getBlockState(q.set(x, y, z));
+                    if (s.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)) {
+                        last = s;
+                        continue;
+                    }
+                    if (!s.getFluidState().isEmpty() || !KPiece.rock(s)) {
+                        if (hides(p, r, x, y - p.F, z)) level.setBlock(q, last, 2);
+                    }
+                }
+            }
+        }
     }
 
     private static void terrain(WorldGenLevel level, ChunkPos pos, GPlan p) {

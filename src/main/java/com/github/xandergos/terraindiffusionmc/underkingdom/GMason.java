@@ -187,4 +187,34 @@ final class GMason {
             c.b(u, 0, v, (Math.floorDiv(u, 5) + Math.floorDiv(v, 5) & 1) == 0 ? "@floor" : "@yard");
         }
     }
+
+    /** A small house over the mouth of a {@link #descent}: solid sides, an open arch in front, battlements and two lamps. */
+    static void mouth(GCanvas c, int u, int v) {
+        for (int a = -5; a <= 5; a++) for (int b = -9; b <= 3; b++) {
+            boolean shell = Math.abs(a) >= 4 || b <= -8, front = b >= 2;
+            c.leg(u + a, 0, v + b, "@rough");
+            c.b(u + a, 0, v + b, "@floor");
+            for (int y = 1; y <= 8; y++) {
+                boolean in = front ? GCanvas.arch(a, y - 1, 2, 3) : !shell && y < 8;
+                c.b(u + a, y, v + b, in ? "minecraft:air" : y == 8 ? "polished_tuff" : Math.abs(a) == 5 && y == 4 && b == -3 ? "shroomlight" : "@wall");
+            }
+            if (Math.abs(a) == 5 || b == -9 || b == 3) c.b(u + a, 9, v + b, (a + b & 1) == 0 ? "deepslate_bricks" : "deepslate_brick_wall");
+        }
+        for (int s = -1; s <= 1; s += 2) {
+            c.b(u + 4 * s, 1, v + 4, "polished_blackstone_brick_wall");
+            c.lamp(u + 4 * s, 2, v + 4, false, false);
+            c.leg(u + 4 * s, 0, v + 4, "@rough");
+            c.b(u + 4 * s, 0, v + 4, "polished_blackstone");
+        }
+    }
+
+    /** Stair from a {@link #mouth} at (u, v) into a cellar whose near wall is at {@code wall}: the last stretch is a level passage. */
+    static void wayDown(GCanvas c, int u, int v, int floor, int wall, String brick) {
+        int foot = descent(c, u, v, floor, brick);
+        for (int b = foot; b >= wall - 3; b--) for (int o = -3; o <= 3; o++) for (int y = -1; y <= 6; y++) {
+            boolean in = Math.abs(o) <= 2 && y > 0 && y < 5;
+            if (in) c.e(u + o, floor + y, b);
+            else if (b > wall) c.b(u + o, floor + y, b, y == 0 && Math.abs(o) < 3 ? "@floor" : brick);
+        }
+    }
 }

@@ -18,7 +18,7 @@ final class GForge {
 
     /** Height of the hall in its middle: its roof stays two blocks under the lowest part of the city and rises round the vault. */
     static int height(GPlan p) {
-        return -14 - p.forgeFloor;
+        return -17 - p.forgeFloor;
     }
 
     /** Roof (highest air block) of the hall at a distance from its middle. */

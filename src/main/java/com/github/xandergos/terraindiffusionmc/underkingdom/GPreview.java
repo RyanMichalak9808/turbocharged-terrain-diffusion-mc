@@ -195,7 +195,7 @@ public final class GPreview {
             String n = NAMES.get(i), b = n.contains("[") ? n.substring(0, n.indexOf('[')) : n;
             // 1 free, 2 ladder or water, 3 support that cannot be stepped onto, 0 solid, 4 deadly
             if (b.equals("lava") || b.endsWith("fire") && !b.endsWith("campfire")) k[i] = 4;
-            else if (b.equals("water") || b.equals("ladder") || b.endsWith("vines") || b.endsWith("vines_plant")) k[i] = 2;
+            else if (b.equals("water") || b.equals("ladder") || b.endsWith("vines") || b.endsWith("vines_plant") || b.equals("spruce_trapdoor") && !n.contains("open=true")) k[i] = 2;
             else if (b.equals("air") || b.endsWith("carpet") || b.endsWith("torch") || b.endsWith("rail") || b.endsWith("fern") || b.endsWith("_mushroom") || b.endsWith("roots") || b.endsWith("_door") || b.endsWith("fence_gate") || b.endsWith("trapdoor") && n.contains("open=true")
                     || b.endsWith("plate") || b.endsWith("button") || b.endsWith("candle") || b.endsWith("cobweb") || b.equals("wheat") || b.equals("potatoes") || b.equals("carrots") || b.equals("beetroots") || b.equals("lily_pad") || b.endsWith("skull") || b.contains("banner") || b.equals("lightning_rod")) k[i] = 1;
             else if (b.endsWith("fence") || b.endsWith("_wall") || b.endsWith("bars") || b.endsWith("pane") || b.endsWith("lantern") && !b.equals("sea_lantern") || b.endsWith("chain")) k[i] = 3;

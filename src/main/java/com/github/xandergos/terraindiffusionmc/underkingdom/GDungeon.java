@@ -1,14 +1,14 @@
 package com.github.xandergos.terraindiffusionmc.underkingdom;
 
 /**
- * The dungeon under the great forge: up to three levels of five by five rooms, reached by a winding stair in the floor of
+ * The dungeon under the great forge: up to three levels of seven by seven rooms, reached by a winding stair in the floor of
  * the forge. Prison cells and guard rooms lie on top, crypts and dens below, and at the bottom the bones of a dragon the
  * kings kept in chains, next to their treasury. A tunnel leads from the lowest level to the bottom of the quarry.
  */
 final class GDungeon {
     /** Room pitch and half the size of a level. */
-    private static final int S = 15, HALF = 37;
-    private static final int STAIR = 0, CELLS = 1, GUARD = 2, DEN = 3, CRYPT = 4, RACK = 5, CISTERN = 6, LAB = 7, RUIN = 8, TREASURY = 9, POST = 10, HALL = 11;
+    private static final int S = 15, HALF = 52, N = 3;
+    private static final int STAIR = 0, CELLS = 1, GUARD = 2, DEN = 3, CRYPT = 4, RACK = 5, CISTERN = 6, LAB = 7, RUIN = 8, TREASURY = 9, POST = 10, HALL = 11, DOWN = 12;
     private static final String[][] SPAWN = {{"zombie", "skeleton"}, {"cave_spider", "bogged"}, {"stray", "skeleton"}};
 
     private GDungeon() {
@@ -68,11 +68,12 @@ final class GDungeon {
     private static int type(GCanvas c, int i, int j, int level, int n, int exit) {
         if (i == 0 && j == -2 || i == 0 && j == 2 && n > 1) return STAIR;
         if (n >= 3 && level > 0 && Math.abs(i) <= 1 && Math.abs(j) <= 1) return HALL;
+        if (level == n - 1 && i == 2 && j == 1 && GDeep.tombsBelow(c.p)) return DOWN;
         if (level == n - 1) {
-            int[] e = {GPlan.DX[exit] * 2, -GPlan.DZ[exit] * 2};
+            int[] e = {GPlan.DX[exit] * N, -GPlan.DZ[exit] * N};
             if (i == e[0] && j == e[1]) return POST;
             int t = exit == 1 ? 3 : 1;
-            if (i == GPlan.DX[t] * 2 && j == -GPlan.DZ[t] * 2) return TREASURY;
+            if (i == GPlan.DX[t] * N && j == -GPlan.DZ[t] * N) return TREASURY;
         }
         float r = c.p.h(i, level, j, 61);
         if (level == 0) return Math.abs(i) == 1 ? CELLS : i == 0 ? GUARD : r < 0.3 ? CELLS : r < 0.55 ? RACK : r < 0.8 ? DEN : CISTERN;
@@ -111,17 +112,17 @@ final class GDungeon {
             if (level == 1 && m == 18 && k % 6 == 0) c.lamp(u, 2, v, true, false);
             if (level == 1 && m == 17) c.b(u, 0, v, "waxed_cut_copper");
         }
-        for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) {
+        for (int i = -N; i <= N; i++) for (int j = -N; j <= N; j++) {
             int t = type(c, i, j, level, n, exit);
             for (int a = 0; a < 2; a++) {
-                if ((a == 0 ? i : j) == 2 || !open(c, i, j, a, level)) continue;
+                if ((a == 0 ? i : j) == N || !open(c, i, j, a, level)) continue;
                 int t2 = type(c, i + 1 - a, j + a, level, n, exit);
                 if (t == HALL && t2 == HALL || a == 0 && (t == STAIR || t2 == STAIR)) {
                     if (t == HALL || a == 1) continue;
                 }
                 doorway(c, i * S + (a == 0 ? 7 : 0), j * S + (a == 1 ? 7 : 0), a, H, c.p.h(i, level, j * 2 + a, 64), t == TREASURY || t2 == TREASURY);
             }
-            if (t == HALL || t == STAIR) continue;
+            if (t == HALL || t == STAIR || t == DOWN) continue;
             int li = i, lj = j;
             GWall.shifted(c, i * S, 0, j * S, 0, k -> room(k, t, level, H, li, lj));
         }

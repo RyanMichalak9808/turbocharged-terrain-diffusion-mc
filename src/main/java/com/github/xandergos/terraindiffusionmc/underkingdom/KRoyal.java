@@ -165,8 +165,8 @@ final class KRoyal {
             c.set(cx - 2, y, cz, "cracked_polished_blackstone_bricks#secret");
         }
         // the shell: reinforced deepslate outside, two layers of bedrock, reinforced deepslate as the inner lining
-        for (int x = cx - 25; x <= cx - 7; x++) for (int z = cz - 9; z <= cz + 9; z++) for (int y = b0 - 3; y <= b0 + 10; y++) {
-            int out = Math.max(Math.max(cx - 21 - x, x - (cx - 11)), Math.max(Math.abs(z - cz) - 5, Math.max(b0 + 1 - y, y - (b0 + 6))));
+        for (int x = cx - 35; x <= cx - 7; x++) for (int z = cz - 14; z <= cz + 14; z++) for (int y = b0 - 3; y <= b0 + 10; y++) {
+            int out = Math.max(Math.max(cx - 31 - x, x - (cx - 11)), Math.max(Math.abs(z - cz) - 10, Math.max(b0 + 1 - y, y - (b0 + 6))));
             if (out <= 0) c.air(x, y, z);
             else c.set(x, y, z, out == 2 || out == 3 ? "bedrock" : "reinforced_deepslate");
         }
@@ -183,22 +183,36 @@ final class KRoyal {
             c.set(cx - 6, b0 + 2, cz + 2 * s, "candle[candles=3,lit=true]");
             c.set(cx - 3, b0 + 3, cz + 2 * s, "black_wall_banner[facing=" + (s > 0 ? "north" : "south") + "]");
         }
-        // inside: a dais with the reward vault, treasure chests in the corners, gold, banners and light
-        for (int x = cx - 19; x <= cx - 15; x++) for (int z = cz - 2; z <= cz + 2; z++) c.set(x, b0 + 1, z, x == cx - 15 ? P.stair("polished_blackstone_bricks", 3, false) : "gilded_blackstone");
-        c.set(cx - 17, b0 + 2, cz, "vault[facing=east,ominous=true,vault_state=inactive]#royal");
+        // inside: a gilded way between two rows of pillars to a dais with the reward vault, side aisles full of the crown's wealth
+        for (int x = cx - 31; x <= cx - 11; x++) for (int z = cz - 10; z <= cz + 10; z++) {
+            int w = Math.abs(z - cz);
+            c.set(x, b0, z, w <= 1 ? "gilded_blackstone" : w == 2 ? "gold_block" : (x + z & 1) == 0 ? "polished_blackstone" : "polished_deepslate");
+        }
+        for (int x = cx - 29; x <= cx - 25; x++) for (int z = cz - 3; z <= cz + 3; z++) c.set(x, b0 + 1, z, x == cx - 25 ? P.stair("polished_blackstone_bricks", 3, false) : "gilded_blackstone");
+        c.set(cx - 27, b0 + 2, cz, "vault[facing=east,ominous=true,vault_state=inactive]#royal");
         for (int s = -1; s <= 1; s += 2) {
-            c.set(cx - 18, b0 + 2, cz + 2 * s, "gold_block");
-            c.set(cx - 18, b0 + 3, cz + 2 * s, "candle[candles=4,lit=true]");
-            for (int x : new int[]{cx - 13, cx - 20}) {
-                c.set(x, b0 + 1, cz + 5 * s, "chest[facing=" + (s > 0 ? "north" : "south") + ",type=single]#loot/royal_chest");
-                c.set(x - 1, b0 + 1, cz + 5 * s, "chiseled_polished_blackstone");
-                c.set(x - 1, b0 + 2, cz + 5 * s, "amethyst_cluster[facing=up]");
+            String in = s > 0 ? "north" : "south";
+            for (int x = cx - 14; x >= cx - 30; x -= 5) {
+                for (int y = 1; y <= 6; y++) c.set(x, b0 + y, cz + 5 * s, y == 1 || y == 6 ? "chiseled_polished_blackstone" : "polished_basalt[axis=y]");
+                c.set(x, b0 + 4, cz + 4 * s, "red_wall_banner[facing=" + in + "]");
             }
-            c.set(cx - 16, b0 + 1, cz + 5 * s, "gold_block");
-            c.set(cx - 17, b0 + 1, cz + 5 * s, "gold_block");
-            c.set(cx - 17, b0 + 2, cz + 5 * s, "decorated_pot[facing=" + (s > 0 ? "north" : "south") + "]");
-            for (int x : new int[]{cx - 12, cx - 15, cx - 18, cx - 21}) c.set(x, b0 + 5, cz + 5 * s, "red_wall_banner[facing=" + (s > 0 ? "north" : "south") + "]");
-            for (int x : new int[]{cx - 13, cx - 19}) c.set(x, b0 + 6, cz + 3 * s, P.lantern(true));
+            c.set(cx - 28, b0 + 2, cz + 3 * s, "gold_block");
+            c.set(cx - 28, b0 + 3, cz + 3 * s, "candle[candles=4,lit=true]");
+            for (int x : new int[]{cx - 13, cx - 21, cx - 29}) {
+                c.set(x, b0 + 1, cz + 10 * s, "chest[facing=" + in + ",type=single]#loot/royal_chest");
+                c.set(x - 1, b0 + 1, cz + 10 * s, "chiseled_polished_blackstone");
+                c.set(x - 1, b0 + 2, cz + 10 * s, "amethyst_cluster[facing=up]");
+                c.set(x + 1, b0 + 1, cz + 10 * s, "decorated_pot[facing=" + in + "]");
+            }
+            for (int x : new int[]{cx - 17, cx - 25}) {
+                // heaps of gold and copper against the walls
+                for (int a = -2; a <= 2; a++) for (int k = 0; k <= 2; k++) {
+                    int h = 3 - Math.abs(a) - k + (int) (g.h3(x + a, k, cz * s, 171) * 1.6);
+                    for (int y = 1; y <= Math.min(3, h); y++) c.set(x + a, b0 + y, cz + (10 - k) * s, g.h3(x + a, y, cz + k * s, 172) < 0.3 ? "gold_block" : g.h3(x + a, y, cz + k * s, 172) < 0.65 ? "waxed_copper_block" : "waxed_cut_copper");
+                }
+                c.set(x, b0 + 6, cz + 7 * s, P.lantern(true));
+            }
+            c.set(cx - 21, b0 + 6, cz + 2 * s, P.lantern(true));
         }
     }
 
