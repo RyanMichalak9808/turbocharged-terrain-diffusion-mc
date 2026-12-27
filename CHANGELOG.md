@@ -1,19 +1,19 @@
-# Changelog: Turbocharged Terrain Diffusion 3.25.0 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.25.1 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
 > **Beta.** Built and tested on a headless CPU-only server. It has not yet been played on a real GPU or with a full client. Please start a **new world**. Do not open 2.2.0 worlds with it.
 
 ## Requirements
-- Minecraft **26.3** or **26.2** (each has its own jar), Fabric Loader **0.20.1+**, Fabric API, **Java 25**
+- Minecraft **26.3** or **26.2** (the same jar works on both), Fabric Loader **0.20.1+**, Fabric API, **Java 25**
 - CUDA build: CUDA 12.x + **cuDNN 8.9.7**, the same as before (GTX 10-series works)
 - Server-side: players with an unmodded (vanilla) client can join. The optional client side adds the in-game settings screen
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer; Terralith, Biomes O' Plenty, Repurposed Structures, Dungeons and Taverns, Incendium, Nullscape (see 3.17.0 and 3.23.0)
 
 ## Downloads
-In `releases/3.25.0/26.3/` and `releases/3.25.0/26.2/` on master, one folder per Minecraft version. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.25.0-cuda-jar.bat` (NVIDIA) or `get-3.25.0-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.25.0-jars.sh`, then check the jar against `SHA256SUMS-3.25.0.txt`.
+In `releases/3.25.1/26.2-26.3/` on master, one jar per build (CUDA, CPU, Windows) for both Minecraft versions. The CUDA and CPU jars are split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.25.1-cuda-jar.bat` (NVIDIA) or `get-3.25.1-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.25.1-jars.sh`, then check the jar against `SHA256SUMS-3.25.1.txt`.
 
 ## About the version numbers
 No number between 3.0.0 and the newest release is skipped. To get there, everything after 3.17.0 was **renumbered on 2026-12-27** with the same logic as the earlier versions: an update with new content or a new feature gets the next 3.x.0, and a fix or smaller improvement gets the next 3.x.1, 3.x.2 and so on. The mods themselves did not change: only the version number inside the jar, the file names, the download scripts and the checksums did.
@@ -33,6 +33,11 @@ No number between 3.0.0 and the newest release is skipped. To get there, everyth
 
 - **If you downloaded one of these before that date,** your file still has the old number. Go by the update's title: some numbers, such as 3.20.1, 3.22.0, 3.23.0 and 3.24.0, now stand for another update than before.
 - **3.11.0 – Many Biomes** has no jars of its own; it is in the 3.12.0 jars. **3.0.0 to 3.4.0** were development versions of the Minecraft 26.3 port and are all in 3.5.0, the first 26.3 release.
+
+## 3.25.1 – Two Worlds, One Jar
+- **The same jar now runs on Minecraft 26.2 and 26.3.** There are three downloads instead of six (CUDA, CPU and Windows), and you can no longer pick the one for the wrong Minecraft version. The game finds the right part inside the jar by itself.
+- **Nothing in the game changed.** Terrain, structures and settings are the same as in 3.25.0, and so are the CUDA, cuDNN and ONNX files. The jars are less than 1 MB bigger.
+- Replace the 3.25.0 jar; do not keep both in `mods`. File names now end in `+26.2-26.3`.
 
 ## 3.25.0 – The Great Kingdom
 The Underkingdom used to be a walled city in a cavern. Now that city is the middle of a kingdom about four times as wide, with a great forge and a dungeon beneath it. New worlds, or parts of a world nobody has visited yet. Players with a vanilla client see all of it.

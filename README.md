@@ -6,17 +6,15 @@ This is a Minecraft Fabric mod integrating [Terrain Diffusion](https://github.co
 
 ## Downloads for this fork (GTX 1070 / GTX 10-series compatible)
 
-The current version on `master` is **3.25.0 for Minecraft 26.3 and 26.2** (Fabric Loader 0.20.1+, Fabric API, **Java 25**). The CUDA build still uses ONNX Runtime 1.18.0 (CUDA 12 + cuDNN 8), so it works on older NVIDIA cards such as the GTX 1070.
+The current version on `master` is **3.25.1 for Minecraft 26.3 and 26.2** (Fabric Loader 0.20.1+, Fabric API, **Java 25**). **The same jar works on both Minecraft versions.** The CUDA build still uses ONNX Runtime 1.18.0 (CUDA 12 + cuDNN 8), so it works on older NVIDIA cards such as the GTX 1070.
 
 | Build | Jar | Setup |
 |-------|-----|-------|
-| **CUDA** (NVIDIA) | `terrain-diffusion-mc-3.25.0-cuda+26.3.jar` | CUDA 12.x + **cuDNN 8.9.7**, see [CUDA_INSTALL.md](CUDA_INSTALL.md) |
-| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.25.0-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.25.0/26.3/terrain-diffusion-mc-3.25.0-windows%2B26.3.jar) | None |
-| **CPU** (any machine, slower) | `terrain-diffusion-mc-3.25.0-cpu+26.3.jar` | None |
+| **CUDA** (NVIDIA) | `terrain-diffusion-mc-3.25.1-cuda+26.2-26.3.jar` | CUDA 12.x + **cuDNN 8.9.7**, see [CUDA_INSTALL.md](CUDA_INSTALL.md) |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.25.1-windows+26.2-26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.25.1/26.2-26.3/terrain-diffusion-mc-3.25.1-windows%2B26.2-26.3.jar) | None |
+| **CPU** (any machine, slower) | `terrain-diffusion-mc-3.25.1-cpu+26.2-26.3.jar` | None |
 
-**On Minecraft 26.2**, use the same files from [`releases/3.25.0/26.2/`](releases/3.25.0/26.2/): [Windows jar](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.25.0/26.2/terrain-diffusion-mc-3.25.0-windows%2B26.2.jar), [CUDA script](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.25.0/26.2/cuda/get-3.25.0-cuda-jar.bat), [CPU script](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.25.0/26.2/cpu/get-3.25.0-cpu-jar.bat). The table above and the links below are for 26.3.
-
-On Windows, download [`get-3.25.0-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.25.0/26.3/cuda/get-3.25.0-cuda-jar.bat) (or [`get-3.25.0-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.25.0/26.3/cpu/get-3.25.0-cpu-jar.bat)) and double-click it. It downloads the jar's parts from [`releases/3.25.0/26.3/`](releases/3.25.0/26.3/), joins them and checks the result. You can also build them yourself with `./gradlew build` (Java 25), adding `-Pmc=26.2` for Minecraft 26.2. Put the jar in your Minecraft `mods/` folder.
+On Windows, download [`get-3.25.1-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.25.1/26.2-26.3/cuda/get-3.25.1-cuda-jar.bat) (or [`get-3.25.1-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.25.1/26.2-26.3/cpu/get-3.25.1-cpu-jar.bat)) and double-click it. It downloads the jar's parts from [`releases/3.25.1/26.2-26.3/`](releases/3.25.1/26.2-26.3/), joins them and checks the result. You can also build a jar yourself with `./gradlew build` (Java 25); that one is for Minecraft 26.3 only, or for 26.2 only with `-Pmc=26.2`. Put the jar in your Minecraft `mods/` folder.
 
 Every earlier build is kept in [`releases/archived releases/`](releases/archived%20releases/); see [`releases/README.md`](releases/README.md).
 
@@ -26,6 +24,7 @@ The older 1.21.11 jars (mod 2.2.0) can still be downloaded from [`releases/archi
 
 The short version. Every release with its fixes and settings is in [CHANGELOG.md](CHANGELOG.md), and the downloads are in [`releases/README.md`](releases/README.md).
 
+* **3.25.1 Two Worlds, One Jar:** the same jar runs on Minecraft 26.2 and 26.3.
 * **3.25.0 The Great Kingdom:** the Underkingdom becomes a kingdom four times as wide: a great forge with named weapons, a dungeon, an outer wall and gate, an avenue of kings, a military base, villages, slums, an inn and a deep quarry.
 * **3.24.0 Prospector's Notes:** ore depth page in JEI, TTD's chests in Just Enough Resources.
 * **3.23.0 Compass and Chart:** compass mods search without freezing the server, waypoints for Xaero's Minimap and JourneyMap, BlueMap markers, no villages from structure mods on cliffs.
@@ -217,7 +216,7 @@ All of it is optional and off when the mod isn't there. Players with no map mod 
 
 ## Supported Minecraft versions
 
-The `master` branch of this fork targets **Minecraft 26.3** (Fabric loader 0.20.1+, Fabric API 0.167.0+26.3) and, since 3.20.0, **Minecraft 26.2** (separate jars), and needs **Java 25**.
+The `master` branch of this fork targets **Minecraft 26.3** (Fabric loader 0.20.1+, Fabric API 0.167.0+26.3) and, since 3.20.0, **Minecraft 26.2** (one jar for both since 3.25.1), and needs **Java 25**.
 The CUDA build still uses ONNX Runtime 1.18.0 with **cuDNN 8.9.7**, unchanged from the 1.21.11 builds.
 The old 1.21.11 code is kept on the `cudnn-8.9-backup` branch, and the 1.21.11 jars above are still built from it.
 

@@ -99,7 +99,7 @@ Everything uses vanilla blocks and runs on the server, so players without the mo
 
 | | |
 |---|---|
-| Minecraft | **26.3** or **26.2** (separate jars) |
+| Minecraft | **26.3** or **26.2** (same jar) |
 | Mod loader | **Fabric Loader 0.20.1** or newer |
 | Required mod | **Fabric API** |
 | Java | **25** or newer |

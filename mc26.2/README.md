@@ -1,6 +1,8 @@
 # Minecraft 26.2 build
 
-`./gradlew build -Pmc=26.2` (plus `-PuseCpu=true` or `-PuseCuda=true`) builds the same mod for Minecraft 26.2. Without `-Pmc` you get 26.3. The jar lands in `build/mc26.2/libs/`.
+`./gradlew build -Pmc=26.2` (plus `-PuseCpu=true` or `-PuseCuda=true`) builds the same mod for Minecraft 26.2. Without `-Pmc` you get 26.3. The jar lands in `build/mc26.2/libs/` and runs on 26.2 only.
+
+Releases are one jar for both versions. `tools/package-release.py` builds each variant for 26.3 and for 26.2 and merges the two with `tools/merge_versions.py`: files that are identical are stored once, and the ones that differ go into two small nested mods, `terrain-diffusion-mc-mc26_3` and `terrain-diffusion-mc-mc26_2`. Fabric Loader only loads the one for the running game. `tools/check-merged-jar.py` boots a real server on both versions with the result.
 
 How it works (`gradle/mc-26.2.gradle`):
 
