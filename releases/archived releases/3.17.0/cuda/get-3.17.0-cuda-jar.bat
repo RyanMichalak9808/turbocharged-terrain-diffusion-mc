@@ -1,13 +1,13 @@
 @echo off
 setlocal
-rem Downloads (if needed) the parts of the 3.17.0 -cpu jar, joins them and checks the result.
+rem Downloads (if needed) the parts of the 3.17.0 -cuda jar, joins them and checks the result.
 rem Double-click this file. The finished jar appears next to it.
 cd /d "%~dp0"
-set "JAR=terrain-diffusion-mc-3.17.0-cpu+26.3.jar"
-set "URL=https://raw.githubusercontent.com/RyanMichalak9808/terrain-diffusion-mc/master/releases/3.17.0/cpu/terrain-diffusion-mc-3.17.0-cpu%%2B26.3.jar"
-set "SHA=1fff238b99209f86747d3b7daf27b19717c02bce82249da4eacb08a05c74193d"
+set "JAR=terrain-diffusion-mc-3.17.0-cuda+26.3.jar"
+set "URL=https://raw.githubusercontent.com/RyanMichalak9808/terrain-diffusion-mc/master/releases/archived%%20releases/3.17.0/cuda/terrain-diffusion-mc-3.17.0-cuda%%2B26.3.jar"
+set "SHA=d191493b4fb9667da47bde41bb7f77fbc836608b820682dc929b762e90325272"
 
-for %%P in (part0 part1) do (
+for %%P in (part0 part1 part2 part3) do (
   if not exist "%JAR%.%%P" (
     echo Downloading %JAR%.%%P ...
     curl -L --fail -o "%JAR%.%%P" "%URL%.%%P" || goto :fail
@@ -15,7 +15,7 @@ for %%P in (part0 part1) do (
 )
 
 echo Joining parts...
-copy /b /y "%JAR%.part0"+"%JAR%.part1" "%JAR%" >nul || goto :fail
+copy /b /y "%JAR%.part0"+"%JAR%.part1"+"%JAR%.part2"+"%JAR%.part3" "%JAR%" >nul || goto :fail
 
 echo Checking file...
 certutil -hashfile "%JAR%" SHA256 | findstr /i "%SHA%" >nul || (

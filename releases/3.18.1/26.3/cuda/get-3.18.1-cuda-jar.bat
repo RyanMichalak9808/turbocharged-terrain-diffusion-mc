@@ -1,11 +1,11 @@
 @echo off
 setlocal
-rem Downloads (if needed) the parts of the 3.17.0 -cuda jar, joins them and checks the result.
+rem Downloads (if needed) the parts of the 3.18.1 -cuda jar, joins them and checks the result.
 rem Double-click this file. The finished jar appears next to it.
 cd /d "%~dp0"
-set "JAR=terrain-diffusion-mc-3.17.0-cuda+26.3.jar"
-set "URL=https://raw.githubusercontent.com/RyanMichalak9808/terrain-diffusion-mc/master/releases/3.17.0/cuda/terrain-diffusion-mc-3.17.0-cuda%%2B26.3.jar"
-set "SHA=d191493b4fb9667da47bde41bb7f77fbc836608b820682dc929b762e90325272"
+set "JAR=terrain-diffusion-mc-3.18.1-cuda+26.3.jar"
+set "URL=https://raw.githubusercontent.com/RyanMichalak9808/terrain-diffusion-mc/master/releases/3.18.1/26.3/cuda/terrain-diffusion-mc-3.18.1-cuda%%2B26.3.jar"
+set "SHA=c836c143be6babfe9bfa05a43c8e1e79b8b9da85cf07c6e402bbb6081a44e2d0"
 
 for %%P in (part0 part1 part2 part3) do (
   if not exist "%JAR%.%%P" (

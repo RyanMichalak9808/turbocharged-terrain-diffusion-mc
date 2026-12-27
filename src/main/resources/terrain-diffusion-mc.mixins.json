@@ -22,6 +22,7 @@
     "UnderlandsDecorationMixin",
     "UnderlandsFluidMixin",
     "VanillaOreBlobMixin",
+    "WorldDimensionsStabilityMixin",
     "WorldgenStageTimingMixin"
   ],
   "injectors": {
