@@ -202,6 +202,9 @@ public final class ModLayout {
         // Humidity: rainEff is precipitation / 2000 mm, minus rain shadow; bands -0.35 / -0.1 / 0.1 / 0.3 fall at
         // about 650, 900, 1100 and 1300 mm.
         float humidity = clamp(c.rainEff[i] * 2f - 1f, -1f, 1f);
+        // The hot band (> 0.55) is desert at any humidity in vanilla-style tables, and jungles sit in the warm band.
+        // Hot land with enough rain therefore stays warm; only hot and dry land goes over the line.
+        if (temperature > 0.5f) temperature = 0.5f + (temperature - 0.5f) * clamp((-0.05f - humidity) * 4f, 0f, 1f);
         float continentalness;
         float erosion;
         float depth = c.depth[i];
