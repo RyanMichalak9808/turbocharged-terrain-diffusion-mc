@@ -1,6 +1,7 @@
 package com.github.xandergos.terraindiffusionmc.underkingdom;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -41,6 +42,22 @@ final class KPeople {
             if (mob == null) return;
             mob.setCustomName(Component.literal("City Guard"));
             mob.setHomeTo(pos, 24);
+        } else if (kind.equals("war_horse")) {
+            var horse = EntityTypes.HORSE.create(level.getLevel(), EntitySpawnReason.STRUCTURE);
+            if (horse == null) return;
+            horse.setTamed(true);
+            horse.setItemSlot(EquipmentSlot.SADDLE, new ItemStack(Items.SADDLE));
+            horse.setItemSlot(EquipmentSlot.BODY, new ItemStack(Items.IRON_HORSE_ARMOR));
+            horse.setAge(NO_BREEDING);
+            mob = horse;
+        } else if (kind.startsWith("animal:")) {
+            var type = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace(kind.substring(7)));
+            if (!(type.create(level.getLevel(), EntitySpawnReason.STRUCTURE) instanceof Mob m)) return;
+            if (m instanceof net.minecraft.world.entity.monster.hoglin.Hoglin h) h.setImmuneToZombification(true);
+            if (m instanceof net.minecraft.world.entity.AgeableMob a) a.setAge(NO_BREEDING);
+            mob = m;
+        } else if (!kind.equals("royal_guard")) {
+            return;
         } else {
             PiglinBrute b = EntityTypes.PIGLIN_BRUTE.create(level.getLevel(), EntitySpawnReason.STRUCTURE);
             if (b == null) return;

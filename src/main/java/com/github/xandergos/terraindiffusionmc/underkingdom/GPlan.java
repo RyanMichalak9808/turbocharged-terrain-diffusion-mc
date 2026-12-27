@@ -163,6 +163,7 @@ final class GPlan {
         pad(q, -q, 56, 0);
         pad(-q, -q, QUARRY_R + 16, 0);
         pad(-50, Rw - 52, 28, 0);
+        if (lower()) pad(u(cx - FORGE_WEST - GForge.head(this), cz), v(cx - FORGE_WEST - GForge.head(this), cz), 24, 0);
         GWall.layout(this);
         GAvenue.layout(this);
         GAqueduct.layout(this);
@@ -173,6 +174,24 @@ final class GPlan {
         if (lower()) {
             GForge.layout(this);
             GDungeon.layout(this);
+        }
+        GWilds.layout(this);
+    }
+
+    /** Calls {@code at} for every lamp post along the lanes (not on the avenue, which has its braziers). */
+    void lamps(java.util.function.BiConsumer<Integer, Integer> at) {
+        for (double[] s : roads) {
+            if (s[4] > 6) continue;
+            double len = Math.hypot(s[2] - s[0], s[3] - s[1]), du = (s[2] - s[0]) / len, dv = (s[3] - s[1]) / len;
+            int k = 0;
+            for (double t = 12; t < len - 6; t += 15, k++) {
+                double o = (s[4] + 2) * (k % 2 == 0 ? 1 : -1);
+                int u = (int) Math.round(s[0] + du * t - dv * o), v = (int) Math.round(s[1] + dv * t + du * o);
+                boolean free = road(u, v) > 0.5 && Math.hypot(u, v) > Rc + 14;
+                for (GPart p : parts) if (free && p.ground && p.near(x(u, v), z(u, v), 1)) free = false;
+                for (double[] p : pads) if (free && p[2] < 80 && p[2] > 30 && Math.hypot(u - p[0], v - p[1]) < p[2]) free = false;
+                if (free) at.accept(u, v);
+            }
         }
     }
 
@@ -285,12 +304,13 @@ final class GPlan {
         flat = Math.max(flat, ease((26 - Math.abs(r - Rw)) / 14));
         flat = Math.max(flat, ease((12 - road(u, v)) / 12));
         for (double[] p : pads) flat = Math.max(flat, ease((p[2] + 14 - Math.hypot(u - p[0], v - p[1])) / 14));
+        if (u > 0 && v < 0) flat = Math.max(flat, ease((26 - Math.abs(r - GTowns.slum(this))) / 10) * slum(u, v));
         if (v > 0 && Math.abs(u) < 60 && r > Rw) flat = Math.max(flat, ease((60 - Math.abs(u)) / 20.0));
         double g = hill * (1 - flat);
         // the dry moat in front of the wall
         double m = r - Rw;
         if (m > 9 && m < 24) g -= 9 * ease(Math.min(m - 9, 24 - m) / 4);
-        return F + (int) Math.round(g);
+        return Math.max(minY + 6, F + (int) Math.round(g));
     }
 
     /** Lowest surface around a point of a 16 block grid, minus the rock that has to stay over the cavern. */
@@ -325,6 +345,12 @@ final class GPlan {
         return (int) Math.floor(y);
     }
 
+    /** 1 in the sector of the slums, fading to 0 at its two ends. */
+    private static double slum(int u, int v) {
+        double a = Math.toDegrees(Math.atan2(u, v));
+        return ease((Math.min(a - GTowns.SLUM_FROM, GTowns.SLUM_TO - a) + 10) / 7);
+    }
+
     /** Ground cover of the outer cavern. */
     String cover(int x, int z) {
         int u = u(x, z), v = v(x, z);
@@ -344,6 +370,7 @@ final class GPlan {
         }
         if (rd < 2 && a < 0.4) return "gravel";
         double m = Math.hypot(u, v) - Rw;
+        if (u > 0 && v < 0 && Math.abs(Math.hypot(u, v) - GTowns.slum(this)) < 15 + 3 * a && slum(u, v) > a) return a < 0.5 ? "packed_mud" : a < 0.75 ? "gravel" : a < 0.93 ? "coarse_dirt" : "cobbled_deepslate";
         if (m > 7) return a < 0.35 ? "blackstone" : a < 0.6 ? "cobbled_deepslate" : a < 0.8 ? "tuff" : a < 0.9 ? "soul_soil" : "gravel";
         float n = n2(x / 21.0, z / 21.0, 7), k = n2(x / 34.0, z / 34.0, 8);
         if (n > 0.62) return a < 0.75 ? "moss_block" : a < 0.9 ? "rooted_dirt" : "tuff";

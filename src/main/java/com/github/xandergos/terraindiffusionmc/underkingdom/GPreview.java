@@ -103,13 +103,15 @@ public final class GPreview {
         short[] owner = new short[ids.length];
         Map<String, int[]> clash = new java.util.TreeMap<>();
         Map<String, Integer> blocks = new java.util.TreeMap<>(), mobs = new java.util.TreeMap<>(), tags = new java.util.TreeMap<>();
-        int bad = 0;
+        java.util.Set<String> faults = new java.util.HashSet<>();
+        List<Object[]> goals = new ArrayList<>();
         for (int i = 0; i <= p.parts.size(); i++) {
             long t1 = System.nanoTime();
             KCanvas c;
             GPart part = null;
             if (i < p.parts.size()) {
                 part = p.parts.get(i);
+                if (part.name.equals(System.getenv("SKIP"))) continue;
                 GCanvas gc = new GCanvas(p);
                 part.build.accept(gc);
                 c = gc;
@@ -119,7 +121,8 @@ public final class GPreview {
             } else c = KGen.generate(m, seed);
             for (String s : c.palette) {
                 String e = s.equals("minecraft:air") ? null : KBlocks.check(s);
-                if (e != null && bad++ < 40) System.out.println("BAD BLOCK " + s + ": " + e);
+                if (e == null) e = contents(s);
+                if (e != null && faults.add(s)) System.out.println("BAD BLOCK " + s + ": " + e);
             }
             String name = part == null ? "city" : part.name;
             int me = i + 1;
@@ -142,9 +145,11 @@ public final class GPreview {
                 }
                 owner[q] = (short) me;
                 ids[q] = id(nm);
+                if (nm.contains("#loot") || nm.contains("_door[") && nm.contains("half=lower")) goals.add(new Object[]{name, x, y, z, nm.contains("#") ? nm.substring(nm.indexOf('#')) : "door", q, ids[q]});
                 if ((val & KCanvas.DOWN) != 0) for (int h = y - 1; h > Y0 && ids[at(x, h, z)] == 0; h--) ids[at(x, h, z)] = id(nm);
                 if ((val & KCanvas.UP) != 0) for (int h = y + 1; h < Y0 + H && ids[at(x, h, z)] == 0; h++) ids[at(x, h, z)] = id(nm);
             });
+            if (part != null) for (KCanvas.Being b : c.mobs) goals.add(new Object[]{name, b.x(), b.y(), b.z(), b.kind(), -1, (short) 0});
             for (KCanvas.Being b : c.mobs) mobs.merge((part == null ? "city " : "") + b.kind(), 1, Integer::sum);
             blocks.merge(name, c.map.size(), Integer::sum);
             long dt = System.nanoTime() - t1;
@@ -157,11 +162,134 @@ public final class GPreview {
         System.out.println("blocks per kind " + blocks);
         System.out.println("people " + mobs);
         clash.forEach((k, v) -> System.out.printf("overlap %s: cut away %d, replaced %d, filled %d%n", k, v[0], v[1], v[2]));
+        walk(p, goals);
+        breach(p);
         if (a.length > 4) {
             light();
             Tex.load(Path.of(a[1]));
             for (int i = 4; i < a.length; i++) view(p, dir, a[i]);
         }
+    }
+
+    /** Null if the contents of a tagged block (items, spawned creature, loot table) exist. */
+    private static String contents(String s) {
+        int i = s.indexOf('#');
+        if (i < 0) return null;
+        String t = s.substring(i + 1);
+        if (t.startsWith("rack:")) {
+            for (String n : t.substring(5).split(",")) if (!net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(net.minecraft.resources.Identifier.withDefaultNamespace(n))) return "no item " + n;
+        } else if (t.startsWith("spawner:")) {
+            if (!net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.containsKey(net.minecraft.resources.Identifier.withDefaultNamespace(t.substring(8)))) return "no creature " + t;
+        } else if (t.startsWith("loot/") && GPreview.class.getResource("/data/terrain-diffusion-mc/loot_table/underkingdom/" + t.substring(5) + ".json") == null) return "no loot table";
+        return null;
+    }
+
+    // ---- can everything be reached on foot? ----
+
+    private static byte[] walkKinds() {
+        byte[] k = new byte[NAMES.size()];
+        for (int i = 0; i < k.length; i++) {
+            String n = NAMES.get(i), b = n.contains("[") ? n.substring(0, n.indexOf('[')) : n;
+            // 1 free, 2 ladder or water, 3 support that cannot be stepped onto, 0 solid, 4 deadly
+            if (b.equals("lava") || b.endsWith("fire") && !b.endsWith("campfire")) k[i] = 4;
+            else if (b.equals("water") || b.equals("ladder") || b.endsWith("vines") || b.endsWith("vines_plant")) k[i] = 2;
+            else if (b.equals("air") || b.endsWith("carpet") || b.endsWith("torch") || b.endsWith("rail") || b.endsWith("fern") || b.endsWith("_mushroom") || b.endsWith("roots") || b.endsWith("_door") || b.endsWith("fence_gate") || b.endsWith("trapdoor") && n.contains("open=true")
+                    || b.endsWith("plate") || b.endsWith("button") || b.endsWith("candle") || b.endsWith("cobweb") || b.equals("wheat") || b.equals("potatoes") || b.equals("carrots") || b.equals("beetroots") || b.equals("lily_pad") || b.endsWith("skull") || b.contains("banner") || b.equals("lightning_rod")) k[i] = 1;
+            else if (b.endsWith("fence") || b.endsWith("_wall") || b.endsWith("bars") || b.endsWith("pane") || b.endsWith("lantern") && !b.equals("sea_lantern") || b.endsWith("chain")) k[i] = 3;
+        }
+        return k;
+    }
+
+    /** Fills every spot a walker can get to from the avenue without breaking or placing blocks, then lists goals (chests, doors, people) out of its reach. */
+    private static void walk(GPlan p, List<Object[]> goals) {
+        byte[] kind = walkKinds();
+        java.util.BitSet seen = new java.util.BitSet(ids.length);
+        int[] q = new int[1 << 20];
+        int head = 0, tail = 0, start = at(p.x(0, p.Rw - 40), p.F + 1, p.z(0, p.Rw - 40)), up = W * D;
+        q[tail++] = start;
+        seen.set(start);
+        int[] dirs = {1, -1, W, -W};
+        while (head < tail) {
+            int c = q[head++];
+            int[] next = new int[8];
+            int n = 0;
+            boolean climb = kind[ids[c]] == 2;
+            if (climb && free(kind, c + up)) next[n++] = c + up;
+            if ((climb || kind[ids[c - up]] == 2) && free(kind, c - up)) next[n++] = c - up;
+            for (int d : dirs) {
+                int t = c + d;
+                if (free(kind, t) && free(kind, t + up)) {
+                    int drop = 0;
+                    while (drop < 4 && free(kind, t - up) && kind[ids[t]] != 2) {
+                        t -= up;
+                        drop++;
+                    }
+                    if (drop < 4 && kind[ids[t - up]] != 4) next[n++] = t;
+                } else if (kind[ids[t]] == 0 && free(kind, t + up) && free(kind, t + 2 * up) && free(kind, c + 2 * up)) next[n++] = t + up;
+            }
+            for (int i = 0; i < n; i++) if (!seen.get(next[i])) {
+                seen.set(next[i]);
+                if (tail == q.length) q = Arrays.copyOf(q, q.length * 2);
+                q[tail++] = next[i];
+            }
+        }
+        Map<String, List<String>> lost = new java.util.TreeMap<>();
+        Map<String, Integer> all = new java.util.TreeMap<>();
+        for (Object[] g : goals) {
+            int x = (int) g[1], y = (int) g[2], z = (int) g[3], i = (int) g[5];
+            if (i >= 0 && ids[i] != (short) g[6]) continue;
+            all.merge((String) g[0], 1, Integer::sum);
+            boolean ok = false;
+            for (int dx = -2; dx <= 2 && !ok; dx++) for (int dz = -2; dz <= 2 && !ok; dz++) for (int dy = -2; dy <= 1 && !ok; dy++) ok = in(x + dx, y + dy, z + dz) && seen.get(at(x + dx, y + dy, z + dz));
+            if (!ok) lost.computeIfAbsent((String) g[0], k -> new ArrayList<>()).add(g[4] + "@" + p.u(x, z) + "," + (y - p.F) + "," + p.v(x, z));
+        }
+        int[] low = {999, 0, 0};
+        for (int i = 0; i < tail; i++) {
+            int x = q[i] % W + X0, z = q[i] / W % D + Z0, y = q[i] / up + Y0 - p.F, u = p.u(x, z), v = p.v(x, z);
+            if (y < low[0] && Math.hypot(u + GPlan.QUARTER, v + GPlan.QUARTER) < GPlan.QUARRY_R) low = new int[]{y, u, v};
+        }
+        System.out.printf("walk: %d spots reached, lowest in the quarry %d at %d,%d%n", tail, low[0], low[1], low[2]);
+        lost.forEach((k, v) -> System.out.printf("OUT OF REACH %s: %d of %d, e.g. %s%n", k, v.size(), all.get(k), v.subList(0, Math.min(5, v.size()))));
+    }
+
+    /** Looks for holes in the outer wall: air that leads from the land outside to the land inside below the walkway, other than through the gate. */
+    private static void breach(GPlan p) {
+        int up = W * D, head = 0, tail = 0, holes = 0;
+        java.util.BitSet seen = new java.util.BitSet(ids.length);
+        int[] q = new int[1 << 22];
+        for (int x = X0; x < X0 + W; x++) for (int z = Z0; z < Z0 + D; z++) {
+            double r = Math.hypot(x - p.cx, z - p.cz);
+            if (r < p.Rw + 25 || r > p.Rw + 26 || !p.carved(x, z)) continue;
+            int i = at(x, p.F + 4, z);
+            if (ids[i] == 0 && !seen.get(i)) {
+                seen.set(i);
+                q[tail++] = i;
+            }
+        }
+        while (head < tail) {
+            int c = q[head++];
+            for (int d : new int[]{1, -1, W, -W, up, -up}) {
+                int t = c + d;
+                if (t < 0 || t >= ids.length || seen.get(t) || ids[t] != 0) continue;
+                int x = t % W + X0, z = t / W % D + Z0, y = t / up + Y0 - p.F, u = p.u(x, z), v = p.v(x, z);
+                double r = Math.hypot(u, v);
+                if (y > GPlan.WALK - 4 || r > p.Rw + 27 || v > 0 && Math.abs(u) < 10) continue;
+                if (r < p.Rw - 16) {
+                    if (holes++ < 6) System.out.printf("HOLE IN THE OUTER WALL near %d,%d,%d%n", u, y, v);
+                    continue;
+                }
+                seen.set(t);
+                if (tail == q.length) q = Arrays.copyOf(q, tail * 2);
+                q[tail++] = t;
+            }
+        }
+        System.out.printf("outer wall: %d air blocks searched, %d holes%n", tail, holes);
+    }
+
+    private static boolean free(byte[] kind, int c) {
+        if (c < 0 || c >= ids.length) return false;
+        int k = kind[ids[c]];
+        return k == 1 || k == 2;
     }
 
     // ---- block light ----

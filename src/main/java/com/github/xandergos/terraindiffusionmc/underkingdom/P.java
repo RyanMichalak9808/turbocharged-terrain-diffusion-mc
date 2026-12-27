@@ -8,7 +8,7 @@ final class P {
     static String stem(String base) {
         if (base.endsWith("bricks")) return base.substring(0, base.length() - 1);
         if (base.endsWith("tiles")) return base.substring(0, base.length() - 1);
-        if (base.endsWith("planks")) return base.substring(0, base.length() - 6);
+        if (base.endsWith("planks")) return base.substring(0, base.length() - 7);
         return base;
     }
 

@@ -82,6 +82,10 @@ final class GWall {
             boolean niche = !pier && y > 5 && y < 28 && (d > OUT - 0.8 && d > 0 || d < IN + 0.8 && d < 0) && GCanvas.arch(off, y - 6, (len - 3) / 2 - 1, 13);
             if (niche && y > 17) continue;
             String m = y == 16 || y == 31 ? "polished_tuff" : y == 30 ? "chiseled_deepslate" : niche ? "tuff_bricks" : y < 5 ? "@rough" : "@wall";
+            // tall lights in the back of every blind arch, warm toward the kingdom and pale toward the outside, and one low in each buttress
+            boolean slit = !pier && Math.abs(off) < 1.1 && y > 18 && y < 25 && (d > OUT - 1.9 && d <= OUT - 0.8 || d < IN + 1.9 && d >= IN + 0.8);
+            if (slit) m = d > 0 ? y == 18 || y == 24 ? "polished_blackstone" : "sea_lantern" : "shroomlight";
+            if (pier && Math.abs(t - 1.5) < 0.6 && (y == 9 || y == 10) && (d > out - 1.1 || d < in + 1.1)) m = d > 0 ? "sea_lantern" : "shroomlight";
             c.b(u, y, v, m);
         }
         // walkway and parapets on corbels
@@ -258,6 +262,13 @@ final class GWall {
             c.lamp(2, y, 0, true, true);
         }
         c.chest(4, top + 1, 0, 3, "watch");
+        // a level way to the door through a rise or over a dip in the ground
+        for (int v = 7; v <= 12; v++) for (int u = -1; u <= 1; u++) {
+            int k = Math.max(-Math.max(0, v - 8), Math.min(Math.max(0, v - 8), c.ground(0, v)));
+            for (int y = k + 1; y <= k + 4; y++) c.e(u, y, v);
+            c.leg(u, k, v, "@rough");
+            c.b(u, k, v, "@floor");
+        }
     }
 
     // ---- the great gate ----

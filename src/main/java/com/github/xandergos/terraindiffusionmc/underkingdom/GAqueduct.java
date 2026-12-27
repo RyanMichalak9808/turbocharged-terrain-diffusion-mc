@@ -18,7 +18,7 @@ final class GAqueduct {
         int last = end;
         for (int u = u0; u <= last; u += BUILD) {
             int a = u, b = Math.min(last, u + BUILD - 1);
-            p.add(GPart.local(p, "aqueduct", 0, SIDE, 0, a, -6, b, 6, true, c -> run(c, a, b, u0, last)));
+            p.add(GPart.local(p, "aqueduct", 0, SIDE, 0, a - 1, -6, b + 1, 6, true, c -> run(c, a, b, u0, last)));
         }
         p.add(GPart.local(p, "cistern", u0 - 10, SIDE, 0, 11, 11, true, GAqueduct::cistern));
     }

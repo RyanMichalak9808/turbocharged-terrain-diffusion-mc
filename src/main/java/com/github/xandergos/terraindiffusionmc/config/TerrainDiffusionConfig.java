@@ -791,7 +791,7 @@ public final class TerrainDiffusionConfig {
         return readBoolean("kingdoms.enabled", true);
     }
 
-    /** The land around an Underkingdom (outer wall, towns, quarry) and the forge and dungeon below it (3.28.0). */
+    /** The land around an Underkingdom (outer wall, towns, quarry) and the forge and dungeon below it (3.25.0). */
     public static boolean kingdomGrounds() {
         return readBoolean("kingdoms.grounds", true);
     }

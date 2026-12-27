@@ -3,7 +3,7 @@ package com.github.xandergos.terraindiffusionmc.underkingdom;
 /** The roof of the outer cavern: hanging towers joined by bridges, the golden sun over the avenue, and glowing crystals and vines between them. */
 final class GCeiling {
     /** Where the four groups of hanging towers are: degrees clockwise from the gate, seen from the city, and distance. */
-    private static final int[][] GROUPS = {{67, 226}, {157, 226}, {203, 226}, {293, 226}};
+    private static final int[][] GROUPS = {{78, 226}, {157, 226}, {203, 226}, {282, 226}};
     private static final int ARM = 34;
 
     private GCeiling() {

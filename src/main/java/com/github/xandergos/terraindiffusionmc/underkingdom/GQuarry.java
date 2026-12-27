@@ -41,22 +41,36 @@ final class GQuarry {
 
     /** The stair: a ledge four wide that follows the wall round and down, one block for every three. */
     private static void stair(GCanvas c, int depth, int qa, int qb) {
-        double a = 0.10, y = 0;
-        java.util.HashMap<Long, int[]> top = new java.util.HashMap<>();
+        double a = -0.5, y = 0, turnAt = 0;
+        int dir = 1, turns = 0;
+        java.util.HashMap<Long, java.util.List<int[]>> top = new java.util.HashMap<>();
         for (int guard = 0; y < depth && guard < 6000; guard++) {
-            double r = wall(a, y), ds = 0.35;
-            for (double w = -0.5; w <= 4.6; w += 0.35) {
+            // it stays on the terraced side: at each end it turns on a wide landing and goes on one ledge farther in
+            boolean turning = turnAt > 0;
+            double r = turns > 1 ? 14 : Math.max(16, wall(a, y) - 4.9 * turns), ds = 0.35, wide = turning ? 9.5 : 4.6;
+            for (double w = -0.5; w <= wide; w += 0.35) {
                 int u = (int) Math.floor(Math.cos(a) * (r - w)), v = (int) Math.floor(Math.sin(a) * (r - w));
                 int half = (int) Math.floor(-y * 2);
-                int rim = w > 3.9 ? 1 : 0;
-                top.putIfAbsent(((long) (u + 512) << 32) + ((v + 512L) << 16) + (long) (y / 40), new int[]{u, v, half, rim});
+                int rim = w > wide - 0.7 ? 1 : 0;
+                // one ledge per column and height: where two overlap the upper one stays
+                var here = top.computeIfAbsent(((long) (u + 512) << 32) + v + 512, z -> new java.util.ArrayList<>());
+                if (here.isEmpty() || here.getLast()[2] - half > 14) here.add(new int[]{u, v, half, rim});
             }
             // a landing every sixteen blocks of depth
             boolean landing = y % 16 < 0.02 && y > 1;
-            a += ds / Math.max(20, r - 2);
-            y += landing ? 0.004 : ds / 3.0;
+            a += dir * ds / Math.max(8, r - 2);
+            if (turning) {
+                turnAt -= ds;
+                if (turnAt <= 0) {
+                    dir = -dir;
+                    turns++;
+                }
+                continue;
+            }
+            if (turns < 2 && (dir > 0 ? a > 2.05 : a < -0.55)) turnAt = 5;
+            y += landing ? 0.004 : ds / (turns == 0 ? 3.0 : 2.0);
         }
-        for (int[] t : top.values()) {
+        for (var column : top.values()) for (int[] t : column) {
             int u = t[0], v = t[1];
             if ((u >= 0 ? 1 : 0) != qa || (v >= 0 ? 1 : 0) != qb) continue;
             int half = t[2], yy = Math.floorDiv(half + 1, 2);
@@ -84,23 +98,23 @@ final class GQuarry {
             int high = levels - 1 - (int) (c.rnd(b / 3, 1, side, 41) * Math.min(5, levels - 2));
             int highPrev = b == 0 ? 0 : levels - 1 - (int) (c.rnd((b - 1) / 3, 1, side, 41) * Math.min(5, levels - 2));
             int h = Math.max(high, highPrev) * 8;
-            for (double in : new double[]{1.5, 5.5}) {
+            for (double in : new double[]{1.5, 7.5}) {
                 int u = (int) Math.round(Math.cos(a) * (R - in)), v = (int) Math.round(Math.sin(a) * (R - in));
                 for (int y = 1; y <= h + 3; y++) c.b(u, -depth + y, v, y % 8 == 0 ? "dark_oak_log[axis=y]" : "stripped_spruce_log[axis=y]");
-                if (in > 5 && b % 2 == 0) c.lamp(u, -depth + h + 4, v, false, false);
+                if (in > 7 && b % 2 == 0) c.lamp(u, -depth + h + 4, v, false, false);
             }
             if (b == bays) continue;
             int n = 12;
             for (int l = 1; l <= high; l++) {
                 int y = -depth + l * 8;
-                for (int k = 0; k <= n; k++) for (double in = 0.4; in <= 6; in += 0.5) {
+                for (int k = 0; k <= n; k++) for (double in = 0.4; in <= 8; in += 0.5) {
                     double aa = a + (to - from) / bays * k / n;
                     int u = (int) Math.round(Math.cos(aa) * (R - in)), v = (int) Math.round(Math.sin(aa) * (R - in));
                     if (c.full(u, y, v) && c.planned(c.x(u, v), c.y(y), c.z(u, v)) == null) continue;
                     float hole = c.rnd(u, y, v, 42);
-                    boolean ladderWell = (b + l) % 4 == 0 && k >= 5 && k <= 7 && in > 1 && in < 2.6;
+                    boolean ladderWell = (b + l) % 4 == 0 && k >= 5 && k <= 7 && in > 5.2 && in < 7;
                     if (hole < 0.04 || ladderWell) continue;
-                    if (in > 5.6) {
+                    if (in > 7.6) {
                         c.s(u, y + 1, v, "spruce_fence");
                         c.s(u, y, v, "stripped_spruce_log[axis=y]");
                     } else c.s(u, y, v, hole < 0.75 ? "spruce_slab[type=top]" : "oak_slab[type=top]");
@@ -108,7 +122,7 @@ final class GQuarry {
                 // ladders on posts of their own, alternating from bay to bay
                 if ((b + l) % 4 == 0) {
                     double aa = a + (to - from) / bays * 0.5;
-                    int u = (int) Math.round(Math.cos(aa) * (R - 1.8)), v = (int) Math.round(Math.sin(aa) * (R - 1.8));
+                    int u = (int) Math.round(Math.cos(aa) * (R - 6.2)), v = (int) Math.round(Math.sin(aa) * (R - 6.2));
                     for (int k = y - 8 + 1; k <= y + 1; k++) {
                         c.b(u, k, v, "ladder[facing=" + c.dir(1) + ",waterlogged=false]");
                         c.b(u - 1, k, v, "stripped_spruce_log[axis=y]");
