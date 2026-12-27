@@ -4,10 +4,13 @@ import com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.chat.Component;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.item.DyeColor;
@@ -22,16 +25,13 @@ import net.minecraft.world.level.block.SkullBlock;
 import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.entity.BrushableBlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
-import net.minecraft.world.level.block.entity.SignText;
-import net.minecraft.world.level.block.entity.SignTextSlot;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.loot.LootTable;
-
-import java.util.List;
 
 /**
  * Small finds on the cave floors inside mountains: an old mining camp, a half-buried fossil, or the
@@ -255,8 +255,13 @@ public final class CaveFinds {
         if (t.put(-1, 2, 1, Blocks.SPRUCE_SIGN.defaultBlockState().setValue(StandingSignBlock.ROTATION, facing))
                 && t.level.getBlockEntity(t.at(-1, 2, 1)) instanceof SignBlockEntity sign) {
             String[] note = NOTES[r.nextInt(NOTES.length)];
-            List<Component> lines = List.of(Component.literal(note[0]), Component.literal(note[1]), Component.literal(note[2]), Component.literal(note[3]));
-            sign.setText(new SignText(lines, lines, DyeColor.BLACK, false), SignTextSlot.FRONT);
+            // As saved data: setText tells the level about the change, which fails while the chunk is still generating.
+            ListTag lines = new ListTag();
+            for (String line : note) lines.add(StringTag.valueOf(line));
+            CompoundTag front = new CompoundTag(), tag = new CompoundTag();
+            front.put("messages", lines);
+            tag.put("front_text", front);
+            sign.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, t.level.registryAccess(), tag));
         }
     }
 }

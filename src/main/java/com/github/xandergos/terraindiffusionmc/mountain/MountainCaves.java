@@ -19,8 +19,8 @@ import java.util.function.IntBinaryOperator;
  *
  * <p>Rooms sit on a {@value #CELL}-block grid, up to {@value #MAX_STACK} above each other in tall
  * mountains. A room has a domed roof over a nearly flat floor, needs {@value #COVER} blocks of rock
- * above it, and gets tunnels to the nearest natural caves and, when the mountainside is close enough,
- * one that opens to daylight.</p>
+ * above it, and gets tunnels to the nearest natural caves and, where the surface is in reach, one that
+ * opens to daylight.</p>
  */
 public final class MountainCaves {
     /** Room grid in blocks. */
@@ -453,28 +453,31 @@ public final class MountainCaves {
         return false;
     }
 
-    /** One tunnel to daylight if the mountainside is near, and up to two into natural caves. */
+    /** One tunnel to daylight where the surface is in reach, and up to two into natural caves. */
     private Tunnel[] planTunnels(Rng r, Room room) {
         List<Tunnel> out = new ArrayList<>(3);
         float radius = 3.4f + 0.2f * layout.scale();
         float a0 = r.next() * 6.283f;
         float y0 = room.floorY + radius * 0.75f;
         int sea = layout.seaLevel();
-        float bestA = 0, bestLen = Float.MAX_VALUE;
-        for (int h = 0; h < 12; h++) {
-            float a = a0 + h * 6.283f / 12, edge = edge(room, a);
-            for (float d = 8; d <= MAX_TUNNEL && d < bestLen; d += 6) {
-                int px = room.x + Math.round((float) Math.cos(a) * (edge + d)), pz = room.z + Math.round((float) Math.sin(a) * (edge + d));
-                int s = surface.applyAsInt(px, pz);
-                if (s >= y0 - 1) continue;
-                if (s >= sea + 2) {
-                    bestLen = d;
-                    bestA = a;
+        // Daylight: level if the mountainside is near, else climbing up to about 30 degrees to reach it.
+        for (float climb = 0; climb < 0.6f && out.isEmpty(); climb += 0.28f) {
+            float bestA = 0, bestLen = Float.MAX_VALUE;
+            for (int h = 0; h < 12; h++) {
+                float a = a0 + h * 6.283f / 12, edge = edge(room, a);
+                for (float d = 8; d <= MAX_TUNNEL && d < bestLen; d += 6) {
+                    int px = room.x + Math.round((float) Math.cos(a) * (edge + d)), pz = room.z + Math.round((float) Math.sin(a) * (edge + d));
+                    int s = surface.applyAsInt(px, pz);
+                    if (s >= y0 + climb * d - 1) continue;
+                    if (s >= sea + 2) {
+                        bestLen = d;
+                        bestA = a;
+                    }
+                    break;
                 }
-                break;
             }
+            if (bestLen <= MAX_TUNNEL) out.add(tunnel(r, room, bestA, bestLen + 3, y0, climb * (bestLen + 3), radius, true));
         }
-        if (bestLen <= MAX_TUNNEL) out.add(tunnel(r, room, bestA, bestLen + 3, y0, 0, radius, true));
         // Natural caves: headings (away from the daylight tunnel) whose far end is open air in the cave field.
         for (int h = 0; h < 10 && out.size() < 3; h++) {
             float a = a0 + 0.3f + h * 6.283f / 10, edge = edge(room, a);
@@ -489,7 +492,26 @@ public final class MountainCaves {
                 }
             }
         }
+        if (out.isEmpty()) longWayOut(r, room, a0, y0, radius, out);
         return out.toArray(new Tunnel[0]);
+    }
+
+    /** A room with no way in yet: looks further and at more slopes for the nearest natural cave. */
+    private void longWayOut(Rng r, Room room, float a0, float y0, float radius, List<Tunnel> out) {
+        float lowest = layout.seaLevel() + 3 + radius;
+        for (float d = 10; d <= MAX_TUNNEL; d += 6) {
+            for (int h = 0; h < 12; h++) {
+                float a = a0 + h * 6.283f / 12, edge = edge(room, a);
+                int px = room.x + Math.round((float) Math.cos(a) * (edge + d)), pz = room.z + Math.round((float) Math.sin(a) * (edge + d));
+                for (int k = 0; k < 5; k++) {
+                    float py = Math.max(lowest, y0 + d * 0.3f * (k % 2 == 0 ? k / 2 : -(k / 2 + 1)));
+                    if (field.at(px, py, pz) < -0.05f) {
+                        out.add(tunnel(r, room, a, d + 3, y0, py - y0, radius, false));
+                        return;
+                    }
+                }
+            }
+        }
     }
 
     private static boolean tooClose(List<Tunnel> tunnels, Room room, float a) {
