@@ -62,13 +62,15 @@ A 13 x 13 shaft from a headframe on the surface down to the deep Underlands floo
 The sea floor has real shape: continental shelves in turquoise water that end at sheer drop-off walls, abyssal trenches, mid-ocean ridges with magma vents, seamount chains, warm-water atolls, limestone sea stacks with arches, barrier islands, salt marshes, kelp gyres, black-sand volcanic coasts, icebergs, sea caves with blowholes and glowing abyssal plains. Natural coves hold **Bastion Harbors** (seawalls, lighthouse, quays, moored cogs, market and tavern) and rocky coasts **Sea-Gate Citadels** (chain-gate bastions, cannons, drydocks and a beacon keep). Shipwreck **fleet graveyards** lie on the shelves. Harbor sites are worked out in the background, so they never slow down loading the world.
 
 ### The Underkingdom
-A walled underground city that fills the biggest Underlands caverns: a central keep under a copper roof, docks, bridges, houses and wall towers with their own loot. Since 3.21 it also has a guarded **throne hall**, a hidden **royal vault** that opens with a Royal Key, a market, smithies, a library and a temple, villagers and guards, and city lighting.
+A walled underground city that fills the biggest Underlands caverns: a central keep under a copper roof, docks, bridges, houses and wall towers with their own loot. Since 3.21 it also has a guarded **throne hall**, a hidden **royal vault** whose door locks behind you, a market, smithies, a library and a temple, villagers and guards, and city lighting.
 
-Since 3.25 the city is only the middle of a **great kingdom** about four times as wide:
+Since 3.25 the city is only the middle of a **great kingdom**, and since 3.26 that kingdom is a fortress hewn from the rock, 960 blocks across. It is rare, so look for it with `/locate structure terrain-diffusion-mc:underkingdom`:
 - **Great forge:** a domed hall under the city with a giant sword over the crucible, colossal stone smiths, lava-spitting beasts, and chests with enchanted weapons, eight of them with names of their own.
-- **Dungeon:** up to three levels below the forge, with cells, crypts, spawner dens, a treasury and a dragon skeleton.
-- **Outer wall:** towers and soul fire watchtowers all the way around, and a great gatehouse at the end of an **avenue of kings** lined with colossal armed statues.
-- **Life inside the wall:** a military base with war horses and beast pens, two villages, slums, a travelers' inn with a stable, and an aqueduct.
+- **Dungeon and royal tombs:** up to three levels below the forge, with 49 rooms each: cells, crypts, spawner dens, a treasury and a dragon skeleton, and the catacombs of the old kings.
+- **Outer wall:** pillar towers that rise to the cavern roof all the way around, a moat of lava, and a great gate with a second gate behind it at the end of an **avenue of kings** lined with colossal armed statues.
+- **Life inside the wall:** a large military base, royal gardens around a giant world tree, a night market, a bank, a mage tower, taverns and craftsmen, two villages, slums, a travelers' inn and an aqueduct.
+- **Railway and river:** a two-track railway on pillars from the base to the quarry, a cargo lift down to the forge, and, for kingdoms under the ocean, a river that runs in from a cave on an island.
+- **Advancements and titles** for the sights you find, from Guest to Heir.
 - **Quarry:** a terraced pit about 100 blocks deep with cranes, scaffolding and a stair winding down its side.
 - **Roof of the cavern:** hanging towers, a golden sun, crystals and glowing vines.
 

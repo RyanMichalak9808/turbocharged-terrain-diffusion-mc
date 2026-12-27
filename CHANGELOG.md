@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.25.1 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.26.0 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,9 +11,9 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer; Terralith, Biomes O' Plenty, Repurposed Structures, Dungeons and Taverns, Incendium, Nullscape (see 3.17.0 and 3.23.0)
 
 ## Downloads
-In `releases/3.25.1/26.2-26.3/` on master, one jar per build (CUDA, CPU, Windows) for both Minecraft versions. The CUDA and CPU jars are split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.25.1-cuda-jar.bat` (NVIDIA) or `get-3.25.1-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.25.1-jars.sh`, then check the jar against `SHA256SUMS-3.25.1.txt`.
+In `releases/3.26.0/26.2-26.3/` on master, one jar per build (CUDA, CPU, Windows) for both Minecraft versions. The CUDA and CPU jars are split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.26.0-cuda-jar.bat` (NVIDIA) or `get-3.26.0-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.26.0-jars.sh`, then check the jar against `SHA256SUMS-3.26.0.txt`.
 
 ## About the version numbers
 No number between 3.0.0 and the newest release is skipped. To get there, everything after 3.17.0 was **renumbered on 2026-12-27** with the same logic as the earlier versions: an update with new content or a new feature gets the next 3.x.0, and a fix or smaller improvement gets the next 3.x.1, 3.x.2 and so on. The mods themselves did not change: only the version number inside the jar, the file names, the download scripts and the checksums did.
@@ -33,6 +33,28 @@ No number between 3.0.0 and the newest release is skipped. To get there, everyth
 
 - **If you downloaded one of these before that date,** your file still has the old number. Go by the update's title: some numbers, such as 3.20.1, 3.22.0, 3.23.0 and 3.24.0, now stand for another update than before.
 - **3.11.0 – Many Biomes** has no jars of its own; it is in the 3.12.0 jars. **3.0.0 to 3.4.0** were development versions of the Minecraft 26.3 port and are all in 3.5.0, the first 26.3 release.
+
+## 3.26.0 – Pillars of the Deep
+The Great Kingdom becomes a fortress hewn from the rock: half as wide again, closed off by towers that hold up the cavern, with a way in from the sea, its own railway, and far more below ground. The gates stand open and there are no new guards or monsters in this update. New worlds, or parts of a world nobody has visited yet. Players with a vanilla client see all of it.
+- **A bigger, stronger kingdom.** The outer wall now runs about 480 blocks from the plaza, 960 across. Its towers go all the way up to the cavern roof as pillars, the towers of the great gate are larger, and a second, inner gate stands behind it. There are garrison towers on the wall, and the avenue of kings is longer, with more kings.
+- **Rarer.** Kingdoms are about 4 to 5 times less common than in 3.25. `/locate structure terrain-diffusion-mc:underkingdom` still finds them; it now skips places that cannot hold one without generating their terrain.
+- **Hewn from rock.** The mushrooms, trees and most of the dirt inside the kingdom are gone. The cavern roof is hollowed out over the city, roughly, as if the miners only just managed it, so the keep could grow a little. The golden sun is carved into the roof instead of hanging out of it, and the four anchors of the keep sit in rough rock. The glowing vines stay.
+- **Natural rock around everything below.** The forge, the dungeon, the vault and every tunnel are now hidden in uneven rock, so you no longer see a round shell when you walk the caves of the second layer.
+- **Lava in the moat.** The moat in front of the outer wall is filled with lava all the way round. The bridge at the great gate is the way across.
+- **A river from the sea.** A kingdom under the ocean can have a rocky island with a cave the sea runs into. From there an underground river goes down one block at a time to a port outside the great gate. You can ride it in a boat, and a stair beside it goes both ways.
+- **New places:** royal gardens around a giant world tree whose roots reach down into the dungeon, a night market, a royal bank (with a little gold and iron, and nothing better), a mage tower, a people's hall, a street of craftsmen, eight taverns, an assassins' den that is not easy to find, and a water hall below the aqueduct's cistern.
+- **Supplies and industry:** a slim railway on pillars that you can walk under, five blocks wide with two tracks, from the base past the depot, the forge yard and the smelters to the quarry; a walled logistics depot; storehouses and farms underground; a walled food compound with its vaults; and a walled forge yard with a **working cargo lift**. Stand in the cab and ring the bell.
+- **A bigger base:** siege works beside the barracks, a larger training ground, an archery range, underground barracks and a field hospital. The barracks are full of beds, and the stable of the war horses has a yard of its own with lamp posts and a paved way to the road that leads to the base's gate.
+- **The keep** has a map room with a map of that very kingdom on its wall, a room for the royal guard, and books on its shelves that tell the kingdom's history.
+- **A dungeon with 49 rooms on each level, a vault several times larger, and the royal tombs,** the catacombs of the old kings, near the lowest level.
+- **The royal vault locks behind you.** Its chest of keys now holds two kinds. The **Vault Door Key** never wears out and opens the door as often as you like, but does not fit the reward inside. The **Royal Key** pays out that reward once. From the inside the door opens by hand, without a key, so nobody gets shut in. The walls show the crown's valuables on shelves.
+- **The dungeon is easier to find your way in.** There are more openings between rooms and most of them are wider. Cells, stairs, the guard post and the treasury keep narrow doorways. Iron doors now sit in the wall beside a stone pier, with a lever that works them.
+- **More smiths.** The forge has armorers, weaponsmiths, toolsmiths and masons at work all over the hall.
+- **The quarry** begins with worn rock and a masons' yard, then a wall with a gate, and only then the pit. Nothing hangs from the cavern roof over it any more, so the cranes have room.
+- **Advancements, titles and rewards.** Seeing the kingdom's sights gives advancements in a tab of their own. Four, eight, twelve and seventeen of them earn the titles Guest, Citizen, Knight and Heir, each with a reward. The title shows in front of your name, unless you are already in a scoreboard team. New setting `kingdoms.titles` (on) turns the names off.
+- **Sculk is back.** A kingdom in the deep dark has sculk again, with its sensors and shriekers. Taking it out in 3.22.0 was a mistake.
+- **Fixed:** a server without a graphics card could stand still for minutes when a cartographer in a kingdom looked for something to draw on a map. Kingdoms have no cartographers any more.
+- **Fixed, from play:** rock columns no longer stand inside the keep or its roofs, and a low cavern roof no longer cuts them off; siege engines no longer reach into the base's towers; the stone beasts of the forge have no empty hollow behind their lava any more, it is lava all the way back; the vault's reinforced deepslate no longer shows in the forge's roof; the lights of the great gate and the wall towers no longer run into the cavern roof; the aqueduct starts at a tall spring tower on the far side of the moat instead of breaking off at the rock; dungeon cells with a barrel in them are never locked.
 
 ## 3.25.1 – Two Worlds, One Jar
 - **The same jar now runs on Minecraft 26.2 and 26.3.** There are three downloads instead of six (CUDA, CPU and Windows), and you can no longer pick the one for the wrong Minecraft version. The game finds the right part inside the jar by itself.

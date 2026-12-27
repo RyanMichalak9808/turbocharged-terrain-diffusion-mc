@@ -9,8 +9,9 @@ Built on the SIGGRAPH 2026 *InfiniteDiffusion* research by `xandergos`, this edi
 
 ## Recent Updates
 
-This README is kept short on version history. **Every release, with its fixes and settings, is in [CHANGELOG.md](CHANGELOG.md).** The current version is **3.25.1 (Two Worlds, One Jar)**. The headline additions since 3.5.4:
+This README is kept short on version history. **Every release, with its fixes and settings, is in [CHANGELOG.md](CHANGELOG.md).** The current version is **3.26.0 (Pillars of the Deep)**. The headline additions since 3.5.4:
 
+* **3.26.0 Pillars of the Deep:** the kingdom becomes a fortress hewn from the rock: a wall half as wide again with towers up to the cavern roof, a lava moat, a river from the sea, a railway, royal gardens with a world tree, a night market, a bigger base, royal tombs and a vault that locks behind you.
 * **3.25.1 Two Worlds, One Jar:** the same jar runs on Minecraft 26.2 and 26.3.
 * **3.25.0 The Great Kingdom:** the Underkingdom becomes a kingdom four times as wide: a great forge with named weapons, a dungeon, an outer wall and gate, an avenue of kings, a military base, villages, slums, an inn and a deep quarry.
 * **3.24.0 Prospector's Notes:** ore depth page in JEI, TTD's chests in Just Enough Resources.
@@ -65,15 +66,15 @@ Several sections below were written for 3.6 to 3.8 and are kept as they are. Whe
 
 ## Downloads
 
-The current version on `master` is **3.25.1 for Minecraft 26.3 and 26.2** (Fabric Loader 0.20.1+, Fabric API, **Java 25**). **The same jar works on both Minecraft versions.** The CUDA build still uses ONNX Runtime 1.18.0 (CUDA 12 + cuDNN 8), so it works on older NVIDIA cards such as the GTX 1070.
+The current version on `master` is **3.26.0 for Minecraft 26.3 and 26.2** (Fabric Loader 0.20.1+, Fabric API, **Java 25**). **The same jar works on both Minecraft versions.** The CUDA build still uses ONNX Runtime 1.18.0 (CUDA 12 + cuDNN 8), so it works on older NVIDIA cards such as the GTX 1070.
 
 | Build | Jar | Setup |
 |-------|-----|-------|
-| **CUDA** (NVIDIA) | `terrain-diffusion-mc-3.25.1-cuda+26.2-26.3.jar` | CUDA 12.x + **cuDNN 8.9.7**, see [CUDA_INSTALL.md](CUDA_INSTALL.md) |
-| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.25.1-windows+26.2-26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.25.1/26.2-26.3/terrain-diffusion-mc-3.25.1-windows%2B26.2-26.3.jar) | None |
-| **CPU** (any machine, slower) | `terrain-diffusion-mc-3.25.1-cpu+26.2-26.3.jar` | None |
+| **CUDA** (NVIDIA) | `terrain-diffusion-mc-3.26.0-cuda+26.2-26.3.jar` | CUDA 12.x + **cuDNN 8.9.7**, see [CUDA_INSTALL.md](CUDA_INSTALL.md) |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.26.0-windows+26.2-26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.26.0/26.2-26.3/terrain-diffusion-mc-3.26.0-windows%2B26.2-26.3.jar) | None |
+| **CPU** (any machine, slower) | `terrain-diffusion-mc-3.26.0-cpu+26.2-26.3.jar` | None |
 
-On Windows, download [`get-3.25.1-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.25.1/26.2-26.3/cuda/get-3.25.1-cuda-jar.bat) (or [`get-3.25.1-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.25.1/26.2-26.3/cpu/get-3.25.1-cpu-jar.bat)) and double-click it. It downloads the jar's parts from [`releases/3.25.1/26.2-26.3/`](releases/3.25.1/26.2-26.3/), joins them and checks the result. You can also build a jar yourself with `./gradlew build` (Java 25); that one is for Minecraft 26.3 only, or for 26.2 only with `-Pmc=26.2`. Put the jar in your Minecraft `mods/` folder.
+On Windows, download [`get-3.26.0-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.26.0/26.2-26.3/cuda/get-3.26.0-cuda-jar.bat) (or [`get-3.26.0-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.26.0/26.2-26.3/cpu/get-3.26.0-cpu-jar.bat)) and double-click it. It downloads the jar's parts from [`releases/3.26.0/26.2-26.3/`](releases/3.26.0/26.2-26.3/), joins them and checks the result. You can also build a jar yourself with `./gradlew build` (Java 25); that one is for Minecraft 26.3 only, or for 26.2 only with `-Pmc=26.2`. Put the jar in your Minecraft `mods/` folder.
 
 Every earlier build is kept in [`releases/archived releases/`](releases/archived%20releases/); see [`releases/README.md`](releases/README.md).
 
@@ -361,6 +362,7 @@ Short summaries. Settings and details are in [CHANGELOG.md](CHANGELOG.md).
 - **Compass and Chart (3.23.0):** support for compass mods, Xaero's Minimap, JourneyMap, BlueMap and more structure mods.
 - **Prospector's Notes (3.24.0):** ore depth page in JEI, TTD's chests in Just Enough Resources.
 - **The Great Kingdom (3.25.0):** the Underkingdom becomes a kingdom four times as wide, with a great forge and dungeon below, an outer wall, an avenue of kings, a military base, villages, an inn and a deep quarry.
+- **Pillars of the Deep (3.26.0):** a wider outer wall with pillar towers and a lava moat, a river entrance from the sea, a railway, a walled depot and food compound, royal gardens, a mage tower, royal tombs, advancements and titles. `kingdoms.titles`.
 
 ---
 
