@@ -28,7 +28,7 @@ final class KBridge {
         int lx = dz != 0 ? 1 : 0, lz = dx != 0 ? 1 : 0;
         int r0 = startR + 1, r1 = g.wallIn + 3;
         int L = r1 - r0;
-        rise = Math.min(rise, Math.max(1, L / 8));  // 3.21.0: short bridges stay walkable (at most half a block per step)
+        rise = Math.min(rise, Math.max(1, L / 8));  // 3.19.0: short bridges stay walkable (at most half a block per step)
         for (int p = 0; p <= L; p++) {
             double t = p / (double) L;
             double yReal = h0 + rise * 4 * t * (1 - t);

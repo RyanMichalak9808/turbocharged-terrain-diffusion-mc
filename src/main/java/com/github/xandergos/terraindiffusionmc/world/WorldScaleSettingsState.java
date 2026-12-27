@@ -28,7 +28,7 @@ public final class WorldScaleSettingsState extends SavedData {
             Codec.INT.optionalFieldOf("erosion", -1).forGetter(st -> st.erosion),
             Codec.INT.optionalFieldOf("mining_strata", -1).forGetter(st -> st.miningStrata),
             Codec.INT.optionalFieldOf("shaft_towers", -1).forGetter(st -> st.shaftTowers),
-            // Since 3.19.0: who places the biomes (-1 = not decided yet, 0 = TTD zones, 1 = the biome mods' own table).
+            // Since 3.18.0: who places the biomes (-1 = not decided yet, 0 = TTD zones, 1 = the biome mods' own table).
             Codec.INT.optionalFieldOf("biome_layout", -1).forGetter(st -> st.biomeLayout)
     ).apply(instance, WorldScaleSettingsState::new));
 

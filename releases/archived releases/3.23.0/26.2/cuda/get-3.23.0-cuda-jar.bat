@@ -5,7 +5,7 @@ rem Double-click this file. The finished jar appears next to it.
 cd /d "%~dp0"
 set "JAR=terrain-diffusion-mc-3.23.0-cuda+26.2.jar"
 set "URL=https://raw.githubusercontent.com/RyanMichalak9808/terrain-diffusion-mc/master/releases/archived%%20releases/3.23.0/26.2/cuda/terrain-diffusion-mc-3.23.0-cuda%%2B26.2.jar"
-set "SHA=3436d2ddfcc77f079b8485529def92b8041a7e4a0923a090f1fb3d1de0e60923"
+set "SHA=c1aac662b7e6522af3b28bda3b00f9b38f8f1bff889ea338622daee8fea7dbcb"
 
 for %%P in (part0 part1 part2 part3) do (
   if not exist "%JAR%.%%P" (

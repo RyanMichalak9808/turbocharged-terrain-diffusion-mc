@@ -94,7 +94,7 @@ public final class WorldScaleManager {
         }
         com.github.xandergos.terraindiffusionmc.biomev2.BiomeClassifierV2.setEnabled(v2.enabled());
 
-        // Biome layout: Create World choice, then the config default; worlds made before 3.19.0 keep the TTD zones.
+        // Biome layout: Create World choice, then the config default; worlds made before 3.18.0 keep the TTD zones.
         Boolean modLayout = WorldScaleSelectionState.consumePendingModLayout();
         if (worldScaleSettingsState.biomeLayout() < 0) {
             worldScaleSettingsState.setBiomeLayout(newWorld && (modLayout != null ? modLayout
