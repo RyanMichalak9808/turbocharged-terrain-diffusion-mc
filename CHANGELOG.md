@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.18.2 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.20.1 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -8,12 +8,21 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Minecraft **26.3**, Fabric Loader **0.20.1+**, Fabric API, **Java 25**
 - CUDA build: CUDA 12.x + **cuDNN 8.9.7**, the same as before (GTX 10-series works)
 - Server-side: players with an unmodded (vanilla) client can join. The optional client side adds the in-game settings screen
-- Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer; Terralith, Biomes O' Plenty, Repurposed Structures, Dungeons and Taverns, Incendium, Nullscape (see 3.17.0 and 3.18.2)
+- Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer; Terralith, Biomes O' Plenty, Repurposed Structures, Dungeons and Taverns, Incendium, Nullscape (see 3.17.0 and 3.20.1)
 
 ## Downloads
-In `releases/3.18.2/26.3/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.18.2-cuda-jar.bat` (NVIDIA) or `get-3.18.2-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.18.2-jars.sh`, then check the jar against `SHA256SUMS-3.18.2.txt`.
+In `releases/3.20.1/26.3/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.20.1-cuda-jar.bat` (NVIDIA) or `get-3.20.1-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.20.1-jars.sh`, then check the jar against `SHA256SUMS-3.20.1.txt`.
+
+## 3.20.1 – Straight to CPU
+Only the CPU build changes. Terrain is the same as before.
+- **The CPU build no longer tries CUDA, DirectML and CoreML.** It used to look for a GPU it cannot use at every model load, fail three times, and with `inference.offload_models=true` (the default) load the model from disk again at every switch between models. It now goes straight to the CPU, loads the three terrain models once and keeps them in memory. The four "not available" warnings at startup are gone.
+- **About 15% faster in the test:** 1,089 chunks (seed 12345, 4 cores, Chunky and C2ME) took 1:59 instead of 2:20.
+- **It uses more RAM:** the three models stay loaded, so the server's peak in that test was 9.1 GB instead of 6.2 GB.
+- On macOS the CPU build still tries CoreML, unless `inference.device=cpu` is set.
+- CUDA and Windows (DirectML) builds behave the same as 3.18.2. The GPU loader file was not changed.
+- Versions 3.19.0 and 3.20.0 are kept for other updates in progress.
 
 ## 3.18.2 – Your Biomes, Your Way
 A choice in world setup for how Terralith and Biomes O' Plenty are used. New worlds only.
