@@ -69,7 +69,7 @@ final class KHouses {
             }
         }
         gardens();
-        System.out.println("   houses: " + count + " placed, " + gardens + " gardens, canal " + g.canalIn + ".." + g.canalOut + " depth " + city.canalDepth + " Rc " + g.Rc + " rp " + g.rp + " wallIn " + g.wallIn);
+        g.housesSummary = "houses: " + count + " placed, " + gardens + " gardens, canal " + g.canalIn + ".." + g.canalOut + " depth " + city.canalDepth + " Rc " + g.Rc + " rp " + g.rp + " wallIn " + g.wallIn;
     }
 
     int gardens;

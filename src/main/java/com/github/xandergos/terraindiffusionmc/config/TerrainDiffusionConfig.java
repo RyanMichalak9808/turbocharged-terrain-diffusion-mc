@@ -652,7 +652,7 @@ public final class TerrainDiffusionConfig {
     // Telemetry (inference timing, cache hits, GPU memory in latest.log)
     // ---------------------------------------------------------------------
 
-    /** Per-tile timing on the "finished generating region" lines plus the periodic summary. */
+    /** Per-tile timing on the "generated region" lines plus the periodic summary. */
     public static boolean telemetryEnabled() {
         return hot().telemetry;
     }
@@ -680,6 +680,11 @@ public final class TerrainDiffusionConfig {
     /** Stop-the-world GC pauses longer than this many ms are logged with heap before/after (0 = off). */
     public static long telemetryGcPauseWarnMs() {
         return Math.max(0, readInt("telemetry.gc_pause_warn_ms", 500));
+    }
+
+    /** Chat warning for operators and the single-player owner when -Xmx is low for the world scale. */
+    public static boolean lowMemoryWarning() {
+        return readBoolean("telemetry.low_memory_warning", true);
     }
 
     /** One log line per Abyssal Vault built, with its position. */

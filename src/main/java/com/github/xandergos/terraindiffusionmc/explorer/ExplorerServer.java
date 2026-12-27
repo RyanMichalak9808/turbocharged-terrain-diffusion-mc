@@ -21,7 +21,6 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.ByteBuffer;
@@ -122,7 +121,12 @@ public final class ExplorerServer {
                     sendError(ex, 403, rejection);
                     return;
                 }
-                chain.doFilter(ex);
+                try {
+                    chain.doFilter(ex);
+                } catch (ClientGone e) {
+                    LOG.debug("Terrain explorer: the browser closed {} before it was answered", ex.getRequestURI().getPath());
+                    ex.close();
+                }
             }
 
             @Override
@@ -193,9 +197,7 @@ public final class ExplorerServer {
                 return;
             }
             byte[] body = in.readAllBytes();
-            ex.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
-            ex.sendResponseHeaders(200, body.length);
-            ex.getResponseBody().write(body);
+            respond(ex, 200, "text/html; charset=utf-8", body);
         } finally {
             ex.close();
         }
@@ -220,6 +222,8 @@ public final class ExplorerServer {
             resp.put("max_y", ExplorerWorld.maxY());
             resp.put("legends", ExplorerLayers.heatLegends());
             sendJson(ex, 200, resp);
+        } catch (ClientGone e) {
+            throw e;
         } catch (Exception e) {
             sendError(ex, 500, e.getMessage());
         }
@@ -238,6 +242,8 @@ public final class ExplorerServer {
             Map<String, Object> resp = new LinkedHashMap<>();
             resp.put("seed", Long.toUnsignedString(LocalTerrainProvider.getSeed()));
             sendJson(ex, 200, resp);
+        } catch (ClientGone e) {
+            throw e;
         } catch (Exception e) {
             sendError(ex, 400, e.getMessage());
         }
@@ -251,6 +257,8 @@ public final class ExplorerServer {
             Map<String, Object> resp = new LinkedHashMap<>();
             resp.put("seed", Long.toUnsignedString(newSeed));
             sendJson(ex, 200, resp);
+        } catch (ClientGone e) {
+            throw e;
         } catch (Exception e) {
             sendError(ex, 400, e.getMessage());
         }
@@ -338,12 +346,12 @@ public final class ExplorerServer {
             }
 
             byte[] png = toPng(rgba, H, W);
-            ex.getResponseHeaders().set("Content-Type", "image/png");
             ex.getResponseHeaders().set("X-Vmin", String.format("%.3f", vmin));
             ex.getResponseHeaders().set("X-Vmax", String.format("%.3f", vmax));
             ex.getResponseHeaders().set("Access-Control-Expose-Headers", "X-Vmin, X-Vmax");
-            ex.sendResponseHeaders(200, png.length);
-            ex.getResponseBody().write(png);
+            sendPng(ex, png);
+        } catch (ClientGone e) {
+            throw e;
         } catch (Exception e) {
             LOG.error("coarse.png error", e);
             sendError(ex, 400, e.getMessage());
@@ -389,6 +397,8 @@ public final class ExplorerServer {
             resp.put("biome", biomeGrid);
             resp.put("surface_y", yGrid);
             sendJson(ex, 200, resp);
+        } catch (ClientGone e) {
+            throw e;
         } catch (Exception e) {
             sendError(ex, 400, e.getMessage());
         }
@@ -412,6 +422,8 @@ public final class ExplorerServer {
                 stats.put(String.valueOf(ch), entry);
             }
             sendJson(ex, 200, stats);
+        } catch (ClientGone e) {
+            throw e;
         } catch (Exception e) {
             sendError(ex, 400, e.getMessage());
         }
@@ -463,6 +475,8 @@ public final class ExplorerServer {
                 }
             }
             sendPng(ex, rgbToPng(rgb, H, W));
+        } catch (ClientGone e) {
+            throw e;
         } catch (Exception e) {
             LOG.error("detail.png error", e);
             sendError(ex, 400, e.getMessage());
@@ -490,14 +504,14 @@ public final class ExplorerServer {
             for (int i = 0; i < n; i++) buf.putShort(d.biome[i]);
             byte[] payload = buf.array();
 
-            ex.getResponseHeaders().set("Content-Type", "application/octet-stream");
             ex.getResponseHeaders().set("X-Height", String.valueOf(d.H));
             ex.getResponseHeaders().set("X-Width", String.valueOf(d.W));
             ex.getResponseHeaders().set("X-Origin-I", String.valueOf(d.i0));
             ex.getResponseHeaders().set("X-Origin-J", String.valueOf(d.j0));
             ex.getResponseHeaders().set("X-Layout", "temp:f32,precip:f32,elev:i16,y:i16,biome:u16");
-            ex.sendResponseHeaders(200, payload.length);
-            ex.getResponseBody().write(payload);
+            respond(ex, 200, "application/octet-stream", payload);
+        } catch (ClientGone e) {
+            throw e;
         } catch (Exception e) {
             LOG.error("detail_raw error", e);
             sendError(ex, 400, e.getMessage());
@@ -511,6 +525,8 @@ public final class ExplorerServer {
         if (!ex.getRequestMethod().equalsIgnoreCase("GET")) { send405(ex); return; }
         try {
             sendJson(ex, 200, ExplorerLayers.biomeList());
+        } catch (ClientGone e) {
+            throw e;
         } catch (Exception e) {
             sendError(ex, 500, e.getMessage());
         }
@@ -575,6 +591,8 @@ public final class ExplorerServer {
             resp.put("tp_y", tpY);
             resp.put("tp", "/tp " + x + " " + tpY + " " + z);
             sendJson(ex, 200, resp);
+        } catch (ClientGone e) {
+            throw e;
         } catch (Exception e) {
             LOG.error("point error", e);
             sendError(ex, 400, e.getMessage());
@@ -602,6 +620,8 @@ public final class ExplorerServer {
                 resp.put("wonders", ExpeditionsWonders.snapshot(mc));
             }
             sendJson(ex, 200, resp);
+        } catch (ClientGone e) {
+            throw e;
         } catch (Exception e) {
             sendError(ex, 500, e.getMessage());
         }
@@ -783,9 +803,30 @@ public final class ExplorerServer {
     }
 
     private static void sendPng(HttpExchange ex, byte[] png) throws IOException {
-        ex.getResponseHeaders().set("Content-Type", "image/png");
-        ex.sendResponseHeaders(200, png.length);
-        ex.getResponseBody().write(png);
+        respond(ex, 200, "image/png", png);
+    }
+
+    /** The browser closed the connection (page refreshed, tab closed, newer map requested) before the answer was sent. */
+    private static final class ClientGone extends IOException {
+        ClientGone(IOException cause) {
+            super(cause);
+        }
+    }
+
+    /**
+     * Sends a complete answer. The body is ready before this is called, so an IOException in here can
+     * only come from the connection itself: it becomes {@link ClientGone}, which the guard ignores.
+     */
+    private static void respond(HttpExchange ex, int status, String contentType, byte[] body) throws IOException {
+        if (ex.getResponseCode() != -1) throw new IllegalStateException("response already started");
+        ex.getResponseHeaders().set("Content-Type", contentType);
+        try {
+            ex.sendResponseHeaders(status, body.length);
+            ex.getResponseBody().write(body);
+            ex.close();
+        } catch (IOException e) {
+            throw new ClientGone(e);
+        }
     }
 
     // =========================================================================
@@ -816,10 +857,7 @@ public final class ExplorerServer {
 
     private static void sendJson(HttpExchange ex, int status, Object obj) throws IOException {
         byte[] body = GSON.toJson(obj).getBytes(StandardCharsets.UTF_8);
-        ex.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
-        ex.sendResponseHeaders(status, body.length);
-        try (OutputStream os = ex.getResponseBody()) { os.write(body); }
-        ex.close();
+        respond(ex, status, "application/json; charset=utf-8", body);
     }
 
     private static void sendError(HttpExchange ex, int status, String msg) throws IOException {

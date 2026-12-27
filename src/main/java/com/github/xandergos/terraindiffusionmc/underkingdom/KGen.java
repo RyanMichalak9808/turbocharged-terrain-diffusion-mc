@@ -72,6 +72,9 @@ public final class KGen {
         return g.c;
     }
 
+    /** What {@link KHouses} placed, for the offline preview. */
+    String housesSummary = "";
+
     static KGen of(KModel m, long seed) {
         return new KGen(m, seed);
     }
