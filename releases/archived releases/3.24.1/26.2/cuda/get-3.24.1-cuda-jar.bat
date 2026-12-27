@@ -4,7 +4,7 @@ rem Downloads (if needed) the parts of the 3.24.1 -cuda jar for Minecraft 26.2, 
 rem Double-click this file. The finished jar appears next to it.
 cd /d "%~dp0"
 set "JAR=terrain-diffusion-mc-3.24.1-cuda+26.2.jar"
-set "URL=https://raw.githubusercontent.com/RyanMichalak9808/terrain-diffusion-mc/master/releases/3.24.1/26.2/cuda/terrain-diffusion-mc-3.24.1-cuda%%2B26.2.jar"
+set "URL=https://raw.githubusercontent.com/RyanMichalak9808/terrain-diffusion-mc/master/releases/archived%%20releases/3.24.1/26.2/cuda/terrain-diffusion-mc-3.24.1-cuda%%2B26.2.jar"
 set "SHA=aab52815bbf5b2da34b5bc69a66a12f09b538e0c7836f89aee845ec9d680f76c"
 
 for %%P in (part0 part1 part2 part3) do (
