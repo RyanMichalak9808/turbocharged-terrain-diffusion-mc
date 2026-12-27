@@ -1,0 +1,25 @@
+{
+  "parent": "terrain-diffusion-mc:underkingdom/title_3",
+  "display": {
+    "icon": {
+      "id": "minecraft:golden_helmet"
+    },
+    "title": "Heir of the Deep",
+    "description": "See all of the kingdom that can be reached on foot. You may carry the title Heir",
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 500,
+    "loot": [
+      "terrain-diffusion-mc:underkingdom/title_4"
+    ]
+  }
+}

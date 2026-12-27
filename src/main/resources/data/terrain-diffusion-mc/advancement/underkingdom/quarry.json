@@ -1,0 +1,22 @@
+{
+  "parent": "terrain-diffusion-mc:underkingdom/rail",
+  "display": {
+    "icon": {
+      "id": "minecraft:iron_pickaxe"
+    },
+    "title": "Bottom of the Stone",
+    "description": "Reach the floor of the great quarry",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 25
+  }
+}

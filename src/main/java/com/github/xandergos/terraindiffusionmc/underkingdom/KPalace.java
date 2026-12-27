@@ -393,6 +393,7 @@ final class KPalace {
                 double r1 = a3 + 18;
                 double x1 = cx + sx * r1 * 0.7071, z1 = cz + sz * r1 * 0.7071;
                 int y1 = ceilAt((int) Math.round(x1), (int) Math.round(z1));
+                collar((int) Math.round(x1), (int) Math.round(z1), y1);
                 // lateral offset for the paired beams
                 double tx = -sz * 0.7071, tz = sx * 0.7071;
                 for (int side = -1; side <= 1; side += 2) {
@@ -415,6 +416,22 @@ final class KPalace {
                     else if (Math.abs(u) < 2 && Math.abs(v) < 2) c.up(ax + u, y, az + v, "polished_blackstone_bricks");
                     else c.flare(ax + u, y, az + v, "polished_blackstone_bricks");
                 }
+            }
+        }
+    }
+
+    /** Rough rock left standing round an anchor plate, so the beams go into the roof and not into a plate stuck to it. */
+    private void collar(int x0, int z0, int y1) {
+        for (int u = -8; u <= 8; u++) for (int v = -8; v <= 8; v++) {
+            int x = x0 + u, z = z0 + v;
+            double rough = KShape.hash(x / 2, y1, z / 2, 241), r = Math.hypot(u, v) + 2.2 * (rough - 0.5);
+            if (r > 7.2) continue;
+            int low = y1 + 2 - (int) Math.round(Math.max(0, 7.2 - Math.max(r, 2.6)) * (0.9 + 0.5 * rough));
+            for (int y = low; y <= y1 + 1; y++) {
+                double m = KShape.hash(x, y, z, 242);
+                String mat = m < 0.5 ? "deepslate" : m < 0.8 ? "cobbled_deepslate" : "tuff";
+                if (y == y1 + 1) c.up(x, y, z, mat);
+                else if (c.naturalAir(x, y, z)) c.set(x, y, z, mat);
             }
         }
     }

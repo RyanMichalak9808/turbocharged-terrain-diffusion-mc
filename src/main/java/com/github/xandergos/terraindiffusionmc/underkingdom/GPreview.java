@@ -76,6 +76,11 @@ public final class GPreview {
         if (p.river != null) System.out.printf("river: side %d, a drop every %d blocks, %d runs, sea at %d,%d%n", p.river.side, p.river.step, p.river.runs.size(), p.river.seaU, p.river.seaV);
         System.out.printf("kingdom %d,%d F %d Rc %d Rw %d gate %s depth %d forge %d dungeon %d x %d quarry %d parts %d%n", p.cx, p.cz, p.F, p.Rc, p.Rw, P.DIRS[p.gate], p.F - p.minY,
                 p.forgeFloor, p.levels, p.levelHeight, p.quarryFloor, p.parts.size());
+        byte[] map = KDeeds.paint(p);
+        int side = (int) Math.sqrt(map.length);
+        BufferedImage drawn = new BufferedImage(side, side, BufferedImage.TYPE_INT_RGB);
+        for (int i = 0; i < map.length; i++) drawn.setRGB(i % side, i / side, net.minecraft.world.level.material.MapColor.getColorFromPackedId(map[i]));
+        javax.imageio.ImageIO.write(drawn, "png", dir.resolve("map.png").toFile());
         int R = p.Rw + 50;
         X0 = p.cx - R;
         Z0 = p.cz - R;
@@ -168,7 +173,7 @@ public final class GPreview {
         System.out.println("blocks per kind " + blocks);
         System.out.println("people " + mobs);
         clash.forEach((k, v) -> System.out.printf("overlap %s: cut away %d, replaced %d, filled %d%n", k, v[0], v[1], v[2]));
-        walk(p, goals);
+        walk(p, gen, goals);
         breach(p);
         if (a.length > 4) {
             light();
@@ -207,7 +212,7 @@ public final class GPreview {
     }
 
     /** Fills every spot a walker can get to from the avenue without breaking or placing blocks, then lists goals (chests, doors, people) out of its reach. */
-    private static void walk(GPlan p, List<Object[]> goals) {
+    private static void walk(GPlan p, KGen gen, List<Object[]> goals) {
         byte[] kind = walkKinds();
         java.util.BitSet seen = new java.util.BitSet(ids.length);
         int[] q = new int[1 << 20];
@@ -254,6 +259,14 @@ public final class GPreview {
             int x = q[i] % W + X0, z = q[i] / W % D + Z0, y = q[i] / up + Y0 - p.F, u = p.u(x, z), v = p.v(x, z);
             if (y < low[0] && Math.hypot(u - GPlan.QUARRY_U, v - GPlan.QUARRY_V) < GPlan.QUARRY_R) low = new int[]{y, u, v};
         }
+        Map<String, Integer> sights = new java.util.TreeMap<>();
+        for (int i = 0; i < tail; i++) {
+            int x = q[i] % W + X0, z = q[i] / W % D + Z0, y = q[i] / up + Y0;
+            String sight = KDeeds.sight(p, p.u(x, z), y - p.F, p.v(x, z), null);
+            if (sight == null && Math.hypot(x - p.cx, z - p.cz) < p.Rc) sight = KDeeds.indoors(gen, new net.minecraft.core.BlockPos(x, y, z));
+            if (sight != null) sights.merge(sight, 1, Integer::sum);
+        }
+        System.out.println("walk: sights " + sights);
         System.out.printf("walk: %d spots reached, lowest in the quarry %d at %d,%d%n", tail, low[0], low[1], low[2]);
         lost.forEach((k, v) -> System.out.printf("OUT OF REACH %s: %d of %d, e.g. %s%n", k, v.size(), all.get(k), v.subList(0, Math.min(9, v.size()))));
     }

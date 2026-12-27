@@ -1,0 +1,22 @@
+{
+  "parent": "terrain-diffusion-mc:underkingdom/throne",
+  "display": {
+    "icon": {
+      "id": "minecraft:ominous_trial_key"
+    },
+    "title": "Crown and Keys",
+    "description": "Get into the royal vault",
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 100
+  }
+}

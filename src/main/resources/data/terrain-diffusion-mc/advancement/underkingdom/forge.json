@@ -1,0 +1,22 @@
+{
+  "parent": "terrain-diffusion-mc:underkingdom/lift",
+  "display": {
+    "icon": {
+      "id": "minecraft:anvil"
+    },
+    "title": "Where Legends Were Made",
+    "description": "Enter the great forge",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 25
+  }
+}

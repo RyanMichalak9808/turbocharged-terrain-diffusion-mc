@@ -1,0 +1,25 @@
+{
+  "parent": "terrain-diffusion-mc:underkingdom/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:leather_boots"
+    },
+    "title": "Guest of the Deep",
+    "description": "See four of the kingdom's sights. You may carry the title Guest",
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 50,
+    "loot": [
+      "terrain-diffusion-mc:underkingdom/title_1"
+    ]
+  }
+}

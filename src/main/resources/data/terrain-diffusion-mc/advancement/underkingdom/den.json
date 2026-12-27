@@ -1,0 +1,22 @@
+{
+  "parent": "terrain-diffusion-mc:underkingdom/people",
+  "display": {
+    "icon": {
+      "id": "minecraft:black_carpet"
+    },
+    "title": "Put the Rug Back",
+    "description": "Find the assassins' den",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 25
+  }
+}

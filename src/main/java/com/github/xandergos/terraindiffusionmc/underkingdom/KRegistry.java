@@ -29,5 +29,6 @@ public final class KRegistry {
                 Identifier.fromNamespaceAndPath(TerrainDiffusionMc.MOD_ID, "underkingdom_grounds"),
                 (StructurePieceType.ContextlessType) GPiece::new);
         KVault.register();
+        KDeeds.register();
     }
 }

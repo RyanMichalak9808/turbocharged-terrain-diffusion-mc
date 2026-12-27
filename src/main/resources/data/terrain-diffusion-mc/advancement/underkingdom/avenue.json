@@ -1,0 +1,22 @@
+{
+  "parent": "terrain-diffusion-mc:underkingdom/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:polished_tuff"
+    },
+    "title": "Between the Kings",
+    "description": "Walk the avenue of kings",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 25
+  }
+}

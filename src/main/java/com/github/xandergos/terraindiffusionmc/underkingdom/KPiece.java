@@ -76,6 +76,7 @@ public class KPiece extends StructurePiece {
         hollow(level, chunkPos);
         if (minY != 0) GGround.place(level, chunkPos, grounds());
         place(level, chunkPos, built, seed);
+        KSculk.grow(level, generator, chunkPos);
     }
 
     private synchronized GPlan grounds() {

@@ -14,9 +14,14 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.placement.FeaturePlacer;
+import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 
@@ -50,6 +55,11 @@ public final class McCompat {
 
     public static StructureStart structureWithPieceAt(StructureManager structures, BlockPos pos, Structure structure) {
         return structures.getStructureWithPieceAt(pos.getX(), pos.getY(), pos.getZ(), structure);
+    }
+
+    /** Places a feature the way natural decoration does: only where the biome lists it. */
+    public static void placeWithBiomeCheck(PlacedFeature feature, WorldGenLevel level, ChunkGenerator generator, RandomSource random, BlockPos pos) {
+        new FeaturePlacer(level, generator).placeWithBiomeCheck(feature, random, pos);
     }
 
     public static boolean isSapling(BlockState state) {

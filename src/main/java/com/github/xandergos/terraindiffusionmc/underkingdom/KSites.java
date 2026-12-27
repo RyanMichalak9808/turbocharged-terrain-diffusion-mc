@@ -38,7 +38,7 @@ public final class KSites {
     public static final Identifier SET_ID = Identifier.fromNamespaceAndPath(TerrainDiffusionMc.MOD_ID, "underkingdom");
     static final int LOOKAHEAD_CHUNKS = 24;
     /** With the grounds a kingdom reaches this many chunks from its centre. */
-    private static final int GROUNDS_CHUNKS = 24;
+    private static final int GROUNDS_CHUNKS = 40;
 
     public record Entry(@Nullable KModel model) {
     }
@@ -135,8 +135,7 @@ public final class KSites {
                 ChunkPos c = p.getPotentialStructureChunk(worldSeed, rx * sp, rz * sp);
                 double dx = c.getMinBlockX() + 8 - mx, dz = c.getMinBlockZ() + 8 - mz, d = dx * dx + dz * dz;
                 if (Math.abs(dx) > reach || Math.abs(dz) > reach || d >= near) continue;
-                // off the axes a kingdom ends well before its farthest point, the road outside the gate
-                if (Math.hypot(dx, dz) > 336 + 60 + size * 0.71 + 40 && Math.min(Math.abs(dx), Math.abs(dz)) > 60 + size / 2.0 + 40) continue;
+                if (Math.hypot(dx, dz) > reach + size * 0.21) continue;
                 if (!eligible(c.x(), c.z())) continue;
                 KModel m = measured(c.x(), c.z()).model();
                 if (m == null) continue;

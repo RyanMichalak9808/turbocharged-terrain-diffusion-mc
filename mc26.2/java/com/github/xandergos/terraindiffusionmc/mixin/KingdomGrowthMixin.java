@@ -3,17 +3,13 @@ package com.github.xandergos.terraindiffusionmc.mixin;
 import com.github.xandergos.terraindiffusionmc.underlands.UnderlandsDecorator;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.MultifaceGrowthFeature;
-import net.minecraft.world.level.levelgen.feature.SculkPatchFeature;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/**
- * No sculk patches, sculk veins or wild lichen in an Underkingdom. A city can lie in the deep dark, where they covered
- * the plaza and left shriekers that call a Warden into the streets.
- */
-@Mixin({SculkPatchFeature.class, MultifaceGrowthFeature.class})
+/** No wild lichen in an Underkingdom, where it covered the walls. Sculk is welcome there (see KSculk). */
+@Mixin(MultifaceGrowthFeature.class)
 public abstract class KingdomGrowthMixin {
     @Inject(method = "place", at = @At("HEAD"), cancellable = true)
     private void terrainDiffusion$notInKingdom(FeaturePlaceContext<?> context, CallbackInfoReturnable<Boolean> cir) {

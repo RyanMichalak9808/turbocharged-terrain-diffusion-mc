@@ -796,6 +796,11 @@ public final class TerrainDiffusionConfig {
         return readBoolean("kingdoms.grounds", true);
     }
 
+    /** Players carry a title in front of their name for the sights of an Underkingdom they have seen (3.26.0). */
+    public static boolean kingdomTitles() {
+        return readBoolean("kingdoms.titles", true);
+    }
+
     /** No Underkingdom starts closer than this to 0,0 (blocks). */
     public static int kingdomMinDistance() {
         return Math.max(0, Math.min(100000, readInt("kingdoms.min_distance", 800)));

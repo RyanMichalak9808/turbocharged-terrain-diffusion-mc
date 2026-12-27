@@ -252,6 +252,8 @@ public final class SettingsCatalog {
         bool("kingdoms.grounds", CAVES, "Great Kingdom grounds", Applies.NEW_CHUNKS,
                 "The land around each Underkingdom: a giant outer wall with a great gate and watchtowers, an avenue of kings, a military base, "
                         + "villages, a quarry and hanging towers, with the great forge and a dungeon below the city.");
+        bool("kingdoms.titles", CAVES, "Underkingdom titles", Applies.NOW,
+                "Players who have seen enough of an Underkingdom carry a title in front of their name (Guest, Citizen, Knight, Heir). Players who are already in a scoreboard team keep it.");
         intSetting("kingdoms.min_distance", CAVES, "Underkingdom distance from spawn", Applies.NEW_CHUNKS, 0, 100000,
                 "No Underkingdom within this many blocks of 0,0, so a new world loads as quickly as before.");
         bool("passes.enabled", OCEANS, "Mountain pass gatehouses", Applies.NEW_CHUNKS,
