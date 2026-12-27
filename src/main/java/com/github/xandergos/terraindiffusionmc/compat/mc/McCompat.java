@@ -1,6 +1,7 @@
 package com.github.xandergos.terraindiffusionmc.compat.mc;
 
 import com.github.xandergos.terraindiffusionmc.TerrainDiffusionMc;
+import com.github.xandergos.terraindiffusionmc.biomev2.ModLayoutRule;
 import com.github.xandergos.terraindiffusionmc.underlands.UnderlandsDensityFunction;
 import com.github.xandergos.terraindiffusionmc.underlands.UnderlandsExclusionFunction;
 import com.github.xandergos.terraindiffusionmc.underlands.UnderlandsMaterialRule;
@@ -36,6 +37,7 @@ public final class McCompat {
         Registry.register(BuiltInRegistries.DENSITY_FUNCTION_TYPE, Identifier.fromNamespaceAndPath(TerrainDiffusionMc.MOD_ID, "underlands"), UnderlandsDensityFunction.CODEC);
         Registry.register(BuiltInRegistries.DENSITY_FUNCTION_TYPE, Identifier.fromNamespaceAndPath(TerrainDiffusionMc.MOD_ID, "underlands_exclusion"), UnderlandsExclusionFunction.CODEC);
         Registry.register(BuiltInRegistries.MATERIAL_RULE_TYPE, Identifier.fromNamespaceAndPath(TerrainDiffusionMc.MOD_ID, "underlands"), UnderlandsMaterialRule.CODEC);
+        Registry.register(BuiltInRegistries.MATERIAL_RULE_TYPE, Identifier.fromNamespaceAndPath(TerrainDiffusionMc.MOD_ID, "mod_layout"), ModLayoutRule.CODEC);
     }
 
     /** Called when the overworld (or its config) loads, before the cave field is configured. */
