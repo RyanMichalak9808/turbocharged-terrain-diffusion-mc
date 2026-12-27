@@ -239,6 +239,11 @@ public final class LocalTerrainProvider {
         return INSTANCE;
     }
 
+    /** Changes whenever cached tiles become invalid (another world, a reload). */
+    public static int cacheEpoch() {
+        return cacheEpoch;
+    }
+
     public static void clearCache() {
         CACHE.clear();
         cacheEpoch++;
