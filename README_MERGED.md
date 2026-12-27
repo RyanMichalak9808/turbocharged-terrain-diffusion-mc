@@ -196,7 +196,8 @@ For the later per-world switches (3.16.x), also on **Create World > Customize** 
 - **Mountain Erosion** on/off: off gives smooth heightmap mountains (no overhangs, couloirs, arches or karst sinkholes).
 - **Caves: Mining strata or Classic:** Mining strata is the strip-mining friendly layout (solid crust shelves, alpine ores, cliff scaffolding; no ravines since 3.16.14). Classic is the plain Turbine caverns.
 - **Mineshaft Towers** yes/no: the elevators work with either cave style.
-- Dedicated servers set the defaults for new worlds with `erosion.enabled`, `caves.mining_strata` and `shafts.towers`.
+- **Biome Layout** (3.18.2): "TTD + mods blended" puts Terralith and Biomes O' Plenty biomes inside matching TTD zones; "Biome mods replace" lets those mods place all biomes on TTD terrain.
+- Dedicated servers set the defaults for new worlds with `erosion.enabled`, `caves.mining_strata`, `shafts.towers` and `biomes.mod_layout`.
 
 See [CHANGELOG.md](CHANGELOG.md) (3.9.0 to 3.16.1) for details.
 

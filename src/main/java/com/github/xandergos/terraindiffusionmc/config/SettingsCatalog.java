@@ -267,6 +267,8 @@ public final class SettingsCatalog {
         bool("worldgen.biome_classifier_v2", WORLD, "Biome Classifier V2", Applies.NEW_WORLDS,
                 "62 ecological and geological zones (reefs, trenches, sea cliffs, salt pans, cloud forests, arêtes ...) on vanilla base biomes, "
                         + "with strata, talus and surface scatter. Existing worlds keep their own setting (older ones are off).");
+        bool("biomes.mod_layout", WORLD, "Biome mods' own layout", Applies.NEW_WORLDS,
+                "New worlds: Terralith / Biomes O' Plenty place all biomes themselves, replacing the Biome Classifier. Off = TTD zones with mod biomes blended in.");
         bool("biomes.modded", WORLD, "Biome mod variants", Applies.RESTART,
                 "With Terralith or Biomes O' Plenty installed, matching V2 zones also grow those mods' biomes. No effect without them.");
         doubleSetting("biomes.modded_share", WORLD, "Biome mod variant share", Applies.RESTART, 0, 1,

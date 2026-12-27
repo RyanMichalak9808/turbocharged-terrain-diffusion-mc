@@ -49,6 +49,8 @@ public final class WorldScaleSettingsScreen extends Screen {
     private boolean erosion;
     private boolean miningStrata;
     private boolean shaftTowers;
+    /** Biome layout: true = the biome mods' own table replaces the classifier. */
+    private boolean modLayout;
     private float scrunch;
     /** True once the player moved the slider; until then it follows the recommendation for the scale. */
     private boolean scrunchTouched;
@@ -94,6 +96,8 @@ public final class WorldScaleSettingsScreen extends Screen {
         this.erosion = style != null ? style.erosion() : TerrainDiffusionConfig.erosionEnabled();
         this.miningStrata = style != null ? style.miningStrata() : TerrainDiffusionConfig.newWorldMiningStrata();
         this.shaftTowers = style != null ? style.shaftTowers() : TerrainDiffusionConfig.shaftTowersEnabled();
+        Boolean pendingLayout = WorldScaleSelectionState.peekPendingModLayout();
+        this.modLayout = pendingLayout != null ? pendingLayout : TerrainDiffusionConfig.newWorldModLayout();
         WorldScaleSelectionState.BiomeChoice pending = WorldScaleSelectionState.peekPendingBiomes();
         if (pending != null) {
             this.compress = pending.compress();
@@ -201,6 +205,18 @@ public final class WorldScaleSettingsScreen extends Screen {
                 .tooltip(Tooltip.create(Component.literal("Use the recommended factor for this world scale.")))
                 .build();
         row(recommendButton);
+        y += ROW_HEIGHT;
+
+        addLabel("Biome Layout", left, y);
+        CycleButton<Boolean> layoutButton = CycleButton.booleanBuilder(
+                        Component.literal("Biome mods replace"), Component.literal("TTD + mods blended"), modLayout)
+                .displayOnlyValue()
+                .create(x, y, CONTROL_WIDTH, 20, Component.literal("Biome Layout"), (b, v) -> modLayout = v);
+        layoutButton.setTooltip(Tooltip.create(Component.literal(
+                "TTD + mods blended: TTD's biome classifier decides, and Terralith / Biomes O' Plenty biomes grow in the "
+                        + "zones that suit them. Biome mods replace: Terralith / Biomes O' Plenty place every biome with "
+                        + "their own layout, on TTD terrain. Without those mods, the second option uses vanilla's layout.")));
+        row(layoutButton);
         y += ROW_HEIGHT;
 
         addLabel("Mountain Erosion", left, y);
@@ -396,6 +412,7 @@ public final class WorldScaleSettingsScreen extends Screen {
         WorldScaleSelectionState.setPendingHorizontal(effectiveHorizontal());
         WorldScaleSelectionState.setPendingBiomes(compress, scrunch);
         WorldScaleSelectionState.setPendingStyle(erosion, miningStrata, shaftTowers);
+        WorldScaleSelectionState.setPendingModLayout(modLayout);
         onClose();
     }
 

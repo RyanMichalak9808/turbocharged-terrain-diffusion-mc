@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.18.1 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.18.2 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -8,12 +8,21 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Minecraft **26.3**, Fabric Loader **0.20.1+**, Fabric API, **Java 25**
 - CUDA build: CUDA 12.x + **cuDNN 8.9.7**, the same as before (GTX 10-series works)
 - Server-side: players with an unmodded (vanilla) client can join. The optional client side adds the in-game settings screen
-- Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer; Terralith, Biomes O' Plenty, Repurposed Structures, Dungeons and Taverns, Incendium, Nullscape (see 3.17.0)
+- Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer; Terralith, Biomes O' Plenty, Repurposed Structures, Dungeons and Taverns, Incendium, Nullscape (see 3.17.0 and 3.18.2)
 
 ## Downloads
-In `releases/3.18.1/26.3/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.18.1-cuda-jar.bat` (NVIDIA) or `get-3.18.1-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.18.1-jars.sh`, then check the jar against `SHA256SUMS-3.18.1.txt`.
+In `releases/3.18.2/26.3/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.18.2-cuda-jar.bat` (NVIDIA) or `get-3.18.2-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.18.2-jars.sh`, then check the jar against `SHA256SUMS-3.18.2.txt`.
+
+## 3.18.2 – Your Biomes, Your Way
+A choice in world setup for how Terralith and Biomes O' Plenty are used. New worlds only.
+- **New "Biome Layout" button on Create World > Customize**, saved with the world:
+  - **TTD + mods blended** (default): what 3.17.0 does. TTD's Biome Classifier V2 places the biomes and the mods' biomes grow as patches inside the zones that suit them.
+  - **Biome mods replace**: the mods place the biomes instead of TTD's classifier. Terralith's full Overworld biome table and Biomes O' Plenty's TerraBlender regions pick every biome, from values TTD works out from its own land: temperature, rainfall, distance to the coast, height, slope and local relief. The terrain, caves, structures and river network stay TTD's, and so do a few special biomes (rivers, mushroom islands, ice spikes). TTD's zone surface palettes are not painted on these worlds, so the mods' own surface blocks show.
+- **Servers:** `biomes.mod_layout=true` makes new worlds use "Biome mods replace". Existing worlds keep what they have.
+- Without a biome mod, "Biome mods replace" uses vanilla's own Overworld biome table; the default stays exactly as before.
+- `/td-regions <x> <z> <radius> <stride> far` lists the biomes the current world's layout gives over a wide area, without generating chunks. On a test world with both mods, a 28 km square had 106 different land biomes in "Biome mods replace".
 
 ## 3.18.1 – No Nagging
 No more experimental warning on Terrain Diffusion worlds. World generation is the same as 3.17.0.
