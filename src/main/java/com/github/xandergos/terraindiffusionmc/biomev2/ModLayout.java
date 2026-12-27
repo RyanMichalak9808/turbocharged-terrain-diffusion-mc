@@ -138,7 +138,12 @@ public final class ModLayout {
             Object settings = access.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(ResourceKey.create(Registries.NOISE_SETTINGS,
                     Identifier.fromNamespaceAndPath("terrain-diffusion-mc", "terrain_diffusion"))).value();
             Class<?> ext = Class.forName("terrablender.worldgen.IExtendedNoiseGeneratorSettings");
-            Class category = Class.forName("terrablender.api.MaterialRuleManager$RuleCategory");
+            Class category;
+            try {
+                category = Class.forName("terrablender.api.MaterialRuleManager$RuleCategory");
+            } catch (ClassNotFoundException e) {
+                category = Class.forName("terrablender.api.SurfaceRuleManager$RuleCategory"); // TerraBlender for Minecraft 26.2
+            }
             ext.getMethod("setRuleCategory", category).invoke(settings, Enum.valueOf(category, "OVERWORLD"));
         } catch (Throwable t) {
             LOG.warn("TerraBlender surface rules not available: {}", t.toString());
