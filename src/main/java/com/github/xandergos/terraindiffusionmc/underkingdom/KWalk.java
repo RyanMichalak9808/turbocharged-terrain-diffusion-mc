@@ -41,7 +41,7 @@ final class KWalk {
         String s = at(x, y, z);
         String n = bare(s);
         if (n.equals("air") || n.equals("water") || n.equals("lantern") || n.equals("lightning_rod")) return true;
-        if (n.endsWith("_door")) return true;
+        if (n.endsWith("_door") || n.endsWith("_banner") || n.equals("ladder")) return true;
         if (n.endsWith("carpet") || n.equals("wheat") || n.equals("carrots") || n.equals("potatoes") || n.equals("beetroots")
                 || n.equals("glow_lichen") || n.equals("spore_blossom") || n.equals("hanging_roots") || n.equals("cave_vines")
                 || n.equals("cave_vines_plant") || n.equals("big_dripleaf_stem") || n.equals("small_dripleaf")) return true;
@@ -89,6 +89,17 @@ final class KWalk {
             long[] s = queue.poll();
             int x = (int) s[0], z = (int) s[1], hs = (int) s[2];
             int feet = Math.floorDiv(hs + 1, 2);
+            // ladders: from a cell beside (or on) one to the floors at its top
+            for (int d = -1; d < 4; d++) {
+                int lx = d < 0 ? x : x + dx[d], lz = d < 0 ? z : z + dz[d];
+                if (!bare(at(lx, feet, lz)).equals("ladder")) continue;
+                int yt = feet;
+                while (bare(at(lx, yt + 1, lz)).equals("ladder")) yt++;
+                for (int e = 0; e < 4; e++) for (int fy = yt; fy <= yt + 1; fy++) {
+                    int tp = top(lx + dx[e], fy - 1, lz + dz[e]);
+                    if (tp != NONE && clear(lx + dx[e], Math.floorDiv(tp + 1, 2), lz + dz[e])) add(lx + dx[e], lz + dz[e], tp);
+                }
+            }
             for (int d = 0; d < 4; d++) {
                 int nx = x + dx[d], nz = z + dz[d];
                 if (Math.hypot(nx - cx, nz - cz) > rad) continue;
@@ -179,6 +190,27 @@ final class KWalk {
             }
             System.out.println("   walk: palace level " + lvl + " (y+" + base + ") reached at " + ok + "/" + tot + " ring points");
         }
+        System.out.println("   decor: " + g.decor.summary());
+        int[] lootAll = new int[16], lootOk = new int[16];
+        c.map.forEach((k, v) -> {
+            if (!bare(c.palette.get(v & KCanvas.IDMASK)).equals("chest")) return;
+            int x = KMap.ux(k), y = KMap.uy(k), z = KMap.uz(k), b = Math.min(15, Math.max(0, (y - g.F) / 4));
+            lootAll[b]++;
+            for (int d = 0; d < 4; d++) for (int e = -2; e <= 1; e++) if (w.reached(x + (d == 0 ? 1 : d == 1 ? -1 : 0), z + (d == 2 ? 1 : d == 3 ? -1 : 0), y + e)) {
+                lootOk[b]++;
+                return;
+            }
+            if (y > g.F + g.G1) System.out.println("   walk: chest out of reach at " + (x - g.cx) + "," + (y - g.F) + "," + (z - g.cz) + " radius " + (int) Math.hypot(x - g.cx, z - g.cz));
+        });
+        int[] near = new int[3];
+        for (int u = -g.rp; u <= g.rp; u++) for (int v = -g.rp; v <= g.rp; v++) for (int l = 0; l < 3; l++) {
+            int a = l == 0 ? g.a1 : g.a3;
+            double rho = KShape.oct(u, v);
+            if (rho > g.well + 0.5 && rho <= a && w.reached(g.cx + u, g.cz + v, g.F + new int[]{g.G1, g.G2, g.G3}[l] + 1)) near[l]++;
+        }
+        System.out.println("   walk: reached floor cells in the keep (first hall, second hall, attic) " + java.util.Arrays.toString(near) + ", well " + g.well + " a1 " + g.a1 + " a3 " + g.a3);
+        System.out.println("   walk: chests by height band (4 blocks) " + java.util.Arrays.toString(lootAll) + ", within reach " + java.util.Arrays.toString(lootOk)
+                + " (G1 " + g.G1 + " G2 " + g.G2 + " G3 " + g.G3 + ")");
         // second flood from the first palace hall (all hall floor cells): does it join the plaza, the bridges and the upper tier?
         KWalk h = new KWalk(c, m, g);
         int hallA = Math.max(g.a1, g.a3);

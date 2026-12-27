@@ -83,6 +83,8 @@ public class KPiece extends StructurePiece {
             if ((val & KCanvas.SOFT) != 0 && !(old.isAir() || old.canBeReplaced() || !old.getFluidState().isEmpty())) continue;
             level.setBlock(p, st, 2);
             if ((val & KCanvas.DOWN) != 0) fillDown(level, p, st, lo);
+            if ((val & KCanvas.UP) != 0) fillUp(level, p, st, hi, 96);
+            else if ((val & KCanvas.FLARE) != 0) fillUp(level, p, st, hi, 8);
             if (st.is(BlockTags.FENCES) || st.is(Blocks.IRON_BARS) || st.is(BlockTags.WALLS) || st.getBlock() instanceof StairBlock || st.is(Blocks.GLASS_PANE)) {
                 level.getChunk(p).markPosForPostProcessing(p.immutable());
             }
@@ -95,6 +97,8 @@ public class KPiece extends StructurePiece {
                 RandomizableContainer.setBlockEntityLootTable(level, rnd, p.immutable(), table);
             } else if (st.getBlock() instanceof net.minecraft.world.level.block.BarrelBlock) {
                 RandomizableContainer.setBlockEntityLootTable(level, rnd, p.immutable(), BARREL_LOOT);
+            } else if (st.getBlock() instanceof net.minecraft.world.level.block.AbstractBannerBlock) {
+                KBanners.paint(level, p);
             }
         }
     }
@@ -149,6 +153,22 @@ public class KPiece extends StructurePiece {
             if (!loose(s)) break;
             level.setBlock(q, st, 2);
         }
+    }
+
+    /**
+     * Continues {@code st} upward from {@code start} to the real cavern roof, if it is within {@code max} blocks. The measured
+     * roof is a 2-block grid cut off at the height scan's limit, so mounts built to it could end short of the rock.
+     */
+    private static void fillUp(WorldGenLevel level, BlockPos start, BlockState st, int hi, int max) {
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        int y = start.getY() + 1, end = Math.min(hi, start.getY() + max + 1);
+        while (y <= end) {
+            BlockState s = level.getBlockState(q.set(start.getX(), y, start.getZ()));
+            if (!(s.isAir() || !s.getFluidState().isEmpty() || s.canBeReplaced() || s.is(Blocks.POINTED_DRIPSTONE))) break;
+            y++;
+        }
+        if (y > end) return;
+        while (--y > start.getY()) level.setBlock(q.set(start.getX(), y, start.getZ()), st, 2);
     }
 
     static boolean loose(BlockState s) {

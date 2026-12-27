@@ -1,0 +1,155 @@
+// Builds the mod for Minecraft 26.2 from the same sources (-Pmc=26.2). See mc26.2/README.md.
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import java.security.MessageDigest
+
+def overlay = file('mc26.2/java')
+def base = file('src/main/java')
+def lock = file('mc26.2/ported-from.sha256')
+def removed = file('mc26.2/removed.txt').readLines()*.trim().findAll { it && !it.startsWith('#') }
+def replaced = fileTree(overlay).files.collect { overlay.toPath().relativize(it.toPath()).toString().replace('\\', '/') }.sort()
+def merged = layout.buildDirectory.dir('merged/java')
+
+def sha = { File f ->
+    // Line endings do not matter (Windows checkouts).
+    MessageDigest.getInstance('SHA-256').digest(f.getText('UTF-8').replace('\r\n', '\n').getBytes('UTF-8')).encodeHex().toString()
+}
+def currentLock = {
+    (removed + replaced).findAll { new File(base, it).isFile() }.sort().collect { "${sha(new File(base, it))}  ${it}" }
+}
+
+tasks.register('mc262Accept') {
+    group = 'verification'
+    description = 'Records that the 26.2 copies in mc26.2/java match the current 26.3 sources.'
+    doLast { lock.text = currentLock().join('\n') + '\n' }
+}
+
+tasks.register('mc262Check') {
+    group = 'verification'
+    description = 'Fails if a 26.3 file changed after its 26.2 copy was made.'
+    mustRunAfter 'mc262Accept'
+    doLast {
+        def old = lock.isFile() ? lock.readLines() : []
+        def stale = (currentLock() - old).collect { it.split('  ', 2)[1] }
+        if (stale) {
+            throw new GradleException("These files changed for 26.3 but their Minecraft 26.2 copies (mc26.2/java) were not updated:\n  "
+                    + stale.join('\n  ') + "\nPort the change, then run: ./gradlew mc262Accept -Pmc=26.2")
+        }
+    }
+}
+
+tasks.register('mergeMc262Sources', Sync) {
+    dependsOn 'mc262Check'
+    into merged
+    from(base) {
+        exclude replaced
+        exclude removed
+        // Vanilla has this class in 26.3 only; the 26.2 build carries its own.
+        filter { String line ->
+            line == 'import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;'
+                    ? 'import com.github.xandergos.terraindiffusionmc.world.DensityVolume;' : line
+        }
+    }
+    from overlay
+    filteringCharset = 'UTF-8'
+}
+
+sourceSets.main.java.srcDirs = [merged]
+sourceSets.main.resources.srcDir 'mc26.2/resources'
+tasks.named('compileJava') { dependsOn 'mergeMc262Sources' }
+tasks.matching { it.name == 'sourcesJar' }.configureEach { dependsOn 'mergeMc262Sources' }
+
+// ---- 26.3 JSON to 26.2 JSON ------------------------------------------------------------------
+
+def blockState = { s ->
+    if (s instanceof String) return [Name: s]
+    def o = [Name: s.id]
+    if (s.properties) o.Properties = s.properties
+    o
+}
+
+def density
+density = { o ->
+    if (o instanceof List) return o.collect { density(it) }
+    if (!(o instanceof Map)) return o
+    switch (o.type) {
+        case 'minecraft:interpolated':
+            if (o.cell_size_xz != 4 || o.cell_size_y != 8) throw new GradleException("26.2 interpolates in 4x8x4 cells only: ${o}")
+            return [type: o.type, argument: density(o.input)]
+        case ['minecraft:add', 'minecraft:mul', 'minecraft:min', 'minecraft:max']:
+            return [type: o.type, argument1: density(o.left), argument2: density(o.right)]
+    }
+    o.collectEntries { k, v -> [k, density(v)] }
+}
+
+def surface
+surface = { o ->
+    if (o instanceof List) return o.collect { surface(it) }
+    if (!(o instanceof Map)) return o
+    if (o.type == 'minecraft:block') return [type: o.type, result_state: blockState(o.result_state)]
+    // The 26.2 rule reads the cave field directly instead of through density functions.
+    if (o.type == 'terrain-diffusion-mc:underlands') return [type: o.type]
+    o.collectEntries { k, v ->
+        if (v == 'minecraft:overworld/surface') return [k, [type: 'terrain-diffusion-mc:overworld_surface']]
+        if (k == 'then_run' && v instanceof String) throw new GradleException("26.2 has no named surface rules: ${v}")
+        [k, surface(v)]
+    }
+}
+
+def noiseSettings = { d ->
+    def router = d.noise_router, aquifer = d.aquifers
+    [
+            aquifers_enabled: aquifer != null, default_block: blockState(d.default_block), default_fluid: blockState(d.default_fluid),
+            disable_mob_generation: d.disable_mob_generation, legacy_random_source: d.legacy_random_source,
+            noise: d.noise + [size_horizontal: 1, size_vertical: 2],
+            noise_router: [
+                    barrier: density(aquifer.barrier), continents: router.continents,
+                    // 26.2 keeps aquifers out where erosion < -0.225 and depth > 0.9; that stands in for 26.3's "exclusion".
+                    depth: density(aquifer.exclusion), erosion: -1.0,
+                    // 26.2 adds the structure beardifier once on top of final_density, so take one off here.
+                    final_density: [type: 'minecraft:add', argument1: density(router.final_density),
+                                    argument2: [type: 'minecraft:mul', argument1: -1.0, argument2: [type: 'minecraft:beardifier']]],
+                    fluid_level_floodedness: density(aquifer.fluid_level_floodedness), fluid_level_spread: density(aquifer.fluid_level_spread),
+                    lava: density(aquifer.lava), preliminary_surface_level: density(router.chunk_surface_level),
+                    ridges: router.ridges, temperature: router.temperature, vegetation: router.vegetation,
+                    vein_gap: 0, vein_ridged: 0, vein_toggle: 0
+            ],
+            ore_veins_enabled: false, sea_level: d.sea_level, spawn_target: d.spawn_target, surface_rule: surface(d.material_rule)
+    ]
+}
+
+/** Loot: "modifier" (one or a list, keyed "type") was "functions" (a list, keyed "function"); "condition" was "conditions". */
+def loot
+loot = { o ->
+    if (o instanceof List) return o.collect { loot(it) }
+    if (!(o instanceof Map)) return o
+    def out = [:]
+    o.each { k, v ->
+        if (k == 'modifier') {
+            out.functions = (v instanceof List ? v : [v]).collect { m -> def f = loot(m); [function: f.remove('type')] + f }
+        } else if (k == 'condition' && v instanceof Map) {
+            out.conditions = [v].collect { m -> def c = loot(m); [condition: c.remove('type')] + c }
+        } else {
+            out[k] = loot(v)
+        }
+    }
+    out
+}
+
+processResources {
+    inputs.file('gradle/mc-26.2.gradle')
+    doLast {
+        def write = { File f, o -> f.setText(JsonOutput.prettyPrint(JsonOutput.toJson(o)), 'UTF-8') }
+        def convert = { String pattern, Closure c ->
+            fileTree(destinationDir).matching { include pattern }.each { f -> write(f, c(new JsonSlurper().parse(f, 'UTF-8'))) }
+        }
+        convert('data/*/worldgen/noise_settings/*.json', noiseSettings)
+        convert('data/*/worldgen/density_function/**/*.json', density)
+        convert('data/*/loot_table/**/*.json', loot)
+        convert('terrain-diffusion-mc.mixins.json') { m ->
+            m.mixins = (m.mixins - ['MaterialRuleContextAccessor', 'MaterialSystemMixin'] + ['NoiseChunkAccessor', 'SurfaceContextMixin', 'SurfaceSystemMixin']).sort()
+            m
+        }
+        convert('fabric.mod.json') { m -> m + [accessWidener: 'terrain-diffusion-mc.accesswidener'] }
+    }
+}

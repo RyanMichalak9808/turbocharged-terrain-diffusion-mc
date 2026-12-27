@@ -79,7 +79,7 @@ public final class ShaftEncounters {
     static @Nullable ShaftLayout towerAt(ServerLevel level, BlockPos pos) {
         Structure structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getValue(ShaftRegistry.TOWER_ID);
         if (structure == null) return null;
-        StructureStart start = level.structureManager().getStructureWithPieceAt(pos.getX(), pos.getY(), pos.getZ(), structure);
+        StructureStart start = com.github.xandergos.terraindiffusionmc.compat.mc.McCompat.structureWithPieceAt(level.structureManager(), pos, structure);
         if (start == null || !start.isValid()) return null;
         for (StructurePiece piece : start.getPieces()) {
             if (piece instanceof ShaftTowerPiece t && piece.getBoundingBox().isInside(pos)) return t.layout();

@@ -321,7 +321,9 @@ final class KPalace {
                     int x = cx + u, z = cz + v;
                     int rel = y - y0;
                     if (wall) {
-                        c.set(x, y, z, rel % 7 == 3 || rel % 7 == 4 ? "waxed_weathered_cut_copper" : "polished_blackstone_bricks");
+                        String mat = rel % 7 == 3 || rel % 7 == 4 ? "waxed_weathered_cut_copper" : "polished_blackstone_bricks";
+                        if (y == yTop - 1) c.up(x, y, z, "polished_blackstone_bricks");
+                        else c.set(x, y, z, mat);
                     } else if (rel == 0) {
                         c.set(x, y, z, "campfire[lit=true,signal_fire=true]");
                     } else {
@@ -338,7 +340,10 @@ final class KPalace {
                 for (int v = -rr; v <= rr; v++) {
                     double r = Math.hypot(u, v);
                     if (r > rr + 0.3 || r < rr - 1.2) continue;
-                    c.set(cx + u, yTop - j, cz + v, j % 2 == 0 ? "deepslate_tiles" : "polished_blackstone_bricks");
+                    String mat = j % 2 == 0 ? "deepslate_tiles" : "polished_blackstone_bricks";
+                    // 3.22.0: the walls run on to the real roof; the wide rings follow it over short gaps
+                    if (r > 2.0 && r <= 3.2) c.up(cx + u, yTop - j, cz + v, mat);
+                    else c.flare(cx + u, yTop - j, cz + v, mat);
                 }
             }
         }
@@ -367,9 +372,12 @@ final class KPalace {
                         }
                     }
                 }
-                c.set(x0, top, z0, "polished_blackstone_bricks");
+                c.up(x0, top, z0, "polished_blackstone_bricks");
                 // flare at the roof and a cap of smoke
-                for (int u = -2; u <= 2; u++) for (int v = -2; v <= 2; v++) c.set(x0 + u, top - 1, z0 + v, "polished_blackstone_bricks");
+                for (int u = -2; u <= 2; u++) for (int v = -2; v <= 2; v++) {
+                    if (Math.abs(u) < 2 && Math.abs(v) < 2) c.up(x0 + u, top - 1, z0 + v, "polished_blackstone_bricks");
+                    else c.flare(x0 + u, top - 1, z0 + v, "polished_blackstone_bricks");
+                }
                 c.set(x0, F + G3 + 3, z0, "campfire[lit=true]");
             }
         }
@@ -402,7 +410,11 @@ final class KPalace {
                 }
                 // anchor plate in the rock
                 int ax = (int) Math.round(x1), az = (int) Math.round(z1);
-                for (int u = -2; u <= 2; u++) for (int v = -2; v <= 2; v++) for (int y = y1 - 1; y <= y1 + 3; y++) c.set(ax + u, y, az + v, "polished_blackstone_bricks");
+                for (int u = -2; u <= 2; u++) for (int v = -2; v <= 2; v++) for (int y = y1 - 1; y <= y1 + 3; y++) {
+                    if (y < y1 + 3) c.set(ax + u, y, az + v, "polished_blackstone_bricks");
+                    else if (Math.abs(u) < 2 && Math.abs(v) < 2) c.up(ax + u, y, az + v, "polished_blackstone_bricks");
+                    else c.flare(ax + u, y, az + v, "polished_blackstone_bricks");
+                }
             }
         }
     }

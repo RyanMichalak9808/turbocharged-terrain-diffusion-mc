@@ -6,10 +6,8 @@ import com.github.xandergos.terraindiffusionmc.biome.TerrainBiomeSettlement;
 import com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig;
 import com.github.xandergos.terraindiffusionmc.pipeline.LocalTerrainProvider;
 import com.github.xandergos.terraindiffusionmc.pipeline.LocalTerrainProvider.HeightmapData;
-import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.QuartPos;
@@ -17,14 +15,9 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Biomes;
-import net.minecraft.world.level.biome.Climate;
-import net.minecraft.world.level.levelgen.RandomState;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -32,7 +25,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 /**
@@ -41,7 +33,7 @@ import java.util.stream.Stream;
  * (https://github.com/derekvawdrey/terrain-diffusion-plus, MIT), adapted to the 26.3 biome
  * resolver API, with coarse-map far lookups for biome searches.
  */
-public class TerrainDiffusionBiomeSource extends BiomeSource {
+public class TerrainDiffusionBiomeSource extends FarLookupBiomeSource {
     public static final MapCodec<TerrainDiffusionBiomeSource> CODEC = RecordCodecBuilder.mapCodec((instance) ->
             instance.group(
                     RegistryOps.retrieveGetter(Registries.BIOME)
@@ -148,41 +140,8 @@ public class TerrainDiffusionBiomeSource extends BiomeSource {
         return possibleBiomes.stream();
     }
 
-    /**
-     * Biome searches (stronghold ring placement, {@code /locate biome}) probe far from anything
-     * generated; answer them from the coarse map instead of building tiles. See
-     * {@link LocalTerrainProvider#beginFarLookup()}.
-     */
-    @Override
-    public Pair<BlockPos, Holder<Biome>> findBiomeHorizontal(int originX, int originY, int originZ, int searchRadius,
-                                                             int skipSteps, Predicate<Holder<Biome>> allowed,
-                                                             RandomSource random, boolean findClosest, RandomState randomState) {
-        LocalTerrainProvider.beginFarLookup();
-        try {
-            return super.findBiomeHorizontal(originX, originY, originZ, searchRadius, skipSteps, allowed, random, findClosest, randomState);
-        } finally {
-            LocalTerrainProvider.endFarLookup();
-        }
-    }
-
-    @Override
-    public Pair<BlockPos, Holder<Biome>> findClosestBiome3d(BlockPos origin, int searchRadius, int sampleResolutionHorizontal,
-                                                            int sampleResolutionVertical, Predicate<Holder<Biome>> allowed,
-                                                            RandomState randomState, LevelReader level) {
-        LocalTerrainProvider.beginFarLookup();
-        try {
-            return super.findClosestBiome3d(origin, searchRadius, sampleResolutionHorizontal, sampleResolutionVertical, allowed, randomState, level);
-        } finally {
-            LocalTerrainProvider.endFarLookup();
-        }
-    }
-
-    @Override
-    public BiomeResolver createResolver(Climate.Sampler sampler) {
-        return this::getNoiseBiome;
-    }
-
     /** Resolves the biome at a quart position from the generated biome map; climate noise is not used. */
+    @Override
     public Holder<Biome> getNoiseBiome(int x, int y, int z) {
         requireBiomeIndexMap();
         Holder<Biome>[] byIndex = biomeByIndex;

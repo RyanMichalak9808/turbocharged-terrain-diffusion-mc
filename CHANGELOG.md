@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.18.2 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.22.0 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -8,12 +8,29 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Minecraft **26.3**, Fabric Loader **0.20.1+**, Fabric API, **Java 25**
 - CUDA build: CUDA 12.x + **cuDNN 8.9.7**, the same as before (GTX 10-series works)
 - Server-side: players with an unmodded (vanilla) client can join. The optional client side adds the in-game settings screen
-- Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer; Terralith, Biomes O' Plenty, Repurposed Structures, Dungeons and Taverns, Incendium, Nullscape (see 3.17.0 and 3.18.2)
+- Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer; Terralith, Biomes O' Plenty, Repurposed Structures, Dungeons and Taverns, Incendium, Nullscape (see 3.17.0 and 3.22.0)
 
 ## Downloads
-In `releases/3.18.2/26.3/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.18.2-cuda-jar.bat` (NVIDIA) or `get-3.18.2-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.18.2-jars.sh`, then check the jar against `SHA256SUMS-3.18.2.txt`.
+In `releases/3.22.0/26.3/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.22.0-cuda-jar.bat` (NVIDIA) or `get-3.22.0-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.22.0-jars.sh`, then check the jar against `SHA256SUMS-3.22.0.txt`.
+
+## 3.22.0 – Raise the Rafters
+A fuller, better anchored Underkingdom keep. New worlds only.
+- **Chain mounts and chimneys reach the cavern roof.** The city measures the cavern roof on a coarse grid, and the measurement stops at a fixed height, so the blocks the four chain trusses hang from, the four chimneys and the big central flue often ended 1-30 blocks below the real rock. They now continue upward to the actual roof when each chunk is built. Wide rims follow the roof over short gaps only, so a tall gap gets a pillar and not a solid drum.
+- **Loot on the upper levels.** New chests in both keep halls, in a new attic treasury under the copper roof, on the roof deck, and in the two upper galleries of the ring wall: 17-24 more per city. Keep chests use the palace loot table and gallery chests the wall tower one.
+- **A way up.** The space under the keep's roof used to be empty and unreachable. A stair (a ladder in small keeps) now leads from the second hall into it, and larger keeps have a ladder from there to the roof deck.
+- **Decorated keep.** Patterned banners in the halls, around the atrium and on the outer walls, orange standards on the roof parapet, red carpets, chandeliers, and furniture by wing in larger keeps: an armory, a library, a feast hall and a treasury. Guard banners hang in the wall galleries. All of it is vanilla blocks, so vanilla clients see it.
+- **Short bridges are walkable.** In the smallest cities the bridges between keep and wall arched too steeply to climb; their height now depends on their length.
+
+## 3.20.1 – Straight to CPU
+Only the CPU build changes. Terrain is the same as before.
+- **The CPU build no longer tries CUDA, DirectML and CoreML.** It used to look for a GPU it cannot use at every model load, fail three times, and with `inference.offload_models=true` (the default) load the model from disk again at every switch between models. It now goes straight to the CPU, loads the three terrain models once and keeps them in memory. The four "not available" warnings at startup are gone.
+- **About 15% faster in the test:** 1,089 chunks (seed 12345, 4 cores, Chunky and C2ME) took 1:59 instead of 2:20.
+- **It uses more RAM:** the three models stay loaded, so the server's peak in that test was 9.1 GB instead of 6.2 GB.
+- On macOS the CPU build still tries CoreML, unless `inference.device=cpu` is set.
+- CUDA and Windows (DirectML) builds behave the same as 3.18.2. The GPU loader file was not changed.
+- Versions 3.19.0 and 3.20.0 are kept for other updates in progress.
 
 ## 3.18.2 – Your Biomes, Your Way
 A choice in world setup for how Terralith and Biomes O' Plenty are used. New worlds only.
