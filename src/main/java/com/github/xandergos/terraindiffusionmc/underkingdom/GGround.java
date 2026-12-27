@@ -94,6 +94,7 @@ final class GGround {
             int y0 = Math.max(lo, p.F + (int) r[4] - 21), y1 = p.F + (int) r[5] + 21;
             for (int x = x0; x < x0 + 16; x++) for (int z = z0; z < z0 + 16; z++) {
                 int top = Math.min(y1, p.carved(x, z) ? p.ground(x, z) - 1 : Math.hypot(x - p.cx, z - p.cz) <= p.Rc + 2 ? p.F - 2 : y1);
+                if (r.length > 7) top = Math.min(top, p.land(x, z) - 4);
                 BlockState last = Blocks.DEEPSLATE.defaultBlockState();
                 for (int y = y0; y <= top; y++) {
                     BlockState s = level.getBlockState(q.set(x, y, z));

@@ -94,6 +94,7 @@ final class GCanvas extends KCanvas {
             case "@green" -> r < 0.5 ? "tuff" : r < 0.75 ? "gravel" : r < 0.9 ? "cobbled_deepslate" : "hay_block[axis=y]";
             // rock that nobody shaped
             case "@wild" -> r < 0.62 ? "deepslate" : r < 0.8 ? "tuff" : r < 0.93 ? "cobbled_deepslate" : "blackstone";
+            case "@isle" -> r < 0.55 ? "stone" : r < 0.78 ? "andesite" : r < 0.92 ? "cobblestone" : "tuff";
             default -> m;
         };
     }

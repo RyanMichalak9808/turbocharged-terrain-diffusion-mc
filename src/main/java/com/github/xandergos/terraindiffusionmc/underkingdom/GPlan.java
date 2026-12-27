@@ -21,7 +21,9 @@ final class GPlan {
     /** Depth the plaza needs above the world floor for the forge and the dungeon. */
     static final int LOWER_DEPTH = 46;
     /** No part of a kingdom is farther from its centre than this. */
-    static final int REACH = 700;
+    static final int REACH = 780;
+    /** Highest layer of the sea. */
+    static final int SEA = 62;
 
     final int cx, cz, F, Rc, gate, minY;
     /** Centre and half size of the city piece's box. */
@@ -47,6 +49,8 @@ final class GPlan {
     /** Radius of the forge hall and its centre west of the plaza, under the royal vault. */
     static final int FORGE_R = 54, FORGE_WEST = 16;
     final int quarryFloor;
+    /** The way in from the sea, or null for a kingdom under dry land. */
+    final GRiver river;
 
     final List<GPart> parts = new ArrayList<>();
     private final int salt;
@@ -76,6 +80,7 @@ final class GPlan {
             forgeFloor = deep ? -62 : -(avail - 3 - levelHeight);
         } else forgeFloor = levels = levelHeight = 0;
         quarryFloor = Math.max(-104, -avail);
+        river = GRiver.find(this);
         layout();
     }
 
@@ -195,6 +200,10 @@ final class GPlan {
         pad(GHalls.CRAFT_U, GHalls.CRAFT_V, 60, 0);
         pad(-54, GHalls.CRAFT_V, 42, 0);
         pad(GHalls.MAGE_U, GHalls.MAGE_V, 22, 0);
+        if (river != null) {
+            pad(river.side * GRiver.PORT_U, GRiver.PORT_V, GRiver.PORT_R + 12, 0);
+            road(0, GRiver.PORT_V - 4, river.side * (GRiver.PORT_U - 28), GRiver.PORT_V - 4, 4);
+        }
         GCeiling.layout(this);
         GWall.layout(this);
         GAvenue.layout(this);
@@ -211,7 +220,7 @@ final class GPlan {
         GRail.layout(this);
         GHalls.layout(this);
         GGardens.layout(this);
-        GRiver.layout(this);
+        if (river != null) river.layout(this);
         GWilds.layout(this);
     }
 
@@ -261,6 +270,8 @@ final class GPlan {
         if (v > 0) {
             e = Math.max(e, 48 + rough - Math.hypot(u, v - (Rw + 62)));
             if (v < Rw + 180) e = Math.max(e, 10 + rough * 0.35 - Math.abs(u));
+            if (river != null && v > Rw - 10) e = Math.max(e, Math.max(GRiver.PORT_R + rough - Math.hypot(u - river.side * GRiver.PORT_U, v - GRiver.PORT_V),
+                    15 + rough * 0.4 - segment(u, v, new double[]{0, Rw + 70, river.side * GRiver.PORT_U, GRiver.PORT_V})));
         }
         return e;
     }
@@ -361,6 +372,16 @@ final class GPlan {
             roof.put(k, v = s - 18);
         }
         return v;
+    }
+
+    /** The natural surface at a point, or a little below it: the bed of the sea where there is water. */
+    int land(int x, int z) {
+        int gx = Math.floorDiv(x, 16), gz = Math.floorDiv(z, 16);
+        return 18 + Math.min(Math.min(roofLimit(gx, gz), roofLimit(gx + 1, gz)), Math.min(roofLimit(gx, gz + 1), roofLimit(gx + 1, gz + 1)));
+    }
+
+    int surface(int x, int z) {
+        return surface.applyAsInt(x, z);
     }
 
     /** Roof level (Y of the highest air block) before any natural cavern above it. */

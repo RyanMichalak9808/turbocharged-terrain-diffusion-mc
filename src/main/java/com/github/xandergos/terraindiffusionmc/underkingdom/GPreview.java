@@ -61,7 +61,7 @@ public final class GPreview {
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
         UnderlandsLayout layout = UnderlandsLayout.of(scale, UnderlandsLayout.minYForScale(scale));
-        int surface = 90;
+        int surface = System.getenv("SURF") == null ? 90 : Integer.parseInt(System.getenv("SURF"));
         KSampler.Field f = KPreview.field(new UnderlandsSeed(12345L, layout, true), new MiningStrata(12345L, layout, MiningStrata.Options.ALL, (x, z) -> surface));
         KModel m = null;
         for (int i = 0, n = 0; i < 60 && n <= want; i++) {
@@ -73,23 +73,26 @@ public final class GPreview {
         KGen gen = KGen.of(m, seed);
         String only = System.getenv("ONLY");
         GPlan p = GPlan.of(gen, m.gate, layout.minY(), (x, z) -> surface);
+        if (p.river != null) System.out.printf("river: side %d, a drop every %d blocks, %d runs, sea at %d,%d%n", p.river.side, p.river.step, p.river.runs.size(), p.river.seaU, p.river.seaV);
         System.out.printf("kingdom %d,%d F %d Rc %d Rw %d gate %s depth %d forge %d dungeon %d x %d quarry %d parts %d%n", p.cx, p.cz, p.F, p.Rc, p.Rw, P.DIRS[p.gate], p.F - p.minY,
                 p.forgeFloor, p.levels, p.levelHeight, p.quarryFloor, p.parts.size());
         int R = p.Rw + 50;
         X0 = p.cx - R;
         Z0 = p.cz - R;
         Y0 = p.minY;
-        X0 -= p.gate == 3 ? 90 : 0;
-        Z0 -= p.gate == 0 ? 90 : 0;
-        W = 2 * R + 1 + ((p.gate & 1) == 1 ? 90 : 0);
-        D = 2 * R + 1 + ((p.gate & 1) == 0 ? 90 : 0);
-        H = p.F + 140 - Y0;
+        int out = p.river == null ? 90 : 290;
+        X0 -= p.gate == 3 ? out : 0;
+        Z0 -= p.gate == 0 ? out : 0;
+        W = 2 * R + 1 + ((p.gate & 1) == 1 ? out : 0);
+        D = 2 * R + 1 + ((p.gate & 1) == 0 ? out : 0);
+        H = Math.max(p.F + 140, p.river == null ? 0 : GPlan.SEA + 40) - Y0;
         ids = new short[W * D * H];
         id("air");
         short rock = id("deepslate"), tuff = id("tuff"), bed = id("bedrock");
         Arrays.fill(ids, rock);
         for (int x = X0; x < X0 + W; x++) for (int z = Z0; z < Z0 + D; z++) {
             for (int y = Y0; y < Y0 + 5; y++) ids[at(x, y, z)] = bed;
+            if (surface < GPlan.SEA) for (int y = surface; y < Y0 + H; y++) ids[at(x, y, z)] = y > GPlan.SEA ? 0 : id("water[level=0]");
             if (p.carved(x, z)) {
                 int g = p.ground(x, z), r = Math.min(p.roof(x, z), Y0 + H - 1);
                 ids[at(x, g, z)] = id(p.cover(x, z));
