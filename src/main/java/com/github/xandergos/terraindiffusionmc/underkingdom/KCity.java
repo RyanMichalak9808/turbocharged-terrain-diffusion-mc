@@ -87,7 +87,9 @@ final class KCity {
                     if (avenue && (Math.abs(u) <= 5 || Math.abs(v) <= 5)) continue;  // the bridge handles it
                     c.air(x, F, z);
                     for (int k = 1; k <= canalDepth; k++) c.set(x, F - k, z, fluid);
-                    c.set(x, F - canalDepth - 1, z, ((x + z) & 1) == 0 ? "deepslate_bricks" : "cracked_deepslate_bricks");
+                    // lamps in the bed make a water canal glow; lava does so by itself
+                    boolean lamp = !g.lava && Math.floorMod(x, 4) == 0 && Math.floorMod(z, 4) == 0;
+                    c.set(x, F - canalDepth - 1, z, lamp ? "sea_lantern" : ((x + z) & 1) == 0 ? "deepslate_bricks" : "cracked_deepslate_bricks");
                 } else if (r >= ri - 1 && r < ri || r > ro && r <= ro + 1) {
                     // quay wall, weathered at the water line
                     for (int k = -canalDepth - 1; k <= 0; k++) c.set(x, F + k, z, k >= -1 ? "mossy_stone_bricks" : g.h3(x, k, z, 2) < 0.4 ? "cracked_deepslate_bricks" : "deepslate_bricks");
@@ -169,7 +171,7 @@ final class KCity {
                     String m = aq == 4 ? "tuff_bricks" : aq == 0 ? "waxed_cut_copper" : ((p + q) & 1) == 0 ? "polished_blackstone_bricks" : "polished_tuff";
                     c.set(x, F, z, m);
                     // lamp posts at the edges
-                    if (aq == 5 && p % 9 == 4) {
+                    if (aq == 4 && p % 8 == 4 && p < g.wallIn - 1) {
                         for (int k = 1; k <= 3; k++) c.set(x, F + k, z, "polished_blackstone_brick_wall");
                         c.set(x, F + 4, z, P.lantern(false));
                     }

@@ -173,7 +173,7 @@ final class KHouses {
                     if (corner) continue;
                     boolean win = (y == 3 || y == 8) && ((x - x0 + z - z0) % 3 == 1);
                     if (win) {
-                        c.set(x, F + y, z, "glass_pane");
+                        c.set(x, F + y, z, g.h3(x, F + y, z, 61) < 0.5f ? "yellow_stained_glass_pane" : "glass_pane");
                     }
                 }
             }
@@ -201,7 +201,11 @@ final class KHouses {
         boolean[][] hole = new boolean[w][d];
         markUsed(used, x0, z0, w, d, inX, inZ);
         markUsed(used, x0, z0, w, d, inX - ox, inZ - oz);
-        if (stories == 2) upstairs(x0, z0, w, d, used, hole);
+        if (stories == 2) {
+            upstairs(x0, z0, w, d, used, hole);
+            // light behind the ground floor windows too, clear of the stairwell
+            if (!hole[mx - x0][mz - z0]) c.set(mx, F + 4, mz, P.lantern(true));
+        }
         // bed in a far corner against a wall, then the chest and the barrel against walls
         int[] bed = pickBed(x0, z0, w, d, used, inX, inZ);
         if (bed != null) {

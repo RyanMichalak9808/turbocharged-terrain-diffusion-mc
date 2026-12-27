@@ -18,7 +18,7 @@ final class KShape {
     }
 
     static void clear(KCanvas c, int x0, int y0, int z0, int x1, int y1, int z1) {
-        box(c, x0, y0, z0, x1, y1, z1, "air");
+        box(c, x0, y0, z0, x1, y1, z1, "minecraft:air");
     }
 
     /** Octagon "radius": the apothem of the regular octagon through the point (axis-aligned cardinal facets). */

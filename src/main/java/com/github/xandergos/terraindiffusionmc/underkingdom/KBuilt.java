@@ -22,10 +22,17 @@ public final class KBuilt {
 
     public final String[] palette;
     private final Map<Long, ChunkData> chunks;
+    private final List<KCanvas.Being> mobs;
 
-    private KBuilt(String[] palette, Map<Long, ChunkData> chunks) {
+    private KBuilt(String[] palette, Map<Long, ChunkData> chunks, List<KCanvas.Being> mobs) {
         this.palette = palette;
         this.chunks = chunks;
+        this.mobs = mobs;
+    }
+
+    /** The people that stand in a chunk. */
+    List<KCanvas.Being> mobs(int chunkX, int chunkZ) {
+        return mobs.stream().filter(m -> m.x() >> 4 == chunkX && m.z() >> 4 == chunkZ).toList();
     }
 
     public ChunkData chunk(int chunkX, int chunkZ) {
@@ -80,6 +87,6 @@ public final class KBuilt {
             }
             out.put(e.getKey(), new ChunkData(pos, val));
         }
-        return new KBuilt(canvas.palette.toArray(new String[0]), out);
+        return new KBuilt(canvas.palette.toArray(new String[0]), out, List.copyOf(canvas.mobs));
     }
 }
