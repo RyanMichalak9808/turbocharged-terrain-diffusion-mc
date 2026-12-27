@@ -352,7 +352,7 @@ final class KDecor {
             case 0 -> new String[][]{{"anvil" + d}, {"smithing_table", "candle[candles=2,lit=true]"}, {"grindstone[face=floor,facing=" + P.DIRS[f] + "]"},
                     {"chiseled_polished_blackstone", "waxed_exposed_copper_golem_statue" + d}, {"blast_furnace[facing=" + P.DIRS[f] + ",lit=true]"}};
             case 1 -> new String[][]{{"bookshelf", KHistory.shelf(f), "bookshelf"}, {"bookshelf", "bookshelf", "candle[candles=4,lit=true]"},
-                    {"bookshelf", "bookshelf", "bookshelf"}, {"lectern" + d}, {"cartography_table", "candle[candles=1,lit=true]"}};
+                    {"bookshelf", "bookshelf", "bookshelf"}, {"lectern" + d}, {"crafting_table", "candle[candles=1,lit=true]"}};
             case 2 -> new String[][]{{"dark_oak_fence", "red_carpet"}, {"smoker[facing=" + P.DIRS[f] + ",lit=true]"}, {"crafting_table", "cake"},
                     {"barrel[facing=up,open=false]"}, {"dark_oak_planks", "candle[candles=3,lit=true]"}};
             default -> new String[][]{{"decorated_pot" + d}, {"chiseled_polished_blackstone", "amethyst_cluster[facing=up]"}, {"gilded_blackstone", "soul_lantern[hanging=false]"},
@@ -436,7 +436,7 @@ final class KDecor {
         }
         if (mapFits()) for (int d = m - 1; d <= m + 1; d++) for (int h = 0; h < 5; h++) room(3, 9, h, d, h == 0 || h == 4 ? "dark_oak_planks" : "white_wool");
         for (int s = -1; s <= 1; s += 2) {
-            room(3, 5 * s, 0, m + 4, "cartography_table");
+            room(3, 5 * s, 0, m + 4, "crafting_table");
             room(3, 6 * s, 0, m + 4, "lectern[facing=south" + (s < 0 ? ",has_book=true]#history:map" : ",has_book=false]"));
             room(3, 7 * s, 0, m + 4, KHistory.shelf(2));
             room(3, 7 * s, 1, m + 4, "candle[candles=3,lit=true]");

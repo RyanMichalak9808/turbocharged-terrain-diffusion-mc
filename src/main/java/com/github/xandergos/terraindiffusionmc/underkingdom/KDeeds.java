@@ -81,22 +81,25 @@ public final class KDeeds {
 
     private static void tick(MinecraftServer server) {
         if (server.getTickCount() % 20 != 7) return;
-        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            ServerLevel level = player.level();
-            BlockPos pos = player.blockPosition();
-            if (player.isSpectator() || level.dimension() != Level.OVERWORLD || pos.getY() > GPlan.SEA) continue;
-            GPlan p = planAt(level, pos);
-            if (p == null) continue;
-            int u = p.u(pos.getX(), pos.getZ()), v = p.v(pos.getX(), pos.getZ()), y = pos.getY() - p.F;
-            String sight = sight(p, u, y, v, player.getVehicle());
-            if (sight == null && Math.hypot(u, v) < p.Rc) {
-                KGen g = cityAt(level, pos);
-                if (g != null) sight = indoors(g, pos);
-                if ("map_room".equals(sight)) hangMap(level, p, g);
-            }
-            if (sight != null || y < GPlan.ROOF && y > -110 && p.inside(pos.getX(), pos.getZ()) > 4) award(player, "root");
-            if (sight != null && award(player, sight)) titles(player);
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) visit(player);
+    }
+
+    /** Looks where a player stands and gives them what they earned there. */
+    static void visit(ServerPlayer player) {
+        ServerLevel level = player.level();
+        BlockPos pos = player.blockPosition();
+        if (player.isSpectator() || level.dimension() != Level.OVERWORLD || pos.getY() > GPlan.SEA) return;
+        GPlan p = planAt(level, pos);
+        if (p == null) return;
+        int u = p.u(pos.getX(), pos.getZ()), v = p.v(pos.getX(), pos.getZ()), y = pos.getY() - p.F;
+        String sight = sight(p, u, y, v, player.getVehicle());
+        if (sight == null && Math.hypot(u, v) < p.Rc) {
+            KGen g = cityAt(level, pos);
+            if (g != null) sight = indoors(g, pos);
+            if ("map_room".equals(sight)) hangMap(level, p, g);
         }
+        if (sight != null || y < GPlan.ROOF && y > -110 && p.inside(pos.getX(), pos.getZ()) > 4) award(player, "root");
+        if (sight != null && award(player, sight)) titles(player);
     }
 
     // ---- places ----
@@ -126,7 +129,7 @@ public final class KDeeds {
         int fx = p.cx - GPlan.FORGE_WEST, low = p.dungeonFloor(p.levels - 1);
         int[] f = GMason.r(4 - p.west(), u - p.u(fx, p.cz), v - p.v(fx, p.cz));
         if (GDeep.tombsBelow(p) ? y >= low - 15 && y < low - 4 && Math.abs(f[0]) <= 36 && Math.abs(f[1]) <= 18 : y >= low && y < low + 9 && f[0] >= 58 && f[0] <= 131 && Math.abs(f[1]) <= 18) return "tombs";
-        if (y > p.forgeFloor - 1 && near(f[0], f[1], 0, 0, GPlan.FORGE_R)) return "forge";
+        if (y > p.forgeFloor - 1 && y < -16 && near(f[0], f[1], 0, 0, GPlan.FORGE_R)) return "forge";
         if (y >= low && y < low + 7 && Math.abs(f[0]) <= GDungeon.HALF && Math.abs(f[1]) <= GDungeon.HALF) return "dungeon";
         return null;
     }

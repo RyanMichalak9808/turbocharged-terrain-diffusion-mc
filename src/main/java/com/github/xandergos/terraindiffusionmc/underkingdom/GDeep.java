@@ -301,6 +301,6 @@ final class GDeep {
         for (int u = -10; u <= 10; u += 4) if (u != -2 && u != 2) c.rack(u, floor + 3, 12, 2, u % 8 == 2 ? "iron_sword,crossbow,iron_sword" : "bow,ender_pearl,spectral_arrow");
         c.chest(8, floor + 1, 11, 2, "dungeon");
         c.chest(-8, floor + 1, 11, 2, "watch");
-        c.b(12, floor + 1, 11, "cartography_table");
+        c.b(12, floor + 1, 11, "crafting_table");
     }
 }

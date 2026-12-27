@@ -58,7 +58,7 @@ final class GStores {
         GWall.shifted(c, 28, 0, 20, 2, k -> {
             GHouse.shell(k, 7, 6, 2, 5, GHouse.STONE, true);
             GHouse.stair(k, 7, 6, 0, 5, "dark_oak_planks");
-            for (int u = -4; u <= 0; u += 2) k.b(u, 1, 2, u == -2 ? "lectern[facing=" + k.dir(0) + ",has_book=false]" : "cartography_table");
+            for (int u = -4; u <= 0; u += 2) k.b(u, 1, 2, u == -2 ? "lectern[facing=" + k.dir(0) + ",has_book=false]" : "crafting_table");
             k.b(-4, 6, -3, "bookshelf");
             k.b(-3, 6, -3, "bookshelf");
             k.chest(-1, 6, -3, 0, "base");
@@ -79,7 +79,7 @@ final class GStores {
             c.b(u + 1, 2, v - 5, "barrel[facing=up,open=false]#plain");
         }
         lamps(c, new int[]{-8, 2}, new int[]{16, 4}, new int[]{34, 6}, new int[]{34, -6}, new int[]{-8, 28}, new int[]{14, 28}, new int[]{-40, 0}, new int[]{16, -14});
-        c.being(6, 1, 1, "villager:cartographer");
+        c.being(6, 1, 1, "villager:librarian");
         c.being(-14, 1, 0, "villager:toolsmith");
     }
 

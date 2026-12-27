@@ -467,7 +467,7 @@ final class GBase {
         }
         c.b(8, 9, 0, "lectern[facing=" + c.dir(3) + ",has_book=false,powered=false]");
         for (int v = -9; v <= 9; v++) if (Math.abs(v) > 2) c.b(w - 2, 9, v, "bookshelf");
-        c.b(3, 9, -10, "cartography_table");
+        c.b(3, 9, -10, "crafting_table");
         // the commander's room
         c.bed(8, 17, -9, 2, "red");
         c.chest(6, 17, -10, 0, "watch");

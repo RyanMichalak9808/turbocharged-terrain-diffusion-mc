@@ -337,7 +337,7 @@ final class GTowns {
                 k.lamp(5 * s, 9, v0 + 1, false, true);
                 k.b(5 * s, 10, v0 + 1, "stripped_dark_oak_log[axis=" + k.axis('v') + "]");
             }
-            k.being(-2, 1, 5, "villager:cartographer");
+            k.being(-2, 1, 5, "villager:librarian");
             k.being(2, 1, 2, "villager:cleric");
         });
         // the sign over the yard: a copper mug

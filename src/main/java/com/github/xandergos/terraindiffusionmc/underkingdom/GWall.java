@@ -246,7 +246,7 @@ final class GWall {
                     if (k % 5 == 0) c.b(u, y + 1, v, "smoker[facing=" + c.dir(0) + ",lit=true]");
                 }
                 default -> {
-                    if (k % 6 == 1) c.b(mu, y + 1, mv, "cartography_table");
+                    if (k % 6 == 1) c.b(mu, y + 1, mv, "crafting_table");
                     if (k % 3 == 2) c.b(u, y + 1, v, "bookshelf");
                 }
             }

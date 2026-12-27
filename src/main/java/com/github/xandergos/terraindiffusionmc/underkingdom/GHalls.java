@@ -194,7 +194,7 @@ final class GHalls {
         c.chain(0, 11, h, -12);
         c.lamp(0, 10, -12, false, true);
         c.being(8, 2, 2, "villager:librarian");
-        c.being(-8, 2, 2, "villager:cartographer");
+        c.being(-8, 2, 2, "villager:librarian");
     }
 
     // ---- the people's hall ----
@@ -236,7 +236,7 @@ final class GHalls {
         GHouse.stair(c, 6, 8, 0, 5, "spruce_planks");
         String[][] kit = {
                 {"loom", "white_wool", "red_wool", "villager:shepherd"}, {"stonecutter", "polished_tuff", "calcite", "villager:mason"}, {"smithing_table", "iron_block", "waxed_copper_block", "villager:weaponsmith"},
-                {"fletching_table", "spruce_planks", "stripped_birch_log[axis=y]", "villager:fletcher"}, {"cartography_table", "bookshelf", "bookshelf", "villager:cartographer"}, {"furnace", "orange_stained_glass", "light_blue_stained_glass", "villager:mason"},
+                {"fletching_table", "spruce_planks", "stripped_birch_log[axis=y]", "villager:fletcher"}, {"crafting_table", "bookshelf", "bookshelf", "villager:librarian"}, {"furnace", "orange_stained_glass", "light_blue_stained_glass", "villager:mason"},
                 {"cauldron", "brown_wool", "stripped_oak_log[axis=y]", "villager:leatherworker"}, {"crafting_table", "terracotta", "white_glazed_terracotta[facing=north]", "villager:toolsmith"}, {"blast_furnace", "gold_block", "amethyst_block", "villager:armorer"}, {"smoker", "honeycomb_block", "yellow_wool", "villager:butcher"}};
         String[] k = kit[n];
         String tool = k[0].equals("loom") || k[0].equals("stonecutter") ? k[0] + "[facing=" + c.dir(3) + "]" : k[0].contains("furnace") || k[0].equals("smoker") ? k[0] + "[facing=" + c.dir(3) + ",lit=true]" : k[0];

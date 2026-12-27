@@ -145,7 +145,7 @@ final class KDistricts {
 
     private void market() {
         String[][] trades = {{"barrel[facing=up,open=false]#plain", "fisherman"}, {"composter[level=8]", "farmer"}, {"smoker[facing=%s,lit=true]", "butcher"},
-                {"loom[facing=%s]", "shepherd"}, {"fletching_table", "fletcher"}, {"cartography_table", "cartographer"}};
+                {"loom[facing=%s]", "shepherd"}, {"fletching_table", "fletcher"}, {"lectern[facing=%s,has_book=false,powered=false]", "librarian"}};
         String[] wool = {"red", "orange", "yellow", "white", "black", "red"};
         int n = (L + 1) / 4, stall = 0;
         for (int row = 0; row < 2; row++) {
