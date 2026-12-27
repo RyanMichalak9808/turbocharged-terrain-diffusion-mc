@@ -40,6 +40,9 @@ final class GRiver {
     }
 
     static GRiver find(GPlan p) {
+        // only a kingdom under the sea has one; asked first above the plaza, where the terrain is known already, since every
+        // look farther out costs a server without a graphics card seconds
+        if (p.surface(p.cx, p.cz) > GPlan.SEA) return null;
         for (int step = 3; step <= 5; step++) for (int s = 1; s >= -1; s -= 2) {
             GRiver r = new GRiver(s, step);
             if (r.plot(p)) return r;

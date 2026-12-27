@@ -184,6 +184,7 @@ public final class KSites {
             if (System.nanoTime() - LocalTerrainProvider.farLookupOpenedNanos() > HarborPlanner.LOCATE_BUDGET_NANOS) return null;
             UnderlandsLayout ul = UnderlandsLayout.current();
             c = HarborPlanner.exact(() -> {
+                if (!hopeful(chunkX, chunkZ, ul)) return new int[0];
                 TerrainColumns.Cursor cur = new TerrainColumns.Cursor();
                 int[] r = KSampler.locate(UnderlandsFields::caveBatch, cur::surfaceY, chunkX * 16 + 8, chunkZ * 16 + 8, ul.floorY(), ul.topY());
                 return r == null ? new int[0] : r;
@@ -195,6 +196,17 @@ public final class KSites {
         KModel m = KModel.blank(c[0], c[1], c[2], 56);
         m.r0 = c[3];
         return m;
+    }
+
+    /**
+     * Whether there is a chamber under flat land of any likely height. The height of the land matters little to a cavern this
+     * deep but is by far the slowest thing to ask for, so /locate passes over the sites that cannot work without asking.
+     */
+    private static boolean hopeful(int chunkX, int chunkZ, UnderlandsLayout ul) {
+        for (int land : new int[]{90, 30, 160, 300}) {
+            if (KSampler.locate(UnderlandsFields::caveBatch, (x, z) -> land, chunkX * 16 + 8, chunkZ * 16 + 8, ul.floorY(), ul.topY()) != null) return true;
+        }
+        return false;
     }
 
     private static void prefetchNeighbours(int chunkX, int chunkZ) {
