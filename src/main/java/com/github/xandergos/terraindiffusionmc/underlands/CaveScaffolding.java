@@ -181,6 +181,13 @@ public final class CaveScaffolding {
                 if (here.isAir() || isRock(here) || !here.getFluidState().isEmpty()) level.setBlock(p, scaffold, 2);
             }
         }
+        // A lantern on a plank every 14 blocks up the second column; the first stays climbable throughout.
+        int lx = tx + side.getStepX(), lz = tz + side.getStepZ();
+        for (int y = bases[1] + 3; y < top - 6; y += 14) {
+            if (!level.getBlockState(p.set(lx, y, lz)).is(Blocks.SCAFFOLDING) || !level.getBlockState(p.set(lx, y + 1, lz)).is(Blocks.SCAFFOLDING)) continue;
+            level.setBlock(p.set(lx, y, lz), Blocks.SPRUCE_PLANKS.defaultBlockState(), 2);
+            level.setBlock(p.set(lx, y + 1, lz), Blocks.LANTERN.defaultBlockState(), 2);
+        }
         // Catwalk along the face at the tower top, pinned into the rock every third cell.
         BlockState plank = Blocks.SPRUCE_PLANKS.defaultBlockState();
         BlockState fence = Blocks.SPRUCE_FENCE.defaultBlockState();

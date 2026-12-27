@@ -15,6 +15,7 @@ import com.github.xandergos.terraindiffusionmc.underlands.CaveEntrances;
 import com.github.xandergos.terraindiffusionmc.underlands.Turbine;
 import com.github.xandergos.terraindiffusionmc.underlands.UnderlandsDensityFunction;
 import com.github.xandergos.terraindiffusionmc.underlands.UnderlandsExclusionFunction;
+import com.github.xandergos.terraindiffusionmc.underlands.UnderlandsFields;
 import com.github.xandergos.terraindiffusionmc.underlands.UnderlandsLayout;
 import com.github.xandergos.terraindiffusionmc.underlands.UnderlandsMaterialRule;
 import com.mojang.brigadier.context.CommandContext;
@@ -167,6 +168,17 @@ public class TerrainDiffusionMc implements ModInitializer {
                     Math.round(strata.midBottom()), Math.round(strata.midTop()), strata.hasMidShelf() ? "on" : "off (underlands under 140 tall or disabled)",
                     so.overhangs() ? "on" : "off", so.ravines(), so.alpineOres() ? "on" : "off");
         }
+        double rooms = com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.mountainRooms();
+        if (!com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.noiseCavesEnabled()) rooms = 0;
+        com.github.xandergos.terraindiffusionmc.mountain.MountainCaves.configure(rooms > 0
+                ? new com.github.xandergos.terraindiffusionmc.mountain.MountainCaves(world.getSeed(), layout, rooms,
+                        com.github.xandergos.terraindiffusionmc.world.TerrainColumns::surfaceY,
+                        UnderlandsFields.beforeRooms(Turbine.seed()),
+                        com.github.xandergos.terraindiffusionmc.biomev2.TileView::volcanic,
+                        (x0, z0, x1, z1) -> com.github.xandergos.terraindiffusionmc.shaft.ShaftTowerReach.couldReach(world, x0, z0, x1, z1))
+                : null);
+        LOG.info("Mountain rooms: {}, small cave finds x{}", rooms > 0 ? "x" + rooms : "off",
+                com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.caveFinds());
         double entrances = com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.caveEntrances();
         CaveEntrances.configure(entrances > 0 && com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.noiseCavesEnabled()
                 ? new CaveEntrances(Turbine.seed(), entrances,

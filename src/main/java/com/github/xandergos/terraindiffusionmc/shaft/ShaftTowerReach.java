@@ -64,6 +64,19 @@ public final class ShaftTowerReach {
         return false;
     }
 
+    /** False only when no mineshaft tower can come within reach of a block box. */
+    public static boolean couldReach(WorldGenLevel level, int minX, int minZ, int maxX, int maxZ) {
+        // couldReach covers a chunk plus a margin of 32 blocks, so every fourth chunk and the last ones are enough.
+        for (int cx = minX >> 4; ; cx = Math.min(cx + 4, maxX >> 4)) {
+            for (int cz = minZ >> 4; ; cz = Math.min(cz + 4, maxZ >> 4)) {
+                if (couldReach(level, new ChunkPos(cx, cz))) return true;
+                if (cz == maxZ >> 4) break;
+            }
+            if (cx == maxX >> 4) break;
+        }
+        return false;
+    }
+
     /** Every structure set that can place a mineshaft tower, cached per registry. */
     private static Placements placements(WorldGenLevel level) {
         Registry<StructureSet> registry;

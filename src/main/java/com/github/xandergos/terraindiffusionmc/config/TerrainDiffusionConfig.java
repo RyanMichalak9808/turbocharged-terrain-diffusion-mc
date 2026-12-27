@@ -337,6 +337,16 @@ public final class TerrainDiffusionConfig {
         return hot().noiseCaves;
     }
 
+    /** Themed rooms inside mountains (crystal caverns, waterfall lakes, magma caves). 1 = default, 0 = none. */
+    public static double mountainRooms() {
+        return Math.max(0, Math.min(1.25, readDouble("caves.mountain_rooms", 1.0)));
+    }
+
+    /** Mining camps, fossils and lost explorers on mountain cave floors. 1 = default, 0 = none. */
+    public static double caveFinds() {
+        return Math.max(0, Math.min(10, readDouble("caves.small_finds", 1.0)));
+    }
+
     /**
      * How often surface cave entrances (sloped tunnels, sinkholes, ravine mouths) cut down into the
      * first cave tier. 0.1 is the default (3.8.5; 1 before), 0 turns them off, 2.5 is the most.

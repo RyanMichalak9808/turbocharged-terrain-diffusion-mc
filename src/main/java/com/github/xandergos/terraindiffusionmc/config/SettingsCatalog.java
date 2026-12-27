@@ -160,6 +160,10 @@ public final class SettingsCatalog {
                 "The layered cave field and the underlands. Off = no noise caves at all.");
         doubleSetting("caves.entrances", CAVES, "Surface cave entrances", Applies.NEW_CHUNKS, 0, 2.5,
                 "Tunnels and sinkholes into the first cave tier. 0.1 = default, 1 = ten times as many, 0 = off.");
+        doubleSetting("caves.mountain_rooms", CAVES, "Mountain cave rooms", Applies.NEW_CHUNKS, 0, 1.25,
+                "Crystal caverns, waterfall lakes and magma caves inside mountains. 1 = default, 0 = none.");
+        doubleSetting("caves.small_finds", CAVES, "Small cave finds", Applies.NEW_CHUNKS, 0, 10,
+                "Old mining camps, fossils and lost explorers on cave floors inside mountains. 1 = default, 0 = none.");
         bool("caves.vanilla_carvers", CAVES, "Vanilla carvers", Applies.NEW_CHUNKS,
                 "Old worm caves plus other mods' carvers (never canyons). The next three only matter when on.");
         bool("caves.lift_carvers", CAVES, "Lift carvers into mountains", Applies.NEW_CHUNKS,

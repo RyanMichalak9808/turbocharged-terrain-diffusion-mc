@@ -237,6 +237,7 @@ public class ShaftInclinePiece extends StructurePiece {
                         .setValue(LeverBlock.FACE, AttachFace.FLOOR).setValue(LeverBlock.FACING, Direction.WEST));
             }
         }
+        lights(level, chunkBB, p, cs);
         // 4. Timber trestle: posts down to the floor, or beams pinned into the nearest wall.
         for (Cell c : cs) {
             int rel = c.x() - cx;
@@ -270,6 +271,33 @@ public class ShaftInclinePiece extends StructurePiece {
         spawnCart(level, chunkBB, true, cx + X0 - 1, top + 1, cz + 4);
         spawnCart(level, chunkBB, false, cx + X0, top + 1, cz + 4);
         for (int i = 1; i < ys.length; i++) spawnCart(level, chunkBB, false, cx + X0, ys[i] + 1, cz + 5);
+    }
+
+    /** Rail cells between two lanterns of a run: the track between them drops to about light 6, dim but never black. */
+    static final int LIGHT_SPACING = 9;
+
+    /**
+     * Lanterns on fence posts along the outer side of every run. Before these the incline had no light at
+     * all between its station decks. A post that would stand in the way of a cart on another run moves on
+     * by a few cells, or is left out.
+     */
+    private void lights(WorldGenLevel level, BoundingBox chunkBB, BlockPos.MutableBlockPos p, List<Cell> cs) {
+        int cx = layout.cx(), cz = layout.cz();
+        int since = 0;
+        Cell last = null;
+        for (Cell c : cs) {
+            // Cells come run by run; the count starts again on each one, a few cells in from the turn.
+            if (last == null || last.z() != c.z() || Math.abs(last.x() - c.x()) > 1) since = LIGHT_SPACING - 4;
+            last = c;
+            int rel = c.x() - cx;
+            if (++since < LIGHT_SPACING || rel < X0 + 2 || rel > X1 - 1) continue;
+            int z = c.z() == cz + 4 ? cz + 3 : cz + 6;
+            if (inOtherEnvelope(c, c.x(), c.y() - 1) || inOtherEnvelope(c, c.x(), c.y()) || inOtherEnvelope(c, c.x(), c.y() + 1)) continue;
+            since = 0;
+            set(level, chunkBB, p.set(c.x(), c.y() - 1, z), c.y() <= 0 ? Blocks.DEEPSLATE_BRICKS.defaultBlockState() : PLANKS);
+            set(level, chunkBB, p.set(c.x(), c.y(), z), POST);
+            set(level, chunkBB, p.set(c.x(), c.y() + 1, z), Blocks.LANTERN.defaultBlockState());
+        }
     }
 
     /**

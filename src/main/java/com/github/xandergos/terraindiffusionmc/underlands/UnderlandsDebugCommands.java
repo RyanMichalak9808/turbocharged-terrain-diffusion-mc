@@ -1,5 +1,6 @@
 package com.github.xandergos.terraindiffusionmc.underlands;
 
+import com.github.xandergos.terraindiffusionmc.mountain.MountainCaves;
 import com.github.xandergos.terraindiffusionmc.world.TerrainColumns;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -30,6 +31,7 @@ import java.util.TreeMap;
  *   terrain to {@code ttd-slices/} as a PNG (ores and lights highlighted).</li>
  *   <li>{@code /td-entrances <x> <z> <radius> [render]}: lists surface cave entrances nearby and,
  *   with {@code render}, writes a section along each one's heading and a top-down hole map.</li>
+ *   <li>{@code /td-rooms <x> <z> <radius>}: lists the crystal, waterfall and magma rooms inside nearby mountains.</li>
  *   <li>{@code /td-scan <centerX> <centerZ> <radiusChunks>}: counts caves, ores, host rock, lights
  *   and lava, and checks that ocean floors have a solid roof and the floor buffer is intact.</li>
  * </ul>
@@ -56,11 +58,37 @@ public final class UnderlandsDebugCommands {
                                 .then(Commands.argument("radius", IntegerArgumentType.integer(16, 4096))
                                         .executes(ctx -> entrances(ctx, false))
                                         .then(Commands.literal("render").executes(ctx -> entrances(ctx, true)))))));
+        dispatcher.register(Commands.literal("td-rooms").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .then(Commands.argument("x", IntegerArgumentType.integer())
+                        .then(Commands.argument("z", IntegerArgumentType.integer())
+                                .then(Commands.argument("radius", IntegerArgumentType.integer(16, 2048))
+                                        .executes(UnderlandsDebugCommands::rooms)))));
         dispatcher.register(Commands.literal("td-scan").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.argument("x", IntegerArgumentType.integer())
                         .then(Commands.argument("z", IntegerArgumentType.integer())
                                 .then(Commands.argument("radius", IntegerArgumentType.integer(0, 16))
                                         .executes(UnderlandsDebugCommands::scan)))));
+    }
+
+    /** Lists the mountain rooms near a point, nearest first (plans them; no chunks are generated). */
+    private static int rooms(CommandContext<CommandSourceStack> ctx) {
+        MountainCaves caves = MountainCaves.current();
+        if (caves == null) {
+            ctx.getSource().sendFailure(Component.literal("mountain rooms are off (caves.mountain_rooms=0) or no world is loaded"));
+            return 0;
+        }
+        int x = IntegerArgumentType.getInteger(ctx, "x"), z = IntegerArgumentType.getInteger(ctx, "z");
+        int r = IntegerArgumentType.getInteger(ctx, "radius");
+        java.util.List<MountainCaves.Room> found = new java.util.ArrayList<>(caves.near(x - r, z - r, x + r, z + r));
+        found.sort(java.util.Comparator.comparingDouble(m -> Math.hypot(m.x - x, m.z - z)));
+        StringBuilder sb = new StringBuilder("td-rooms: " + found.size() + " within " + r + " blocks");
+        for (MountainCaves.Room m : found) {
+            sb.append('\n').append(m.describe());
+            int[] mouth = m.mouth();
+            if (mouth != null) sb.append(", mouth ").append(mouth[0]).append(' ').append(mouth[1]).append(' ').append(mouth[2]);
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal(sb.toString()), false);
+        return found.size();
     }
 
     private static int slice(CommandContext<CommandSourceStack> ctx) {
