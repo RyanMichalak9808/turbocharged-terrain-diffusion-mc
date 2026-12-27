@@ -61,7 +61,7 @@ On Windows, download [`get-3.16.2-cuda-jar.bat`](https://github.com/RyanMichalak
 
 Earlier 26.3 builds are kept in [`releases/`](releases/README.md).
 
-The older 1.21.11 jars (mod 2.2.0) are still in [`releases/archived releases/2.2.0/`](releases/archived%20releases/2.2.0/) and on the [v1.0 release page](https://github.com/RyanMichalak9808/terrain-diffusion-mc/releases/tag/v1.0); their source is on the `cudnn-8.9-backup` branch.
+The older 1.21.11 jars (mod 2.2.0) can still be downloaded from [`releases/archived releases/before-3.12/`](releases/archived%20releases/before-3.12/) and on the [v2.2.1 release page](https://github.com/RyanMichalak9808/terrain-diffusion-mc/releases/tag/v2.2.1); their source is on the `cudnn-8.9-backup` branch.
 
 ### ✅ Tested: GTX 1070 + CUDA build
 
