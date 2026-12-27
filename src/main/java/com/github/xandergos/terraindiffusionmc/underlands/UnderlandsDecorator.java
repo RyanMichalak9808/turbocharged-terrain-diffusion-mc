@@ -104,6 +104,12 @@ public final class UnderlandsDecorator {
                         || st instanceof com.github.xandergos.terraindiffusionmc.underkingdom.GStructure);
     }
 
+    /** Whether this spot is underground in a chunk of an Underkingdom; the land above one grows as anywhere else. */
+    public static boolean underKingdom(WorldGenLevel level, net.minecraft.core.BlockPos pos) {
+        return pos.getY() < level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, pos.getX(), pos.getZ()) - 8
+                && inKingdom(level, level.getChunk(pos));
+    }
+
     /**
      * Whether a structure matching {@code wanted} has its bounding box over any chunk within
      * {@code radius} chunks of this one. It reads only the structure references those chunks

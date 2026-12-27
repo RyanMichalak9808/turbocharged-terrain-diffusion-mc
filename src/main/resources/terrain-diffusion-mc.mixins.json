@@ -10,6 +10,7 @@
     "FarLookupHeightMixin",
     "GuestStructureMixin",
     "KingdomGrowthMixin",
+    "KingdomPoolsMixin",
     "LevelChunkSectionAccessor",
     "PalettedContainerInvoker",
     "StrategyInvoker",
