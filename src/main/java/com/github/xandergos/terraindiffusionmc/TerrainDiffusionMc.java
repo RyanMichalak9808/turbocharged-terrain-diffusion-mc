@@ -67,7 +67,11 @@ public class TerrainDiffusionMc implements ModInitializer {
 
         com.github.xandergos.terraindiffusionmc.travel.TravelBoosts.register();
         com.github.xandergos.terraindiffusionmc.network.ConfigSync.register();
-        ServerLifecycleEvents.SERVER_STARTING.register(server -> LocalTerrainProvider.clearCache());
+        ServerLifecycleEvents.SERVER_STARTING.register(server -> {
+            LocalTerrainProvider.clearCache();
+            com.github.xandergos.terraindiffusionmc.biomev2.ModLayout.prepare(server.registryAccess(),
+                    server.getWorldGenSettings().options().seed());
+        });
 
         ServerLevelEvents.LOAD.register((server, world) -> {
             // equals, not ==: on 26.3 the loaded level's key is not the same instance as

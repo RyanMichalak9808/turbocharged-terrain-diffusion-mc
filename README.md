@@ -6,15 +6,15 @@ This is a Minecraft Fabric mod integrating [Terrain Diffusion](https://github.co
 
 ## Downloads for this fork (GTX 1070 / GTX 10-series compatible)
 
-The current version on `master` is **3.18.1 for Minecraft 26.3** (Fabric Loader 0.20.1+, Fabric API, **Java 25**). The CUDA build still uses ONNX Runtime 1.18.0 (CUDA 12 + cuDNN 8), so it works on older NVIDIA cards such as the GTX 1070.
+The current version on `master` is **3.18.2 for Minecraft 26.3** (Fabric Loader 0.20.1+, Fabric API, **Java 25**). The CUDA build still uses ONNX Runtime 1.18.0 (CUDA 12 + cuDNN 8), so it works on older NVIDIA cards such as the GTX 1070.
 
 | Build | Jar | Setup |
 |-------|-----|-------|
-| **CUDA** (NVIDIA) | `terrain-diffusion-mc-3.18.1-cuda+26.3.jar` | CUDA 12.x + **cuDNN 8.9.7**, see [CUDA_INSTALL.md](CUDA_INSTALL.md) |
-| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.18.1-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.18.1/26.3/terrain-diffusion-mc-3.18.1-windows%2B26.3.jar) | None |
-| **CPU** (any machine, slower) | `terrain-diffusion-mc-3.18.1-cpu+26.3.jar` | None |
+| **CUDA** (NVIDIA) | `terrain-diffusion-mc-3.18.2-cuda+26.3.jar` | CUDA 12.x + **cuDNN 8.9.7**, see [CUDA_INSTALL.md](CUDA_INSTALL.md) |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.18.2-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.18.2/26.3/terrain-diffusion-mc-3.18.2-windows%2B26.3.jar) | None |
+| **CPU** (any machine, slower) | `terrain-diffusion-mc-3.18.2-cpu+26.3.jar` | None |
 
-On Windows, download [`get-3.18.1-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.18.1/26.3/cuda/get-3.18.1-cuda-jar.bat) (or [`get-3.18.1-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.18.1/26.3/cpu/get-3.18.1-cpu-jar.bat)) and double-click it. It downloads the jar's parts from [`releases/3.18.1/26.3/`](releases/3.18.1/26.3/), joins them and checks the result. You can also build them yourself with `./gradlew build` (Java 25). Put the jar in your Minecraft `mods/` folder.
+On Windows, download [`get-3.18.2-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.18.2/26.3/cuda/get-3.18.2-cuda-jar.bat) (or [`get-3.18.2-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.18.2/26.3/cpu/get-3.18.2-cpu-jar.bat)) and double-click it. It downloads the jar's parts from [`releases/3.18.2/26.3/`](releases/3.18.2/26.3/), joins them and checks the result. You can also build them yourself with `./gradlew build` (Java 25). Put the jar in your Minecraft `mods/` folder.
 
 Every earlier build is kept in [`releases/archived releases/`](releases/archived%20releases/); see [`releases/README.md`](releases/README.md).
 
@@ -139,19 +139,26 @@ With [Voxy](https://modrinth.com/mod/voxy) 0.2.20+ installed, TTD fills Voxy's f
 
 The bridge calls Voxy's ingest API at runtime only. Voxy (All Rights Reserved) is never bundled and none of its code is copied.
 
-## Biome and structure mods (optional, 3.17.0)
+## Biome and structure mods (optional)
 TTD works alongside these Fabric mods for 26.3. None is required, and without them nothing changes.
+
+**Choose how biome mods are used (3.18.2).** With Terralith and/or Biomes O' Plenty installed, **Create World > Customize > Biome Layout** decides it per world:
+
+- **TTD + mods blended** (default): TTD's Biome Classifier V2 places the biomes, and the mods' biomes grow as patches inside the zones that suit them.
+- **Biome mods replace**: the mods place the biomes. TTD's zones are not used; Terralith's biome table and Biomes O' Plenty's regions pick every biome from TTD's temperature, rainfall, height, slope and distance to the coast. Terrain, caves, rivers and structures are still TTD's.
+
+On a dedicated server, set `biomes.mod_layout=true` before the world is created to get "Biome mods replace". The choice is saved with the world. Without a biome mod, "Biome mods replace" uses vanilla's own Overworld biome table.
 
 | Mod | What happens with TTD | Players need it? |
 |---|---|---|
-| [Terralith](https://modrinth.com/mod/terralith) (mod jar + [Lithostitched](https://modrinth.com/mod/lithostitched)) | 29 of its biomes grow as patches inside matching Biome Classifier V2 zones, with Terralith's own surface blocks | No |
-| [Biomes O' Plenty](https://modrinth.com/mod/biomes-o-plenty) (+ TerraBlender, GlitchCore) | 59 of its biomes grow as patches inside matching zones | **Yes, every player** (it adds blocks) |
+| [Terralith](https://modrinth.com/mod/terralith) (mod jar + [Lithostitched](https://modrinth.com/mod/lithostitched)) | Blended: 29 of its biomes grow as patches inside matching zones. Replace: its whole Overworld biome table is used. Terralith's own surface blocks in both | No |
+| [Biomes O' Plenty](https://modrinth.com/mod/biomes-o-plenty) (+ TerraBlender, GlitchCore) | Blended: 59 of its biomes grow as patches inside matching zones. Replace: its own biome regions are used | **Yes, every player** (it adds blocks) |
 | [Repurposed Structures](https://modrinth.com/mod/repurposed-structures-fabric) (+ MidnightLib) | Its structures generate on TTD terrain as usual | No |
 | [Dungeons and Taverns](https://modrinth.com/mod/dungeons-and-taverns) | Its structures generate on TTD terrain as usual | No |
 | [Incendium](https://modrinth.com/mod/incendium) | Replaces the Nether (TTD does not touch the Nether) | No |
 | [Nullscape](https://modrinth.com/mod/nullscape) | Replaces the End (TTD does not touch the End) | No |
 
-- Only the biomes are borrowed: terrain, caves and zone palettes stay TTD's. About half of each matching zone takes a modded biome (`biomes.modded_share=0.5`); `biomes.modded=false` turns it off. To change which biome goes where, copy `modded_zone_biomes.json` from the jar's `ttd/` folder to `config/terrain-diffusion-mc/` and edit it.
+- Only the biomes are borrowed: terrain and caves stay TTD's. In blended worlds the zone palettes stay too, and about half of each matching zone takes a modded biome (`biomes.modded_share=0.5`); `biomes.modded=false` turns it off. To change which biome goes where, copy `modded_zone_biomes.json` from the jar's `ttd/` folder to `config/terrain-diffusion-mc/` and edit it.
 - Use the Terralith **mod**, not the datapack zip. Without Lithostitched, Terralith overrides the whole Overworld and TTD terrain is replaced.
 
 ## Supported Minecraft versions

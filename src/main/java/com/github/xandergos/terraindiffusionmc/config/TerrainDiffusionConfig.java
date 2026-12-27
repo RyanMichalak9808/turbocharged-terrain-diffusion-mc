@@ -872,6 +872,11 @@ public final class TerrainDiffusionConfig {
         return readBoolean("worldgen.biome_classifier_v2", true);
     }
 
+    /** Default for new worlds: the biome mods' own table places the biomes (true) or TTD's zones do (false). */
+    public static boolean newWorldModLayout() {
+        return readBoolean("biomes.mod_layout", false);
+    }
+
     /** Terralith / Biomes O' Plenty variants inside matching V2 zones, when those mods are installed. */
     public static boolean moddedBiomesEnabled() {
         return readBoolean("biomes.modded", true);

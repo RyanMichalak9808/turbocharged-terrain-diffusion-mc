@@ -93,6 +93,16 @@ public final class WorldScaleManager {
             v2.decide(newWorld && com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.biomeClassifierV2());
         }
         com.github.xandergos.terraindiffusionmc.biomev2.BiomeClassifierV2.setEnabled(v2.enabled());
+
+        // Biome layout: Create World choice, then the config default; worlds made before 3.18.2 keep the TTD zones.
+        Boolean modLayout = WorldScaleSelectionState.consumePendingModLayout();
+        if (worldScaleSettingsState.biomeLayout() < 0) {
+            worldScaleSettingsState.setBiomeLayout(newWorld && (modLayout != null ? modLayout
+                    : com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.newWorldModLayout()));
+        }
+        com.github.xandergos.terraindiffusionmc.biomev2.ModLayout.setWorldMode(worldScaleSettingsState.biomeLayout() == 1);
+        // The mods' layout runs on V2's terrain analysis, so it needs the V2 path even when V2 zones are switched off.
+        if (worldScaleSettingsState.biomeLayout() == 1) com.github.xandergos.terraindiffusionmc.biomev2.BiomeClassifierV2.setEnabled(true);
         if (worldScaleSettingsState.oceanGeography() < 0) {
             // New worlds follow oceans.geography; worlds made before 3.12.0 keep their sea floor.
             boolean on = newWorld && com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.newWorldOceanGeography();

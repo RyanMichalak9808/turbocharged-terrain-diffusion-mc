@@ -79,6 +79,21 @@ public final class WorldScaleSelectionState {
         return PENDING_STYLE.get();
     }
 
+    private static final AtomicReference<Boolean> PENDING_MOD_LAYOUT = new AtomicReference<>();
+
+    /** Biome layout picked on the Create World screen: true = the biome mods' own table, false = TTD zones. */
+    public static void setPendingModLayout(boolean modsLayout) {
+        PENDING_MOD_LAYOUT.set(modsLayout);
+    }
+
+    public static Boolean consumePendingModLayout() {
+        return PENDING_MOD_LAYOUT.getAndSet(null);
+    }
+
+    public static Boolean peekPendingModLayout() {
+        return PENDING_MOD_LAYOUT.get();
+    }
+
     private static final AtomicReference<Integer> PENDING_HORIZONTAL = new AtomicReference<>();
 
     /** Horizontal scale picked on the Create World screen (equal to the scale when not compressed). */

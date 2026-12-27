@@ -27,7 +27,9 @@ public final class WorldScaleSettingsState extends SavedData {
             // Since 3.16.0: 3D mountain erosion and mining-strata caves (-1 = not decided yet, 0 = off, 1 = on).
             Codec.INT.optionalFieldOf("erosion", -1).forGetter(st -> st.erosion),
             Codec.INT.optionalFieldOf("mining_strata", -1).forGetter(st -> st.miningStrata),
-            Codec.INT.optionalFieldOf("shaft_towers", -1).forGetter(st -> st.shaftTowers)
+            Codec.INT.optionalFieldOf("shaft_towers", -1).forGetter(st -> st.shaftTowers),
+            // Since 3.18.2: who places the biomes (-1 = not decided yet, 0 = TTD zones, 1 = the biome mods' own table).
+            Codec.INT.optionalFieldOf("biome_layout", -1).forGetter(st -> st.biomeLayout)
     ).apply(instance, WorldScaleSettingsState::new));
 
     private int scale;
@@ -40,11 +42,13 @@ public final class WorldScaleSettingsState extends SavedData {
     private int erosion;
     private int miningStrata;
     private int shaftTowers;
+    private int biomeLayout;
 
     private WorldScaleSettingsState(int configuredScale, boolean hasExplicitScale,
                                     boolean compressBiomes, float biomeScrunch, boolean explicitBiomes,
                                     int horizontalScale, int oceanGeography,
-                                    int erosion, int miningStrata, int shaftTowers) {
+                                    int erosion, int miningStrata, int shaftTowers, int biomeLayout) {
+        this.biomeLayout = biomeLayout;
         this.shaftTowers = shaftTowers;
         this.erosion = erosion;
         this.miningStrata = miningStrata;
@@ -61,7 +65,7 @@ public final class WorldScaleSettingsState extends SavedData {
      * Creates a default state for worlds that do not yet have saved terrain diffusion settings.
      */
     public static WorldScaleSettingsState createDefault() {
-        return new WorldScaleSettingsState(WorldScaleManager.DEFAULT_SCALE, false, false, 1.0f, false, 0, -1, -1, -1, -1);
+        return new WorldScaleSettingsState(WorldScaleManager.DEFAULT_SCALE, false, false, 1.0f, false, 0, -1, -1, -1, -1, -1);
     }
 
     /**
@@ -152,6 +156,16 @@ public final class WorldScaleSettingsState extends SavedData {
         this.shaftTowers = shaftTowersOn ? 1 : 0;
         this.erosion = erosionOn ? 1 : 0;
         this.miningStrata = miningStrataOn ? 1 : 0;
+        setDirty();
+    }
+
+    /** Biome layout: -1 not decided, 0 TTD zones, 1 the biome mods' own table. */
+    public int biomeLayout() {
+        return biomeLayout;
+    }
+
+    public void setBiomeLayout(boolean modsLayout) {
+        this.biomeLayout = modsLayout ? 1 : 0;
         setDirty();
     }
 

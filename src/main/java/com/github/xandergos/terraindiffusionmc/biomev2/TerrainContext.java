@@ -17,7 +17,7 @@ public final class TerrainContext {
     public static final float H_MAX_M = 6000f;
     public static final float RAIN_FULL_MM = 2000f;
     /** Reach of the TPI and coast-distance windows in blocks. */
-    public static final int TPI_SMALL = 16, TPI_BIG = 64, COAST_CAP = 96;
+    public static final int TPI_SMALL = 16, TPI_BIG = 64, COAST_CAP = 96, BROAD_RADIUS = 32;
 
     /** Inputs for one tile; arrays are not copied. */
     public record Input(int H, int W, int i0, int j0, int stride, float pixelSizeM,
@@ -32,6 +32,12 @@ public final class TerrainContext {
     public boolean coarse;
     public final float[] h, depth, slope, tpi16, tpi64, coastDist, aspect, tempEff, rainShadow, rainEff, variant;
     public final byte[] lith;
+    /**
+     * Smooth signals for the biome mods' layout ({@link ModLayout}), filled only while it is active: slope and relief
+     * of the land averaged over about 60 blocks, and tempEff without the sun-side shift. Per-column slope would
+     * speckle a mountainside with tiny biomes.
+     */
+    public float[] broadSlope, broadRelief, plainTemp;
     /** Metres per block of height, for converting block heights back (erosion, talus). */
     public float pixelSizeM;
     /** Two spare float planes for the post-pass (talus), same size as the tile. */
@@ -155,6 +161,17 @@ public final class TerrainContext {
         java.util.Arrays.fill(c.tpi16, 0f);
         java.util.Arrays.fill(c.tpi64, 0f);
         java.util.Arrays.fill(c.aspect, 0f);
+        if (ModLayout.active()) {
+            if (c.broadSlope == null) {
+                c.broadSlope = new float[H * W];
+                c.broadRelief = new float[H * W];
+                c.plainTemp = new float[H * W];
+            }
+            java.util.Arrays.fill(c.broadSlope, 0f);
+            java.util.Arrays.fill(c.broadRelief, 0f);
+        } else {
+            c.broadSlope = c.broadRelief = c.plainTemp = null;
+        }
         return c;
     }
 
@@ -191,6 +208,9 @@ public final class TerrainContext {
                 c.rainEff[i] = Math.min(1f, Math.max(0f, base - shadow));
             }
         }
+
+        final boolean broad = c.broadSlope != null;
+        if (broad) System.arraycopy(c.tempEff, 0, c.plainTemp, 0, H * W);
 
         if (in.coarse()) {
             // One coarse cell per pixel: no sub-cell geometry exists, so flat ground, far from any shore.
@@ -259,6 +279,8 @@ public final class TerrainContext {
             }
         }
 
+        final int rb = Math.max(1, Math.round(BROAD_RADIUS / (float) stride));
+        final float broadInv = 1f / (2f * rb * stride);
         final float inv = 1f / (2f * stride);
         final float shiftBase = 0.0065f * px / 20f;      // tempEff per block of snowline shift
         for (int r = 0; r < H; r++) {
@@ -283,6 +305,12 @@ public final class TerrainContext {
                 }
                 c.tpi16[i] = yb[hi] - boxMean(sum, SW, hr, hc, r16);
                 c.tpi64[i] = yb[hi] - boxMean(sum, SW, hr, hc, r64);
+                if (broad) {
+                    float bx = (boxMean(sum, SW, hr, hc + rb, rb) - boxMean(sum, SW, hr, hc - rb, rb)) * broadInv;
+                    float bz = (boxMean(sum, SW, hr + rb, hc, rb) - boxMean(sum, SW, hr - rb, hc, rb)) * broadInv;
+                    c.broadSlope[i] = (float) Math.toDegrees(Math.atan(Math.sqrt(bx * bx + bz * bz)));
+                    c.broadRelief[i] = boxMean(sum, SW, hr, hc, rb) - boxMean(sum, SW, hr, hc, r64);
+                }
                 c.coastDist[i] = in.elevM()[i] < 0f ? 0f : Math.min(1000f, d[hi] / 3f * stride);
             }
         }

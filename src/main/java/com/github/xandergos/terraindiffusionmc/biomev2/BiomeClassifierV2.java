@@ -96,7 +96,8 @@ public final class BiomeClassifierV2 {
         }
         smooth(c, zones);
         TerrainTags tags = new TerrainTags(W, H);
-        final boolean modded = ModdedBiomes.active();
+        final boolean modLayout = ModLayout.active();
+        final boolean modded = !modLayout && ModdedBiomes.active();
         System.arraycopy(zones, 0, tags.zone, 0, n);
         for (int i = 0; i < n; i++) {
             int z = zones[i];
@@ -112,7 +113,40 @@ public final class BiomeClassifierV2 {
             tags.h255[i] = (byte) Math.round(c.h[i] * 255f);
         }
         markTalus(c, tags);
+        if (modLayout) applyModLayout(c, biomes, zones, tags);
         return tags;
+    }
+
+    /**
+     * Per-world "biome mods' layout": the mods' own biome table places the biomes ({@link ModLayout}) on every column
+     * V2 would have placed (rivers and other protected biomes stay). Biomes are chosen per 4x4 cell, the resolution
+     * the game reads them at. Zone tags are cleared so the zone palettes do not paint over the mods' surfaces.
+     */
+    private static void applyModLayout(TerrainContext c, short[] biomes, byte[] zones, TerrainTags tags) {
+        final int H = c.H, W = c.W;
+        final int cell = c.stride >= 4 ? 1 : 4 / Math.max(1, c.stride);
+        for (int r0 = 0; r0 < H; r0 += cell) {
+            for (int c0 = 0; c0 < W; c0 += cell) {
+                int rep = Math.min(H - 1, r0 + cell / 2) * W + Math.min(W - 1, c0 + cell / 2);
+                if (zones[rep] == 0) {
+                    for (int r = r0; r < Math.min(H, r0 + cell) && zones[rep] == 0; r++) {
+                        for (int col = c0; col < Math.min(W, c0 + cell); col++) {
+                            if (zones[r * W + col] != 0) { rep = r * W + col; break; }
+                        }
+                    }
+                    if (zones[rep] == 0) continue;
+                }
+                short b = ModLayout.pick(c, rep, c.j0 + (rep % W) * c.stride, c.i0 + (rep / W) * c.stride, biomes[rep]);
+                for (int r = r0; r < Math.min(H, r0 + cell); r++) {
+                    for (int col = c0; col < Math.min(W, c0 + cell); col++) {
+                        int i = r * W + col;
+                        if (zones[i] == 0) continue;
+                        biomes[i] = b;
+                        tags.zone[i] = 0;
+                    }
+                }
+            }
+        }
     }
 
     /** Removes single-column speckle: a column outvoted 5+ to 2 by one other zone on the same side of the shore joins it. */

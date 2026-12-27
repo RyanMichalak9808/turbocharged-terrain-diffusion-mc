@@ -29,10 +29,11 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * {@code /td-regions <x> <z> <radius> <stride> [current|legacy]}: classifies a large square of the
+ * {@code /td-regions <x> <z> <radius> <stride> [current|legacy|far]}: classifies a large square of the
  * world from the coarse map (no chunk generation, no diffusion tiles) and writes a biome map PNG
  * plus patch statistics to {@code ttd-regions/}. {@code legacy} turns off scale-relative biome
- * noise and provinces for the run, for before/after comparisons. Operator only.
+ * noise and provinces for the run, for before/after comparisons; {@code far} uses the world's real biome
+ * layout (zones or the biome mods' own) on the approximate terrain of far lookups. Operator only.
  *
  * <p>The coarse map has no sub-kilometre relief, so slope-driven biomes (bare slopes, some peaks)
  * are under-represented; patch sizes and how often biomes change are what this is for.</p>
@@ -124,7 +125,7 @@ public final class RegionDebugCommands {
             try {
                 factor = Float.parseFloat(mode.substring(1));
             } catch (NumberFormatException e) {
-                ctx.getSource().sendFailure(Component.literal("mode must be current, legacy, currentfull, legacyfull or x<factor>"));
+                ctx.getSource().sendFailure(Component.literal("mode must be current, legacy, far, currentfull, legacyfull or x<factor>"));
                 return 0;
             }
             prevCompression = com.github.xandergos.terraindiffusionmc.world.BiomeCompression.override(factor > 1f, factor);
@@ -170,6 +171,28 @@ public final class RegionDebugCommands {
                             if (bx < tx || bx >= tx + tile) continue;
                             biomes[r * n + c] = data.biomeIds[bz - tz][bx - tx];
                         }
+                    }
+                }
+            }
+            return report(ctx, biomes, n, x0, z0, cx, cz, radius, stride, scale, mode);
+        }
+        if (mode.equals("far")) {
+            // The world's own classifier (zones or the biome mods' layout) on the approximate terrain that
+            // far lookups use: quick over a wide area, without slopes and small relief.
+            int tile = TerrainDiffusionConfig.tileSize();
+            int x0 = cx - radius, z0 = cz - radius;
+            short[] biomes = new short[n * n];
+            LocalTerrainProvider provider = LocalTerrainProvider.getInstance();
+            for (int r = 0; r < n; r++) {
+                int bz = z0 + r * stride, tz = Math.floorDiv(bz, tile) * tile;
+                for (int c = 0; c < n; c++) {
+                    int bx = x0 + c * stride, tx = Math.floorDiv(bx, tile) * tile;
+                    // One scope per sample: a scope that stays open for two minutes is taken for a leak.
+                    LocalTerrainProvider.beginFarLookup();
+                    try {
+                        biomes[r * n + c] = provider.fetchHeightmap(tz, tx, tz + tile, tx + tile).biomeIds[bz - tz][bx - tx];
+                    } finally {
+                        LocalTerrainProvider.endFarLookup();
                     }
                 }
             }
@@ -312,7 +335,7 @@ public final class RegionDebugCommands {
                         + "%.1f%% of land in patches < %.2f km2, %.2f biome changes per km (one every %.2f km)%n",
                 100.0 * landCount / (n * n), area.size(), patchSizes.size(), weighted,
                 landCount == 0 ? 0 : 100.0 * smallArea / landCount, smallLimitKm2, changesPerKm, kmPerBiome));
-        sb.append("top biomes: ").append(top(area, landCount, registry, 10)).append('\n');
+        sb.append("top biomes: ").append(top(area, landCount, registry, mode.equals("far") ? 60 : 10)).append('\n');
         for (int p = 0; p < 3; p++) {
             sb.append(String.format(Locale.ROOT, "  %s %.0f%%: %s%n", BiomeClassifier.PROVINCE_NAMES[p],
                     landCount == 0 ? 0 : 100.0 * provinceLand[p] / landCount, top(provinceArea.get(p), provinceLand[p], registry, 6)));
