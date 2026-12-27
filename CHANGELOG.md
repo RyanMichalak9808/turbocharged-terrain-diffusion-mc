@@ -56,7 +56,7 @@ The Underkingdom gets rulers, residents and lights. New worlds only. Everything 
 - **People.** 11 or so villagers with trades work in the districts, and eight iron golems (the City Guard) stand on the bridges and the ring wall. The villagers do not breed, so the many beds cannot fill the city with mobs and slow a server down. Monsters no longer spawn inside the city.
 - **City lighting.** Copper lanterns five blocks wide hang from the cavern roof over all but the smallest cities, the avenues have lamp posts, water canals glow from below, and about half of the house windows are lit yellow.
 - **New loot tables:** `underkingdom/royal_vault`, `royal_chest`, `throne`, `smith` and `library`.
-- Released as part of 3.24.1. Checked on a 26.3 CPU server: the city, its people and guards, the key and lock, and the reward vault. Not yet checked on a 26.2 server.
+- Released as part of 3.24.1. Checked on 26.3 and 26.2 CPU servers: the city, its people and guards, the key and lock, and the reward vault.
 
 ## 3.23.1 – Rain Check
 A fix for "Biome mods replace" (the Biome Layout choice from 3.18.2). Other worlds are the same as 3.23.0. New worlds only.
