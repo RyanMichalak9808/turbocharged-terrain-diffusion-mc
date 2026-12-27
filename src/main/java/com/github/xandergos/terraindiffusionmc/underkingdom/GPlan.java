@@ -183,7 +183,8 @@ final class GPlan {
         pad(QUARRY_U, QUARRY_V, GQuarry.RING + 6, 0);
         pad(-112, QUARRY_V, 34, 0);
         pad(-160, 0, 74, 0);
-        pad(GRail.LINE_U - 20, GRail.SMELT_V, 44, 0);
+        pad(GStores.SMELT_U, GRail.SMELT_V, 42, 0);
+        road(GStores.SMELT_U, GRail.SMELT_V + 30, GStores.SMELT_U, NEAR_V, 3);
         pad(GStores.FOOD_U, GStores.FOOD_V, 54, 0);
         pad(-110, GATE_LANE, 60, 0);
         pad(90, GATE_LANE, 40, 0);

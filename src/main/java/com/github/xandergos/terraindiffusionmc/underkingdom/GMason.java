@@ -217,4 +217,37 @@ final class GMason {
             else if (b > wall) c.b(u + o, floor + y, b, y == 0 && Math.abs(o) < 3 ? "@floor" : brick);
         }
     }
+
+    /** An open shed along u, its back wall at v = -5 and its eaves at v = 4: posts, a pitched roof, lamps, tools on the back wall. */
+    static void shed(GCanvas c, int half, String roof, String tools) {
+        for (int u = -half; u <= half; u++) for (int v = -5; v <= 4; v++) {
+            c.leg(u, 0, v, "@rough");
+            c.b(u, 0, v, "@floor");
+            boolean post = Math.floorMod(u + half, 7) == 0 || u == half;
+            for (int y = 1; y <= 6 - (v + 5) / 4; y++) c.b(u, y, v, v == -5 ? y < 3 ? "@rough" : post ? "stripped_dark_oak_log[axis=y]" : "@plank" : (v == 3 || v == -1) && post ? "stripped_dark_oak_log[axis=y]" : "minecraft:air");
+            c.b(u, 7 - (v + 5) / 4, v, roof);
+            if (v == 3 && Math.floorMod(u + half, 7) == 3) c.lamp(u, 4, v, false, true);
+            if (v == -4 && Math.floorMod(u + half, 7) == 4 && tools != null) c.rack(u, 3, v, 0, tools);
+        }
+    }
+
+    /** A round store tower with a copper cone, bands and a hatch on its front. */
+    static void silo(GCanvas c, int cu, int cv, int h, String fill) {
+        for (int u = -6; u <= 6; u++) for (int v = -6; v <= 6; v++) {
+            double d = Math.hypot(u, v);
+            if (d > 6.4) continue;
+            for (int y = 0; y <= h; y++) {
+                boolean wall = d > 4.6 && d <= 5.6;
+                if (y == 0) {
+                    c.leg(cu + u, 0, cv + v, "@rough");
+                    if (d <= 5.6) c.b(cu + u, 0, cv + v, "@floor");
+                } else if (d > 5.6) continue;
+                else if (wall) c.b(cu + u, y, cv + v, v > 0 && u == 0 && y <= 2 ? "minecraft:air" : y % 6 == 0 ? "waxed_cut_copper" : y % 6 == 3 && (u == 0 || v == 0) ? "shroomlight" : "@tuff");
+                else c.b(cu + u, y, cv + v, y < h - 5 && y != 1 && y != 2 && v < 2 ? fill : "minecraft:air");
+            }
+            for (int y = 0; y <= 8; y++) if (d <= 6.4 - y * 0.8 && d > 6.4 - y * 0.8 - 1.7) c.b(cu + u, h + 1 + y, cv + v, "waxed_weathered_cut_copper");
+        }
+        c.b(cu, h + 9, cv, "lightning_rod[facing=up]");
+        c.door(cu, 1, cv + 5, "spruce", 2);
+    }
 }
