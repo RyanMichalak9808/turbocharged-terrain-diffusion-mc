@@ -8,10 +8,11 @@ import java.util.List;
  * Where the generator writes: a sparse map of pending blocks over the measured cavern. The generator reads back through
  * {@link #air} / {@link #solid}, which see pending blocks first and the natural cavern (from the {@link KModel}) second.
  * Modes: hard (always placed), soft (only into air, fluid or plants; for decoration) and down (also fills downward
- * through loose ground until real rock, resolved against the actual blocks at build time).
+ * through loose ground until real rock, resolved against the actual blocks at build time), up (the same upward to the real
+ * cavern roof) and flare (upward too, but only when the roof is a few blocks away).
  */
 public final class KCanvas {
-    public static final int SOFT = 1 << 30, DOWN = 1 << 29, IDMASK = (1 << 29) - 1;
+    public static final int SOFT = 1 << 30, DOWN = 1 << 29, UP = 1 << 28, FLARE = 1 << 27, IDMASK = (1 << 27) - 1;
 
     final KModel m;
     final KMap map = new KMap();
@@ -62,6 +63,16 @@ public final class KCanvas {
     /** Places {@code mat} at (x, y, z) and keeps filling downward while the real ground is loose. */
     public void down(int x, int y, int z, String mat) {
         put(x, y, z, mat, DOWN);
+    }
+
+    /** Places {@code mat} and continues it upward to the real cavern roof, however far the measured one was off. */
+    public void up(int x, int y, int z, String mat) {
+        put(x, y, z, mat, UP);
+    }
+
+    /** Like {@link #up}, but only over a short gap: for the wide rims of ceiling mounts. */
+    public void flare(int x, int y, int z, String mat) {
+        put(x, y, z, mat, FLARE);
     }
 
     /** The planned block name at a position, or null if nothing is planned. */

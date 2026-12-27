@@ -27,6 +27,7 @@ public final class KGen {
     int canalIn, canalOut;
     /** Natural walls within reach (no free-standing back wall needed behind the gallery). */
     boolean naturalWall;
+    KDecor decor;
 
     private KGen(KModel m, long seed) {
         this.m = m;
@@ -84,6 +85,8 @@ public final class KGen {
         new KFarm(this, city).run();
         new KHouses(this, city).run();
         new KPalace(this).run();
+        decor = new KDecor(this);
+        decor.run();
     }
 
     // ---- shared helpers ----
