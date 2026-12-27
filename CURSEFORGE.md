@@ -194,7 +194,7 @@ Settings are in `config/terrain-diffusion-mc.properties`, created on the first l
 
 | Setting | Default | What it does |
 |---|---|---|
-| `inference.device` | `gpu` (`auto` on CPU build) | `gpu`, `cpu` or `auto` (try the GPU, fall back to CPU). |
+| `inference.device` | `gpu` (always `cpu` on the CPU build, except on macOS) | `gpu`, `cpu` or `auto` (try the GPU, fall back to CPU). |
 | `inference.offload_models` | `true` | Unload idle models from VRAM. Set to `false` with 2.5 GB+ free VRAM for faster generation. |
 | `explorer.port` | `19801` | Port for the `/td-explore` map. |
 | `caves.noise_caves` | `true` | The underlands cave system. |

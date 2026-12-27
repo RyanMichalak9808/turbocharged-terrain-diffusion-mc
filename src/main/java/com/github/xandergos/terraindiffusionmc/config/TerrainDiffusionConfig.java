@@ -266,10 +266,12 @@ public final class TerrainDiffusionConfig {
     /** Inference device: "cpu", "gpu", or "auto" (try GPU then fall back to CPU). */
     public static String inferenceDevice() {
         String device = readString("inference.device", "gpu");
-        // On the CPU build "gpu" is meaningless (no dedicated GPU provider), so treat it as "auto":
-        // tries CoreML on macOS, falls back to CPU elsewhere.
+        // The CPU build has no CUDA or DirectML. Its only GPU provider is CoreML on macOS, so only there is
+        // it worth trying one ("auto"). Elsewhere say "cpu" outright: "auto" made the loader try all three
+        // providers, fail, and (with offloading on) reload the model from disk at every model switch.
         if ("cpu".equals(BUILD_VARIANT)) {
-            return "auto";
+            boolean mac = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("mac");
+            return mac && !"cpu".equals(device) ? "auto" : "cpu";
         }
         return device;
     }

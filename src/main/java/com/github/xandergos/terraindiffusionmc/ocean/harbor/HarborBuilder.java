@@ -113,7 +113,7 @@ final class HarborBuilder {
                 || s.is(Blocks.DIORITE) || s.is(Blocks.CALCITE) || s.is(Blocks.BASALT) || s.is(Blocks.SMOOTH_BASALT)
                 || s.is(Blocks.BLACKSTONE) || s.is(Blocks.BEDROCK) || s.is(Blocks.SANDSTONE) || s.is(Blocks.DRIPSTONE_BLOCK)
                 || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.TERRACOTTA) || s.is(Blocks.OBSIDIAN)
-                || s.is(BlockTags.ORES);
+                || com.github.xandergos.terraindiffusionmc.compat.mc.McCompat.isOre(s);
     }
 
     /** Loose stuff a foundation pushes through: water, sediment, soil, plants, snow, ice, air. */
