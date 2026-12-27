@@ -68,6 +68,7 @@ public class TerrainDiffusionMc implements ModInitializer {
 
         com.github.xandergos.terraindiffusionmc.travel.TravelBoosts.register();
         com.github.xandergos.terraindiffusionmc.network.ConfigSync.register();
+        com.github.xandergos.terraindiffusionmc.telemetry.MemoryAdvisor.register();
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {
             LocalTerrainProvider.clearCache();
             com.github.xandergos.terraindiffusionmc.biomev2.ModLayout.prepare(server.registryAccess(),

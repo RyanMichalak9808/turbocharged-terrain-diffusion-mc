@@ -18,6 +18,7 @@ import java.util.concurrent.PriorityBlockingQueue;
 import com.github.xandergos.terraindiffusionmc.telemetry.InferenceTelemetry;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -88,6 +89,10 @@ public final class LocalTerrainProvider {
     }
 
     private static final int MAX_CACHE_SIZE = 64;
+    /** A region without fresh inference that took at least this long still gets its own log line. */
+    private static final long SLOW_REBUILD_NANOS = 1_000_000_000L;
+    /** A chunk waiting this long for its region is reported, and again after each further period. */
+    private static final int OVERDUE_WARN_SECONDS = 60;
     private static final int MAX_CACHE_SIZE_HEADROOM = 8;
     private static final Map<CacheKey, CacheEntry> CACHE = new ConcurrentHashMap<>();
     private static final AtomicLong CACHE_CLOCK = new AtomicLong();
@@ -592,6 +597,7 @@ public final class LocalTerrainProvider {
                                           boolean telemetry, long requestedAt) throws Exception {
         {
             long startedAt = System.nanoTime();
+            boolean background = PENDING_LOW.containsKey(key);
             long[] modelBefore = InferenceTelemetry.modelNanos();
             long computedWindowCountBefore = pipeline.getTotalComputedWindowCount();
             HeightmapData data = scale <= 1
@@ -606,9 +612,16 @@ public final class LocalTerrainProvider {
                     ? InferenceTelemetry.tileDone(newlyComputedWindowCount, startedAt - requestedAt,
                             System.nanoTime() - startedAt, modelBefore)
                     : "";
-            LOG.info(
-                    "Terrain Diffusion ({}) finished generating region {}x{} ({} newly computed windows{})",
-                    OnnxModel.getResolvedInferenceProvider(), regionWidth, regionHeight, newlyComputedWindowCount, timing);
+            // Regions put together from windows computed earlier are quick and very common: the periodic
+            // Inference summary counts them, so they only get a line of their own when they were slow.
+            // Without telemetry there is no summary, so everything is logged.
+            boolean routine = telemetry && newlyComputedWindowCount == 0
+                    && System.nanoTime() - startedAt < SLOW_REBUILD_NANOS;
+            if (!routine) {
+                LOG.info("Terrain Diffusion ({}) generated region ({}, {})-({}, {}) size {}x{}{} ({} newly computed windows{})",
+                        OnnxModel.getResolvedInferenceProvider(), j1, i1, j2, i2, regionWidth, regionHeight,
+                        background ? " (background)" : "", newlyComputedWindowCount, timing);
+            }
             if (telemetry) InferenceTelemetry.maybeSummarize(() -> INFERENCE_EXECUTOR.getQueue().size());
             CACHE.put(key, new CacheEntry(data, new AtomicLong(CACHE_CLOCK.incrementAndGet())));
             evictLruTo(MAX_CACHE_SIZE);
@@ -626,7 +639,7 @@ public final class LocalTerrainProvider {
         if (existing == null) {
             int regionWidth = j2 - j1;
             int regionHeight = i2 - i1;
-            LOG.info(
+            LOG.debug(
                     "Terrain Diffusion ({}) uncached region requested: ({}, {})-({}, {}) size {}x{}{}",
                     OnnxModel.getResolvedInferenceProvider(), j1, i1, j2, i2, regionWidth, regionHeight,
                     low ? " (background)" : "");
@@ -638,13 +651,30 @@ public final class LocalTerrainProvider {
             enqueue(toRun, PRIORITY_NORMAL);
         }
         try {
-            HeightmapData result = toRun.get();
+            HeightmapData result = existing == null && !low
+                    ? awaitWithWarning(toRun, i1, j1, i2, j2)
+                    : toRun.get();
             if (telemetry) InferenceTelemetry.callerWaited(low, System.nanoTime() - requestedAt);
             return result;
         } catch (Exception e) {
             PENDING.remove(key);
             PENDING_LOW.remove(key);
             throw new RuntimeException("Terrain tile failed: " + key, e);
+        }
+    }
+
+    /**
+     * Waits for a region and says so in the log when it is overdue. The finished line is the only
+     * line a region normally gets, so a region that never finishes would otherwise leave no trace.
+     */
+    private static HeightmapData awaitWithWarning(Future<HeightmapData> task, int i1, int j1, int i2, int j2) throws Exception {
+        for (int waited = OVERDUE_WARN_SECONDS; ; waited += OVERDUE_WARN_SECONDS) {
+            try {
+                return task.get(OVERDUE_WARN_SECONDS, TimeUnit.SECONDS);
+            } catch (TimeoutException e) {
+                LOG.warn("Terrain Diffusion ({}) still waiting for region ({}, {})-({}, {}) after {} s, {} more queued",
+                        OnnxModel.getResolvedInferenceProvider(), j1, i1, j2, i2, waited, INFERENCE_EXECUTOR.getQueue().size());
+            }
         }
     }
 

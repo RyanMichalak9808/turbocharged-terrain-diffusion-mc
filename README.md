@@ -6,15 +6,17 @@ This is a Minecraft Fabric mod integrating [Terrain Diffusion](https://github.co
 
 ## Downloads for this fork (GTX 1070 / GTX 10-series compatible)
 
-The current version on `master` is **3.22.0 for Minecraft 26.3** (Fabric Loader 0.20.1+, Fabric API, **Java 25**). The CUDA build still uses ONNX Runtime 1.18.0 (CUDA 12 + cuDNN 8), so it works on older NVIDIA cards such as the GTX 1070.
+The current version on `master` is **3.23.0 for Minecraft 26.3 and 26.2** (Fabric Loader 0.20.1+, Fabric API, **Java 25**). The CUDA build still uses ONNX Runtime 1.18.0 (CUDA 12 + cuDNN 8), so it works on older NVIDIA cards such as the GTX 1070.
 
 | Build | Jar | Setup |
 |-------|-----|-------|
-| **CUDA** (NVIDIA) | `terrain-diffusion-mc-3.22.0-cuda+26.3.jar` | CUDA 12.x + **cuDNN 8.9.7**, see [CUDA_INSTALL.md](CUDA_INSTALL.md) |
-| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.22.0-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.22.0/26.3/terrain-diffusion-mc-3.22.0-windows%2B26.3.jar) | None |
-| **CPU** (any machine, slower) | `terrain-diffusion-mc-3.22.0-cpu+26.3.jar` | None |
+| **CUDA** (NVIDIA) | `terrain-diffusion-mc-3.23.0-cuda+26.3.jar` | CUDA 12.x + **cuDNN 8.9.7**, see [CUDA_INSTALL.md](CUDA_INSTALL.md) |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.23.0-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.23.0/26.3/terrain-diffusion-mc-3.23.0-windows%2B26.3.jar) | None |
+| **CPU** (any machine, slower) | `terrain-diffusion-mc-3.23.0-cpu+26.3.jar` | None |
 
-On Windows, download [`get-3.22.0-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.22.0/26.3/cuda/get-3.22.0-cuda-jar.bat) (or [`get-3.22.0-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.22.0/26.3/cpu/get-3.22.0-cpu-jar.bat)) and double-click it. It downloads the jar's parts from [`releases/3.22.0/26.3/`](releases/3.22.0/26.3/), joins them and checks the result. You can also build them yourself with `./gradlew build` (Java 25). Put the jar in your Minecraft `mods/` folder.
+**On Minecraft 26.2**, use the same files from [`releases/3.23.0/26.2/`](releases/3.23.0/26.2/): [Windows jar](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.23.0/26.2/terrain-diffusion-mc-3.23.0-windows%2B26.2.jar), [CUDA script](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.23.0/26.2/cuda/get-3.23.0-cuda-jar.bat), [CPU script](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.23.0/26.2/cpu/get-3.23.0-cpu-jar.bat). The table above and the links below are for 26.3.
+
+On Windows, download [`get-3.23.0-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.23.0/26.3/cuda/get-3.23.0-cuda-jar.bat) (or [`get-3.23.0-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.23.0/26.3/cpu/get-3.23.0-cpu-jar.bat)) and double-click it. It downloads the jar's parts from [`releases/3.23.0/26.3/`](releases/3.23.0/26.3/), joins them and checks the result. You can also build them yourself with `./gradlew build` (Java 25), adding `-Pmc=26.2` for Minecraft 26.2. Put the jar in your Minecraft `mods/` folder.
 
 Every earlier build is kept in [`releases/archived releases/`](releases/archived%20releases/); see [`releases/README.md`](releases/README.md).
 
@@ -96,7 +98,9 @@ TTD's own GPU models live under one engine, **TwinScroll**, separate from the th
 
 ## Telemetry (3.16.11)
 
-`latest.log` now says where generation time goes. Each `finished generating region` line ends with its time split into model time (base, decoder, coarse) and CPU time, and every 60 s (or 100 tiles) during generation an `Inference summary` line gives region-cache hits, tiles rebuilt from already computed windows vs fresh inference, model time per window, model switches caused by `inference.offload_models=true`, queue and chunk-worker waits, Turbine totals, heap, and on NVIDIA cards VRAM, GPU load, temperature and power (from `nvidia-smi`). Settings: `telemetry.enabled`, `telemetry.summary_seconds`, `telemetry.summary_tiles`, `telemetry.gpu_query`.
+`latest.log` now says where generation time goes. Each newly generated region gets one `generated region` line with its position, how many windows were computed, and its time split into model time (base, decoder, coarse) and CPU time. Regions rebuilt from terrain that was already computed are only counted in the summary, unless one took over a second. A region that is still not finished after 60 s gets a warning. Every 60 s (or 100 tiles) during generation an `Inference summary` line gives region-cache hits, tiles rebuilt from already computed windows vs fresh inference, model time per window, model switches caused by `inference.offload_models=true`, queue and chunk-worker waits, Turbine totals, heap, and on NVIDIA cards VRAM, GPU load, temperature and power (from `nvidia-smi`). Settings: `telemetry.enabled`, `telemetry.summary_seconds`, `telemetry.summary_tiles`, `telemetry.gpu_query`.
+
+**Low memory warning (3.24.1):** taller worlds (higher scales) need more memory. If the memory limit (`-Xmx`) is low for the world's scale, operators and the single-player owner are told in chat when they join, and the log says so when the world opens. The recommended limits are 6 GB for scales 1 and 2 and 7 GB for scales 3 to 6 in single player, and 3 GB (scales 1 and 2), 4 GB (scales 3 to 5) or 5 GB (scale 6) on a dedicated server; extra mods need more on top. They come from measured memory per chunk plus an estimate of how many chunks a fast pre-generation run holds at once. Turn the chat message off with `telemetry.low_memory_warning=false`.
 
 ## Overboost mega-structures and switchback trails (3.5.0)
 

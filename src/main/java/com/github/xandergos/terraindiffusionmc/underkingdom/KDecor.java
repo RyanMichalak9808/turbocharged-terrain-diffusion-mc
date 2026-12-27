@@ -195,12 +195,14 @@ final class KDecor {
             int[] p = at(22.5 + 45 * k, well + 2.6);
             if (free(p[0], F + G3 + rh - 1, p[1])) c.set(p[0], F + G3 + rh - 1, p[1], P.lantern(true));
         }
+        boolean key = g.keyPlace != null;
         // chests with a backdrop of treasure under the slope of the roof, clear of the stair (0-90 degrees), the ladder (180), the corner turrets and the chimneys
         for (double deg : new double[]{103, 167, 257, 283, 347}) {
             int[] p = at(deg, a3 - 3);
             int f = toCentre(p[0] - cx, p[1] - cz);
             if (!free(p[0], y, p[1]) || !free(p[0], y + 1, p[1]) || keep.contains(col(p[0], p[1]))) continue;
-            chest(p[0], y, p[1], f, TREASURE);
+            chest(p[0], y, p[1], f, key ? TREASURE : TREASURE + "#key");
+            key = true;
             for (int side = -1; side <= 1; side += 2) {
                 int x = p[0] + DX[(f + 1) & 3] * side, z = p[1] + DZ[(f + 1) & 3] * side;
                 if (!free(x, y, z) || !full(x, y - 1, z)) continue;

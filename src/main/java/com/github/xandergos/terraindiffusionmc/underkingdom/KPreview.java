@@ -94,8 +94,10 @@ public final class KPreview {
             gen.build();
             KCanvas canvas = gen.c;
             System.out.printf("   generated %d blocks, %d palette entries in %.1fs%n", canvas.map.size(), canvas.palette.size(), (System.nanoTime() - t1) / 1e9);
+            System.out.println("   " + gen.housesSummary);
             checkBlocks(canvas);
             KWalk.report(canvas, m, gen);
+            System.out.println("   city: " + gen.districts.summary() + "; " + gen.royal.summary());
             KVox.write(canvas, dir.resolve("kingdom_s" + scale + "_" + i + ".vox"));
         }
     }

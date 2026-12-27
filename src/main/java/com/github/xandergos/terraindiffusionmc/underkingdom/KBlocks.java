@@ -20,7 +20,14 @@ public final class KBlocks {
     private KBlocks() {
     }
 
+    /** The block part of a canvas string, without its {@code #tag}. */
+    static String block(String spec) {
+        int i = spec.indexOf('#');
+        return i < 0 ? spec : spec.substring(0, i);
+    }
+
     public static BlockState state(String spec) {
+        spec = block(spec);
         BlockState s = CACHE.get(spec);
         if (s == null) {
             s = parse(spec);
@@ -31,6 +38,7 @@ public final class KBlocks {
 
     /** Null if the block or a property is unknown (for the self-check). */
     public static String check(String spec) {
+        spec = block(spec);
         String name = spec.contains("[") ? spec.substring(0, spec.indexOf('[')) : spec;
         Identifier id = Identifier.withDefaultNamespace(name.contains(":") ? name.substring(name.indexOf(':') + 1) : name);
         if (!BuiltInRegistries.BLOCK.containsKey(id)) return "unknown block " + name;

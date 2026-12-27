@@ -88,8 +88,11 @@ public class KPiece extends StructurePiece {
             if (st.is(BlockTags.FENCES) || st.is(Blocks.IRON_BARS) || st.is(BlockTags.WALLS) || st.getBlock() instanceof StairBlock || st.is(Blocks.GLASS_PANE)) {
                 level.getChunk(p).markPosForPostProcessing(p.immutable());
             }
-            if (st.getBlock() instanceof ChestBlock) {
-                String ps = built.palette[id];
+            String ps = id == 0 ? "" : built.palette[id];
+            int tag = ps.indexOf('#');
+            if (tag >= 0) {
+                fill(level, p, rnd, ps.substring(tag + 1));
+            } else if (st.getBlock() instanceof ChestBlock) {
                 // chest string variants set by the builders: "...type=single" alone = palace treasury,
                 // "waterlogged=false,type=single" = wall tower guard chest, "type=single,waterlogged=false" = house
                 var table = !ps.contains("waterlogged") ? PALACE_LOOT
@@ -101,6 +104,23 @@ public class KPiece extends StructurePiece {
                 KBanners.paint(level, p);
             }
         }
+        for (KCanvas.Being b : built.mobs(chunkPos.x(), chunkPos.z())) {
+            KPeople.spawn(level, new BlockPos(b.x(), b.y(), b.z()), b.kind(), rnd.nextFloat() * 360f);
+        }
+    }
+
+    /** What a tagged block holds: "loot/x" a loot table, "key" the royal keys, "royal" the reward vault, "ledger:place" the hint book. */
+    private static void fill(WorldGenLevel level, BlockPos pos, RandomSource rnd, String tag) {
+        var be = level.getBlockEntity(pos);
+        if (tag.startsWith("loot/")) RandomizableContainer.setBlockEntityLootTable(level, rnd, pos.immutable(), loot(tag.substring(5)));
+        else if (tag.equals("key") && be instanceof net.minecraft.world.Container box) box.setItem(13, KVault.key(KVault.KEYS));
+        else if (tag.equals("royal") && be instanceof net.minecraft.world.level.block.entity.vault.VaultBlockEntity vault) KVault.configure(vault);
+        else if (tag.startsWith("ledger:") && be instanceof net.minecraft.world.level.block.entity.LecternBlockEntity lectern) lectern.setBook(KVault.ledger(tag.substring(7)));
+    }
+
+    /** The city's plan (positions only, nothing generated). */
+    KGen plan() {
+        return KGen.of(model, seed);
     }
 
     /**
@@ -111,7 +131,7 @@ public class KPiece extends StructurePiece {
     static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> PALACE_LOOT = loot("palace"),
             TOWER_LOOT = loot("tower"), HOUSE_LOOT = loot("house"), BARREL_LOOT = loot("barrel");
 
-    private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> loot(String name) {
+    static net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> loot(String name) {
         return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
                 net.minecraft.resources.Identifier.fromNamespaceAndPath("terrain-diffusion-mc", "underkingdom/" + name));
     }

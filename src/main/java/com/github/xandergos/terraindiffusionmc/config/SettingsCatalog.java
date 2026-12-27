@@ -378,6 +378,8 @@ public final class SettingsCatalog {
                 "Warn when a chunk stage takes longer than this. 0 = off.");
         intSetting("telemetry.gc_pause_warn_ms", TELEMETRY, "GC pause warning (ms)", Applies.NOW, 0, 600000,
                 "Warn on garbage-collection pauses longer than this. 0 = off.");
+        bool("telemetry.low_memory_warning", TELEMETRY, "Low memory warning", Applies.NOW,
+                "Tell you in chat when you join if Minecraft's memory limit is low for this world's scale.");
         bool("telemetry.log_structures", TELEMETRY, "Log each Abyssal Vault", Applies.NOW,
                 "One log line per vault built.");
         intSetting("explorer.port", TELEMETRY, "Explorer web port", Applies.RESTART, 1024, 65535,

@@ -1,19 +1,35 @@
-# Changelog: Turbocharged Terrain Diffusion 3.22.0 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.23.0 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
 > **Beta.** Built and tested on a headless CPU-only server. It has not yet been played on a real GPU or with a full client. Please start a **new world**. Do not open 2.2.0 worlds with it.
 
 ## Requirements
-- Minecraft **26.3**, Fabric Loader **0.20.1+**, Fabric API, **Java 25**
+- Minecraft **26.3** or **26.2** (each has its own jar), Fabric Loader **0.20.1+**, Fabric API, **Java 25**
 - CUDA build: CUDA 12.x + **cuDNN 8.9.7**, the same as before (GTX 10-series works)
 - Server-side: players with an unmodded (vanilla) client can join. The optional client side adds the in-game settings screen
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer; Terralith, Biomes O' Plenty, Repurposed Structures, Dungeons and Taverns, Incendium, Nullscape (see 3.17.0 and 3.22.0)
 
 ## Downloads
-In `releases/3.22.0/26.3/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.22.0-cuda-jar.bat` (NVIDIA) or `get-3.22.0-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.22.0-jars.sh`, then check the jar against `SHA256SUMS-3.22.0.txt`.
+In `releases/3.23.0/26.3/` and `releases/3.23.0/26.2/` on master, one folder per Minecraft version. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.23.0-cuda-jar.bat` (NVIDIA) or `get-3.23.0-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.23.0-jars.sh`, then check the jar against `SHA256SUMS-3.23.0.txt`.
+
+## 3.24.1 – Fair Warning
+A warning before memory runs out, and a log that is easier to read. Terrain is the same as before.
+- **Low memory warning in chat.** When you join a world whose memory limit (`-Xmx`) is low for its world scale, the mod tells you the limit you have and the one it recommends, before you start a long Chunky run. Higher scales make taller worlds, and every chunk then takes more memory. Only the single-player owner and server operators see it; the log gets it too. Recommended in single player: 6 GB for scales 1 and 2, 7 GB for scales 3 to 6. On a dedicated server: 3, 4 (scales 3 to 5) and 5 GB (scale 6). Turn it off with `telemetry.low_memory_warning=false` or under Logging & Tools in the settings menu.
+- **How the limits were chosen:** memory per finished chunk was measured on a test server (about 500 KB at scale 2, 700 KB at scale 6). How many chunks a fast run holds at once (4,000) and what the game itself needs are estimates.
+- **One log line per region instead of two.** It has the position, the number of windows and the timing. Regions rebuilt from terrain that was already computed are only counted in the Inference summary, unless one took over a second. If a chunk waits more than 60 s for a region, the log now says so.
+- **No more error when the browser closes the map.** Refreshing or closing `/td-explore` while it was loading logged a long `coarse.png error`. Real map errors are still logged.
+- A leftover Underkingdom test line (`houses: ... placed`) is gone from the log.
+
+## 3.23.0 – Two Worlds
+Minecraft 26.2 support. On 26.3 nothing changes compared to 3.22.0.
+- **There are now jars for Minecraft 26.2 as well as 26.3**, in `releases/3.23.0/26.2/` and `releases/3.23.0/26.3/`. Use the one that matches your game; they are not interchangeable. Future releases come for both.
+- **What had to change for 26.2:** Minecraft 26.3 rewrote much of its world generation code (terrain functions, surface rules, water and lava levels, ore veins and carvers) and the format of several data files, so the 26.3 jar cannot load on 26.2. The 26.2 jar has its own version of those parts, and its data files are converted when it is built.
+- **Same terrain on both.** In a test with one seed, 99.95% of the blocks in 49 chunks were identical. The rest is ore and dripstone that Minecraft places in a different order, and one abandoned camp, a structure that 26.2 does not have.
+- **Worlds only go forward.** Minecraft cannot open a world in 26.2 once it has been saved in 26.3.
+- Tested on a CPU-only 26.2 server, alone and together with Vast Structures + Expeditions 1.4.7, Intercooler 1.0.7 and C2ME. Not tested on 26.2: the CUDA and Windows jars on a real GPU, the game client, Distant Horizons, Voxy and the biome mods.
 
 ## 3.22.0 – Raise the Rafters
 A fuller, better anchored Underkingdom keep. New worlds only.

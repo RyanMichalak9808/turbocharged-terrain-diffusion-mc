@@ -9,7 +9,8 @@ import java.util.List;
  * {@link #air} / {@link #solid}, which see pending blocks first and the natural cavern (from the {@link KModel}) second.
  * Modes: hard (always placed), soft (only into air, fluid or plants; for decoration) and down (also fills downward
  * through loose ground until real rock, resolved against the actual blocks at build time), up (the same upward to the real
- * cavern roof) and flare (upward too, but only when the roof is a few blocks away).
+ * cavern roof) and flare (upward too, but only when the roof is a few blocks away). A block string may end in
+ * {@code #tag}, which tells {@link KPiece} what to put in the block (a loot table, the royal key, a book).
  */
 public final class KCanvas {
     public static final int SOFT = 1 << 30, DOWN = 1 << 29, UP = 1 << 28, FLARE = 1 << 27, IDMASK = (1 << 27) - 1;
@@ -17,6 +18,12 @@ public final class KCanvas {
     final KModel m;
     final KMap map = new KMap();
     final List<String> palette = new ArrayList<>();
+    /** People and guards to spawn where the city is built: who, and where they stand. */
+    final List<Being> mobs = new ArrayList<>();
+
+    record Being(int x, int y, int z, String kind) {
+    }
+
     private final HashMap<String, Integer> ids = new HashMap<>();
     int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
     int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
@@ -24,6 +31,10 @@ public final class KCanvas {
     public KCanvas(KModel m) {
         this.m = m;
         id("minecraft:air");
+    }
+
+    void mob(int x, int y, int z, String kind) {
+        mobs.add(new Being(x, y, z, kind));
     }
 
     int id(String mat) {
@@ -57,7 +68,7 @@ public final class KCanvas {
     }
 
     public void air(int x, int y, int z) {
-        put(x, y, z, "air", 0);
+        put(x, y, z, "minecraft:air", 0);
     }
 
     /** Places {@code mat} at (x, y, z) and keeps filling downward while the real ground is loose. */
