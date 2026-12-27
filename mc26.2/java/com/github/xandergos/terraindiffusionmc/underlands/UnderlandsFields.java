@@ -182,6 +182,15 @@ public final class UnderlandsFields {
      * need the real cavern shape (Underkingdoms) rather than a column-by-column volume.
      */
     public static void caveBatch(int n, int[] bx, float[] y, int[] bz, float[] s, float[] out) {
+        caves(n, bx, y, bz, s, out, true);
+    }
+
+    /** Like {@link #caveBatch} but only the big caverns: no mountain rooms and no surface entrances, which ask for the terrain around them. */
+    public static void cavernBatch(int n, int[] bx, float[] y, int[] bz, float[] s, float[] out) {
+        caves(n, bx, y, bz, s, out, false);
+    }
+
+    private static void caves(int n, int[] bx, float[] y, int[] bz, float[] s, float[] out, boolean whole) {
         UnderlandsSeed seed = Turbine.seed();
         if (seed == null) {
             java.util.Arrays.fill(out, 0, n, 1.5f);
@@ -196,9 +205,9 @@ public final class UnderlandsFields {
         Turbine.evaluate(n, fx, y, fz, s, o);
         MiningStrata strata = MiningStrata.current();
         if (strata != null) strata.apply(n, bx, y, bz, s, o[0]);
-        MountainCaves rooms = MountainCaves.current();
+        MountainCaves rooms = whole ? MountainCaves.current() : null;
         if (rooms != null) rooms.carve(n, bx, y, bz, s, o[0]);
-        CaveEntrances entrances = CaveEntrances.current();
+        CaveEntrances entrances = whole ? CaveEntrances.current() : null;
         if (entrances != null) entrances.carve(n, bx, y, bz, s, o[0], null);
         System.arraycopy(o[0], 0, out, 0, n);
     }

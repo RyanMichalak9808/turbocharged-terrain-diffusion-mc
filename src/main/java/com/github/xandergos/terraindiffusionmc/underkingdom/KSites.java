@@ -29,8 +29,7 @@ import java.util.concurrent.Executors;
 /**
  * Background cavern index for Underkingdoms, built like {@code PassSites} and {@code HarborSites}: a low-priority daemon
  * thread ("TTD-Kingdom-Index") measures the cavern for every site on the structure set's grid within
- * {@value #LOOKAHEAD_CHUNKS} chunks past each player's view distance, and for the neighbours of every site generation
- * reaches. Its terrain reads queue behind every real chunk's, so it never stalls chunk generation or the first world load.
+ * {@value #LOOKAHEAD_CHUNKS} chunks (and the size of the grounds) past each player's view distance. Its terrain reads queue behind every real chunk's, so it never stalls chunk generation or the first world load.
  * If generation reaches a site first it computes the same answer itself (the result depends only on the seed and the terrain).
  */
 public final class KSites {
@@ -115,7 +114,6 @@ public final class KSites {
     /** The entry for a site chunk, for the structure-starts step: the index's answer when ready, otherwise computed right here. */
     public static Entry get(long worldSeed, int chunkX, int chunkZ) {
         if (!eligible(chunkX, chunkZ)) return NONE;
-        prefetchNeighbours(chunkX, chunkZ);
         return measured(chunkX, chunkZ);
     }
 
@@ -204,23 +202,9 @@ public final class KSites {
      */
     private static boolean hopeful(int chunkX, int chunkZ, UnderlandsLayout ul) {
         for (int land : new int[]{90, 30, 160, 300}) {
-            if (KSampler.locate(UnderlandsFields::caveBatch, (x, z) -> land, chunkX * 16 + 8, chunkZ * 16 + 8, ul.floorY(), ul.topY()) != null) return true;
+            if (KSampler.locate(UnderlandsFields::cavernBatch, (x, z) -> land, chunkX * 16 + 8, chunkZ * 16 + 8, ul.floorY(), ul.topY()) != null) return true;
         }
         return false;
-    }
-
-    private static void prefetchNeighbours(int chunkX, int chunkZ) {
-        RandomSpreadStructurePlacement p = placement;
-        if (p == null) return;
-        int sp = p.spacing();
-        int rx = Math.floorDiv(chunkX, sp), rz = Math.floorDiv(chunkZ, sp);
-        for (int a = -1; a <= 1; a++) {
-            for (int b = -1; b <= 1; b++) {
-                if (a == 0 && b == 0) continue;
-                ChunkPos c = p.getPotentialStructureChunk(seed, (rx + a) * sp, (rz + b) * sp);
-                prefetch(c.x(), c.z());
-            }
-        }
     }
 
     private static void onTick(MinecraftServer server) {
