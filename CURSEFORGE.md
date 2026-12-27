@@ -239,6 +239,8 @@ Settings are in `config/terrain-diffusion-mc.properties`, created on the first l
 - **Nature's Compass** and **Explorer's Compass**: they search TTD worlds in the background, so the server doesn't freeze while a compass looks for something.
 - **Xaero's Minimap / World Map** and **JourneyMap**: pick a spot in the terrain explorer (`/td-explore`), press **Send waypoint**, and click the chat message to add it to your map.
 - **BlueMap**: TTD's harbors, passes, fortresses, the Underkingdom and other structures show up as markers on the web map.
+- **Just Enough Items (JEI)**: press R on an ore to see a chart of how common it is at each height in your TTD world. Install TTD on your own game too, not only on the server.
+- **Just Enough Resources (JER)**: lists what the chests in TTD's Underkingdom and mountain camps can hold.
 - **Towns and Towers**, **ChoiceTheorem's Overhauled Village**, **Structory** and **Structory: Towers**: their structures generate on TTD terrain, and are skipped on ground that is too steep for them.
 - **Repurposed Structures**, **Dungeons and Taverns**, **Incendium** and **Nullscape** work alongside TTD as they are (TTD only changes the Overworld, so the Nether and End mods are untouched).
 

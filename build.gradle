@@ -85,6 +85,10 @@ repositories {
         forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
         filter { includeGroup 'maven.modrinth' }
     }
+    exclusiveContent {
+        forRepository { maven { name = 'JEI'; url = 'https://maven.blamejared.com' } }
+        filter { includeGroup 'mezz.jei' }
+    }
 }
 
 dependencies {
@@ -111,6 +115,11 @@ dependencies {
     // Optional BlueMap markers: compiled against the API inside BlueMap (MIT), never bundled.
     compileOnly("maven.modrinth:bluemap:${project.bluemap_version}") { transitive = false }
     compileOnly "com.flowpowered:flow-math:1.0.3"
+
+    // Optional JEI page (MIT API) and Just Enough Resources chest list, client side: compile only, never bundled.
+    clientCompileOnly("mezz.jei:jei-${minecraftVersion}-common-api:${project.jei_version}") { transitive = false }
+    clientCompileOnly("mezz.jei:jei-${minecraftVersion}-fabric-api:${project.jei_version}") { transitive = false }
+    clientCompileOnly("maven.modrinth:just-enough-resources-jer:${project.jer_version}") { transitive = false }
 
     if (useCuda) {
         implementation "com.microsoft.onnxruntime:onnxruntime_gpu:1.18.0"

@@ -18,6 +18,12 @@
     ],
     "main": [
       "com.github.xandergos.terraindiffusionmc.TerrainDiffusionMc"
+    ],
+    "jei_mod_plugin": [
+      "com.github.xandergos.terraindiffusionmc.client.jei.TtdJeiPlugin"
+    ],
+    "jer_mod_plugin": [
+      "com.github.xandergos.terraindiffusionmc.client.jei.TtdJerPlugin"
     ]
   },
   "mixins": [

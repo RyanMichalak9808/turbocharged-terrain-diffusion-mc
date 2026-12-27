@@ -171,13 +171,15 @@ On a dedicated server, set `biomes.mod_layout=true` before the world is created 
 
 **Steep ground.** Structure mods expect vanilla's gentle land, so on a mountainside a village would end up on stilts. Surface structures from other mods are skipped where the ground within 32 blocks of their start varies by more than `structures.modded_max_slope=40` blocks (`0` = no limit). `structures.modded_share=1.0` keeps that share of them (0.5 = half as many). Vanilla and TTD structures are not affected.
 
-## Compass and map mods (optional)
+## Compass, map and recipe-viewer mods (optional)
 
 | Mod | What TTD adds | Where it is installed |
 |---|---|---|
 | [Nature's Compass](https://modrinth.com/mod/natures-compass), [Explorer's Compass](https://modrinth.com/mod/explorers-compass) | Searches run in the background on TTD's fast coarse map and are confirmed on the real terrain, so the server doesn't freeze while a compass searches | Server and players, as those mods require |
 | [Xaero's Minimap](https://modrinth.com/mod/xaeros-minimap) (+ World Map), [JourneyMap](https://modrinth.com/mod/journeymap) | **Send waypoint** in the terrain explorer (`/td-explore`): pick a spot, choose a player, and they get a chat message they can click to add it to their map. The maps themselves need nothing from TTD | Players only |
 | [BlueMap](https://modrinth.com/plugin/bluemap) | The web map shows markers for TTD's own structures (harbors, passes, fortresses, temples, fleet graveyards, the Underkingdom) once their chunks have generated. `bluemap.markers=false` turns them off | Server |
+| [Just Enough Items (JEI)](https://modrinth.com/mod/jei) | An **Ore depth** page for every ore: a chart of how common it is at each height in your world, measured in generated TTD worlds at the same world scale with default settings. Press R on an ore block to open it | Player (with TTD installed too) |
+| [Just Enough Resources (JER)](https://modrinth.com/mod/just-enough-resources-jer) | The chests of the Underkingdom and of the mountain camps on JER's dungeon loot page. JER's own ore charts stop at vanilla's heights, so use TTD's Ore depth page for ores | Player (with TTD installed too), needs JEI |
 
 All of it is optional and off when the mod isn't there. Players with no map mod get the coordinates in chat instead. TTD contains no code or files from these mods.
 
