@@ -36,6 +36,7 @@ Turbocharged Terrain Diffusion (TTD) is a Fabric mod built on [Terrain Diffusion
 - **Caves sized by the rock above them:** none right under the surface, then small, medium and large caves the deeper you go. Some regions have rounded caverns, others stacked horizontal galleries, and some stay solid, so caves come in clusters.
 - **Cave entrances:** sloped tunnels into hillsides and sinkholes lead down from the surface into the caves, so you can find them without digging.
 - **The Underlands:** a giant cavern band at the bottom of the world with a floor that follows the land above, islands, arches, lava rivers, lush, dripstone and deep dark grottos, and natural lighting.
+- **Rooms inside the mountains** (new in 3.25.0): crystal caverns, lakes under underground waterfalls, and magma caves with basalt columns, plus old mining camps, fossils and lost explorers to find.
 - Vanilla worm caves and canyons are off by default (you can turn them back on).
 - **Mining strata:** a solid Upper Crust shelf between the surface caves and the Underlands, a Mid-Crust shelf splitting tall Underlands into two levels, ledges and grottos on tall cavern walls, and old cliff scaffolding with catwalks and winch cranes. Iron, copper, gold and emerald hide deep inside big mountains.
 
