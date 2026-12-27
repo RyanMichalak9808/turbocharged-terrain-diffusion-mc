@@ -12319,5 +12319,469 @@
     "requiredMods": [
       "biomesoplenty"
     ]
+  },
+  {
+    "index": 125,
+    "key": "terralith:alpine_grove",
+    "fallbackKey": "minecraft:grove",
+    "kind": "OVERWORLD",
+    "color": 12544361,
+    "hardBoundary": false,
+    "blendable": true,
+    "river": false,
+    "frozenRiver": false,
+    "canGenerateOverworld": true,
+    "rules": [],
+    "requiredMods": [
+      "terralith"
+    ]
+  },
+  {
+    "index": 126,
+    "key": "terralith:alpine_highlands",
+    "fallbackKey": "minecraft:meadow",
+    "kind": "OVERWORLD",
+    "color": 12562281,
+    "hardBoundary": false,
+    "blendable": true,
+    "river": false,
+    "frozenRiver": false,
+    "canGenerateOverworld": true,
+    "rules": [],
+    "requiredMods": [
+      "terralith"
+    ]
+  },
+  {
+    "index": 127,
+    "key": "terralith:amethyst_rainforest",
+    "fallbackKey": "minecraft:jungle",
+    "kind": "OVERWORLD",
+    "color": 8896361,
+    "hardBoundary": false,
+    "blendable": true,
+    "river": false,
+    "frozenRiver": false,
+    "canGenerateOverworld": true,
+    "rules": [],
+    "requiredMods": [
+      "terralith"
+    ]
+  },
+  {
+    "index": 128,
+    "key": "terralith:birch_taiga",
+    "fallbackKey": "minecraft:birch_forest",
+    "kind": "OVERWORLD",
+    "color": 6930321,
+    "hardBoundary": false,
+    "blendable": true,
+    "river": false,
+    "frozenRiver": false,
+    "canGenerateOverworld": true,
+    "rules": [],
+    "requiredMods": [
+      "terralith"
+    ]
+  },
+  {
+    "index": 129,
+    "key": "terralith:blooming_valley",
+    "fallbackKey": "minecraft:flower_forest",
+    "kind": "OVERWORLD",
+    "color": 6923967,
+    "hardBoundary": false,
+    "blendable": true,
+    "river": false,
+    "frozenRiver": false,
+    "canGenerateOverworld": true,
+    "rules": [],
+    "requiredMods": [
+      "terralith"
+    ]
+  },
+  {
+    "index": 130,
+    "key": "terralith:cloud_forest",
+    "fallbackKey": "minecraft:jungle",
+    "kind": "OVERWORLD",
+    "color": 7498175,
+    "hardBoundary": false,
+    "blendable": true,
+    "river": false,
+    "frozenRiver": false,
+    "canGenerateOverworld": true,
+    "rules": [],
+    "requiredMods": [
+      "terralith"
+    ]
+  },
+  {
+    "index": 131,
+    "key": "terralith:cold_shrubland",
+    "fallbackKey": "minecraft:snowy_plains",
+    "kind": "OVERWORLD",
+    "color": 12151231,
+    "hardBoundary": false,
+    "blendable": true,
+    "river": false,
+    "frozenRiver": false,
+    "canGenerateOverworld": true,
+    "rules": [],
+    "requiredMods": [
+      "terralith"
+    ]
+  },
+  {
+    "index": 132,
+    "key": "terralith:desert_oasis",
+    "fallbackKey": "minecraft:desert",
+    "kind": "OVERWORLD",
+    "color": 12544382,
+    "hardBoundary": false,
+    "blendable": true,
+    "river": false,
+    "frozenRiver": false,
+    "canGenerateOverworld": true,
+    "rules": [],
+    "requiredMods": [
+      "terralith"
+    ]
+  },
+  {
+    "index": 133,
+    "key": "terralith:gravel_beach",
+    "fallbackKey": "minecraft:stony_shore",
+    "kind": "OVERWORLD",
+    "color": 12556905,
+    "hardBoundary": false,
+    "blendable": true,
+    "river": false,
+    "frozenRiver": false,
+    "canGenerateOverworld": true,
+    "rules": [],
+    "requiredMods": [
+      "terralith"
+    ]
+  },
+  {
+    "index": 134,
+    "key": "terralith:gravel_desert",
+    "fallbackKey": "minecraft:desert",
+    "kind": "OVERWORLD",
+    "color": 10272617,
+    "hardBoundary": false,
+    "blendable": true,
+    "river": false,
+    "frozenRiver": false,
+    "canGenerateOverworld": true,
+    "rules": [],
+    "requiredMods": [
+      "terralith"
+    ]
+  },
+  {
+    "index": 135,
+    "key": "terralith:hot_shrubland",
+    "fallbackKey": "minecraft:savanna",
+    "kind": "OVERWORLD",
+    "color": 6930300,
+    "hardBoundary": false,
+    "blendable": true,
+    "river": false,
+    "frozenRiver": false,
+    "canGenerateOverworld": true,
+    "rules": [],
+    "requiredMods": [
+      "terralith"
+    ]
+  },
+  {
+    "index": 136,
+    "key": "terralith:ice_marsh",
+    "fallbackKey": "minecraft:snowy_plains",
+    "kind": "OVERWORLD",
+    "color": 6929343,
+    "hardBoundary": false,
+    "blendable": true,
+    "river": false,
+    "frozenRiver": false,
+    "canGenerateOverworld": true,
+    "rules": [],
+    "requiredMods": [
+      "terralith"
+    ]
+  },
+  {
+    "index": 137,
+    "key": "terralith:lavender_forest",
+    "fallbackKey": "minecraft:flower_forest",
+    "kind": "OVERWORLD",
+    "color": 6911167,
+    "hardBoundary": false,
+    "blendable": true,
+    "river": false,
+    "frozenRiver": false,
+    "canGenerateOverworld": true,
+    "rules": [],
+    "requiredMods": [
+      "terralith"
+    ]
+  },
+  {
+    "index": 138,
+    "key": "terralith:lavender_valley",
+    "fallbackKey": "minecraft:meadow",
+    "kind": "OVERWORLD",
+    "color": 10774975,
+    "hardBoundary": false,
+    "blendable": true,
+    "river": false,
+    "frozenRiver": false,
+    "canGenerateOverworld": true,
+    "rules": [],
+    "requiredMods": [
+      "terralith"
+    ]
+  },
+  {
+    "index": 139,
+    "key": "terralith:lush_desert",
+    "fallbackKey": "minecraft:desert",
+    "kind": "OVERWORLD",
+    "color": 12544403,
+    "hardBoundary": false,
+    "blendable": true,
+    "river": false,
+    "frozenRiver": false,
+    "canGenerateOverworld": true,
+    "rules": [],
+    "requiredMods": [
+      "terralith"
+    ]
+  },
+  {
+    "index": 140,
+    "key": "terralith:orchid_swamp",
+    "fallbackKey": "minecraft:swamp",
+    "kind": "OVERWORLD",
+    "color": 12551529,
+    "hardBoundary": false,
+    "blendable": true,
+    "river": false,
+    "frozenRiver": false,
+    "canGenerateOverworld": true,
+    "rules": [],
+    "requiredMods": [
+      "terralith"
+    ]
+  },
+  {
+    "index": 141,
+    "key": "terralith:sakura_grove",
+    "fallbackKey": "minecraft:cherry_grove",
+    "kind": "OVERWORLD",
+    "color": 11714409,
+    "hardBoundary": false,
+    "blendable": true,
+    "river": false,
+    "frozenRiver": false,
+    "canGenerateOverworld": true,
+    "rules": [],
+    "requiredMods": [
+      "terralith"
+    ]
+  },
+  {
+    "index": 142,
+    "key": "terralith:sakura_valley",
+    "fallbackKey": "minecraft:cherry_grove",
+    "kind": "OVERWORLD",
+    "color": 7061353,
+    "hardBoundary": false,
+    "blendable": true,
+    "river": false,
+    "frozenRiver": false,
+    "canGenerateOverworld": true,
+    "rules": [],
+    "requiredMods": [
+      "terralith"
+    ]
+  },
+  {
+    "index": 143,
+    "key": "terralith:savanna_slopes",
+    "fallbackKey": "minecraft:savanna_plateau",
+    "kind": "OVERWORLD",
+    "color": 6930349,
+    "hardBoundary": false,
+    "blendable": true,
+    "river": false,
+    "frozenRiver": false,
+    "canGenerateOverworld": true,
+    "rules": [],
+    "requiredMods": [
+      "terralith"
+    ]
+  },
+  {
+    "index": 144,
+    "key": "terralith:shrubland",
+    "fallbackKey": "minecraft:plains",
+    "kind": "OVERWORLD",
+    "color": 6916799,
+    "hardBoundary": false,
+    "blendable": true,
+    "river": false,
+    "frozenRiver": false,
+    "canGenerateOverworld": true,
+    "rules": [],
+    "requiredMods": [
+      "terralith"
+    ]
+  },
+  {
+    "index": 145,
+    "key": "terralith:siberian_grove",
+    "fallbackKey": "minecraft:snowy_taiga",
+    "kind": "OVERWORLD",
+    "color": 9398719,
+    "hardBoundary": false,
+    "blendable": true,
+    "river": false,
+    "frozenRiver": false,
+    "canGenerateOverworld": true,
+    "rules": [],
+    "requiredMods": [
+      "terralith"
+    ]
+  },
+  {
+    "index": 146,
+    "key": "terralith:siberian_taiga",
+    "fallbackKey": "minecraft:taiga",
+    "kind": "OVERWORLD",
+    "color": 12544424,
+    "hardBoundary": false,
+    "blendable": true,
+    "river": false,
+    "frozenRiver": false,
+    "canGenerateOverworld": true,
+    "rules": [],
+    "requiredMods": [
+      "terralith"
+    ]
+  },
+  {
+    "index": 147,
+    "key": "terralith:snowy_maple_forest",
+    "fallbackKey": "minecraft:snowy_taiga",
+    "kind": "OVERWORLD",
+    "color": 12546153,
+    "hardBoundary": false,
+    "blendable": true,
+    "river": false,
+    "frozenRiver": false,
+    "canGenerateOverworld": true,
+    "rules": [],
+    "requiredMods": [
+      "terralith"
+    ]
+  },
+  {
+    "index": 148,
+    "key": "terralith:steppe",
+    "fallbackKey": "minecraft:savanna",
+    "kind": "OVERWORLD",
+    "color": 12564329,
+    "hardBoundary": false,
+    "blendable": true,
+    "river": false,
+    "frozenRiver": false,
+    "canGenerateOverworld": true,
+    "rules": [],
+    "requiredMods": [
+      "terralith"
+    ]
+  },
+  {
+    "index": 149,
+    "key": "terralith:tropical_jungle",
+    "fallbackKey": "minecraft:jungle",
+    "kind": "OVERWORLD",
+    "color": 8437609,
+    "hardBoundary": false,
+    "blendable": true,
+    "river": false,
+    "frozenRiver": false,
+    "canGenerateOverworld": true,
+    "rules": [],
+    "requiredMods": [
+      "terralith"
+    ]
+  },
+  {
+    "index": 150,
+    "key": "terralith:valley_clearing",
+    "fallbackKey": "minecraft:plains",
+    "kind": "OVERWORLD",
+    "color": 6930328,
+    "hardBoundary": false,
+    "blendable": true,
+    "river": false,
+    "frozenRiver": false,
+    "canGenerateOverworld": true,
+    "rules": [],
+    "requiredMods": [
+      "terralith"
+    ]
+  },
+  {
+    "index": 151,
+    "key": "terralith:wintry_forest",
+    "fallbackKey": "minecraft:snowy_taiga",
+    "kind": "OVERWORLD",
+    "color": 6922175,
+    "hardBoundary": false,
+    "blendable": true,
+    "river": false,
+    "frozenRiver": false,
+    "canGenerateOverworld": true,
+    "rules": [],
+    "requiredMods": [
+      "terralith"
+    ]
+  },
+  {
+    "index": 152,
+    "key": "terralith:wintry_lowlands",
+    "fallbackKey": "minecraft:snowy_plains",
+    "kind": "OVERWORLD",
+    "color": 7956927,
+    "hardBoundary": false,
+    "blendable": true,
+    "river": false,
+    "frozenRiver": false,
+    "canGenerateOverworld": true,
+    "rules": [],
+    "requiredMods": [
+      "terralith"
+    ]
+  },
+  {
+    "index": 153,
+    "key": "terralith:yellowstone",
+    "fallbackKey": "minecraft:stony_peaks",
+    "kind": "OVERWORLD",
+    "color": 12544445,
+    "hardBoundary": false,
+    "blendable": true,
+    "river": false,
+    "frozenRiver": false,
+    "canGenerateOverworld": true,
+    "rules": [],
+    "requiredMods": [
+      "terralith"
+    ]
   }
 ]

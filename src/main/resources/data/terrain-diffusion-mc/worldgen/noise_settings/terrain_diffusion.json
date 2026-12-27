@@ -126,6 +126,14 @@
               "type": "minecraft:condition",
               "if_true": {
                 "type": "minecraft:biome",
+                "biome_is": "#terrain-diffusion-mc:modded_surface"
+              },
+              "then_run": "minecraft:overworld/surface"
+            },
+            {
+              "type": "minecraft:condition",
+              "if_true": {
+                "type": "minecraft:biome",
                 "biome_is": [
                   "minecraft:snowy_plains",
                   "minecraft:snowy_taiga",

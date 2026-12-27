@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.16.14 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.17.0 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -8,12 +8,22 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Minecraft **26.3**, Fabric Loader **0.20.1+**, Fabric API, **Java 25**
 - CUDA build: CUDA 12.x + **cuDNN 8.9.7**, the same as before (GTX 10-series works)
 - Server-side: players with an unmodded (vanilla) client can join. The optional client side adds the in-game settings screen
-- Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer
+- Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer; Terralith, Biomes O' Plenty, Repurposed Structures, Dungeons and Taverns, Incendium, Nullscape (see 3.17.0)
 
 ## Downloads
-In `releases/3.16.14/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.16.14-cuda-jar.bat` (NVIDIA) or `get-3.16.14-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.16.14-jars.sh`, then check the jar against `SHA256SUMS-3.16.14.txt`.
+In `releases/3.17.0/` on master. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.17.0-cuda-jar.bat` (NVIDIA) or `get-3.17.0-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.17.0-jars.sh`, then check the jar against `SHA256SUMS-3.17.0.txt`.
+
+## 3.17.0 – Guest Biomes
+Optional support for biome and structure mods. Without them, worlds are exactly the same as 3.16.14.
+- **Terralith and Biomes O' Plenty biomes inside TTD terrain.** When either mod is installed, the Biome Classifier V2 zones that suit them also grow their biomes in large patches (roughly 300–600 blocks across): a cherry terrace can become a Terralith sakura grove, a peat bog a Biomes O' Plenty bog, a boreal taiga a Siberian taiga or a coniferous forest. 48 zones have variants (29 Terralith biomes, 59 Biomes O' Plenty biomes). The terrain, caves and zone surface palettes stay TTD's; only the biome of those columns changes, so their trees, plants, mobs, colours and mod structures come with them. Terralith biomes also get Terralith's own surface blocks. About half of each matching zone takes a variant (`biomes.modded_share`, 0.5); `biomes.modded=false` turns it off. The zone-to-biome list can be changed by copying `modded_zone_biomes.json` into `config/terrain-diffusion-mc/`.
+- **Only biomes that really exist are used.** A variant is used only when its mod is loaded and the biome is in the server's registry, so removing a mod (or a missing biome) quietly falls back to the vanilla base biome.
+- **Repurposed Structures and Dungeons and Taverns** work as they are: their structures are placed on TTD terrain by the normal structure system, and nothing in TTD changed for them. Tested: Repurposed Structures icy mineshafts and icy outposts found with `/locate`; Dungeons and Taverns loaded without errors but none of its structures fell inside the small test area, so it is not yet seen in a world. Structures that need flattened ground (many Dungeons and Taverns ones) make TTD fall back to the slower vanilla terrain fill for their chunks, which costs a little CPU on a busy server.
+- **Incendium and Nullscape** work as they are: they replace the Nether and End generators, which TTD never touches (TTD only changes the Overworld). Tested on a server: Incendium Nether biomes and Nullscape End found.
+- **Vanilla clients:** Terralith, Repurposed Structures, Dungeons and Taverns, Incendium and Nullscape are server-side, so players can still join with a plain client. **Biomes O' Plenty is not:** it adds blocks, so every player needs it (and TerraBlender and GlitchCore) installed.
+- Use the Terralith **mod** jar (it needs Lithostitched), not the Terralith datapack zip: without Lithostitched, Terralith replaces the whole Overworld generator and TTD terrain would be gone.
+- Tested on a CPU test server with Terralith 2.6.5, Lithostitched 2.0.8, Biomes O' Plenty 26.3.0.0.21, Repurposed Structures 7.8.6, Dungeons and Taverns 6.2.0, Incendium 6.0.1 and Nullscape 2.0.1 all installed at once: 306 chunks generated with no errors, Terralith and Biomes O' Plenty biomes appeared in them.
 
 ## 3.16.14 – Full Coffers
 Underkingdom houses you can walk into, much better Underkingdom loot, and no more ravines. New worlds only.

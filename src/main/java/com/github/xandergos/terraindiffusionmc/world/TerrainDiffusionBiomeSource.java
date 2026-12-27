@@ -103,6 +103,15 @@ public class TerrainDiffusionBiomeSource extends BiomeSource {
             }
             biomeByIndex = byIndex;
             defaultBiome = resolved.get(TerrainBiomeRegistry.instance().defaultBiomeIndex());
+            // Terralith / Biomes O' Plenty variants for V2 zones: only biomes whose own key exists
+            // on this server (not their vanilla fallback). Without those mods the table stays empty.
+            Map<Short, TerrainBiomeSettlement> byIdx = new java.util.HashMap<>();
+            for (TerrainBiomeSettlement s : TerrainBiomeRegistry.instance().all()) byIdx.put(s.index(), s);
+            boolean changed = com.github.xandergos.terraindiffusionmc.biomev2.ModdedBiomes.install(index -> {
+                TerrainBiomeSettlement s = byIdx.get((short) index);
+                return s != null && s.canGenerateOverworld() && resolveBiomeKey(s.key()) != null;
+            });
+            if (changed) LocalTerrainProvider.clearCache();
             biomeIndexMap = Collections.unmodifiableMap(resolved);
         }
     }

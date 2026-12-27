@@ -4,7 +4,8 @@ Each release has its own folder. Inside it, a build that has several files (jar 
 
 Only the current release sits directly in `releases/`. Every older release is in [`archived releases/`](archived%20releases/).
 
-- [`3.16.14/`](3.16.14/): Minecraft 26.3 (current; includes 3.16.13, 3.16.12, 3.16.11, 3.16.10, 3.16.9, 3.16.8, 3.16.7, 3.16.6, 3.16.5, 3.16.4, 3.16.3 and earlier)
+- [`3.17.0/`](3.17.0/): Minecraft 26.3 (current; includes 3.16.14, 3.16.13, 3.16.12, 3.16.11, 3.16.10, 3.16.9, 3.16.8, 3.16.7, 3.16.6, 3.16.5, 3.16.4, 3.16.3 and earlier)
+- [`3.16.14/`](archived%20releases/3.16.14/): Minecraft 26.3 (includes 3.16.13, 3.16.12, 3.16.11, 3.16.10, 3.16.9, 3.16.8, 3.16.7, 3.16.6, 3.16.5, 3.16.4, 3.16.3 and earlier)
 - [`3.16.13/`](archived%20releases/3.16.13/): Minecraft 26.3 (includes 3.16.12, 3.16.11, 3.16.10, 3.16.9, 3.16.8, 3.16.7, 3.16.6, 3.16.5, 3.16.4, 3.16.3 and earlier)
 - [`3.16.12/`](archived%20releases/3.16.12/): Minecraft 26.3 (includes 3.16.11, 3.16.10, 3.16.9, 3.16.8, 3.16.7, 3.16.6, 3.16.5, 3.16.4, 3.16.3 and earlier)
 - [`3.16.11/`](archived%20releases/3.16.11/): Minecraft 26.3 (includes 3.16.10, 3.16.9, 3.16.8, 3.16.7, 3.16.6, 3.16.5, 3.16.4, 3.16.3 and earlier)
@@ -47,19 +48,35 @@ Only the current release sits directly in `releases/`. Every older release is in
 - [`3.5.1/`](archived%20releases/3.5.1/): Minecraft 26.3
 - [`2.2.0/`](archived%20releases/2.2.0/): Minecraft 1.21.11 (old)
 
-## 3.16.14 – Full Coffers, for Minecraft 26.3 (current)
+## 3.17.0 – Guest Biomes, for Minecraft 26.3 (current)
 
-Files are in [`3.16.14/`](3.16.14/): the CUDA and CPU builds each have their own subfolder ([`cuda/`](3.16.14/cuda/), [`cpu/`](3.16.14/cpu/)) with their parts and download script. Needs Fabric Loader 0.20.1+, Fabric API and **Java 25**. Each jar is split into parts because GitHub refuses files over 100 MB.
+Files are in [`3.17.0/`](3.17.0/): the CUDA and CPU builds each have their own subfolder ([`cuda/`](3.17.0/cuda/), [`cpu/`](3.17.0/cpu/)) with their parts and download script. Needs Fabric Loader 0.20.1+, Fabric API and **Java 25**. Each jar is split into parts because GitHub refuses files over 100 MB.
 
 **Windows:** download the script for the jar you want and double-click it. It downloads the parts, joins them and checks the result. The finished jar appears next to the script, ready for your `mods` folder.
 
 | Build | Script | Needs |
 |-------|--------|-------|
-| **CUDA** (NVIDIA, GTX 1070 / 10-series OK) | [`get-3.16.14-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.16.14/cuda/get-3.16.14-cuda-jar.bat) (4 parts, 374 MB) | CUDA 12.x + **cuDNN 8.9.7** on PATH, see [`CUDA_INSTALL.md`](../CUDA_INSTALL.md) |
-| **CPU** (any machine, slower) | [`get-3.16.14-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.16.14/cpu/get-3.16.14-cpu-jar.bat) (2 parts, 102 MB) | Nothing |
-| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.16.14-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.16.14/terrain-diffusion-mc-3.16.14-windows%2B26.3.jar) (single file, 14 MB, no script needed) | Nothing |
+| **CUDA** (NVIDIA, GTX 1070 / 10-series OK) | [`get-3.17.0-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.17.0/cuda/get-3.17.0-cuda-jar.bat) (4 parts, 374 MB) | CUDA 12.x + **cuDNN 8.9.7** on PATH, see [`CUDA_INSTALL.md`](../CUDA_INSTALL.md) |
+| **CPU** (any machine, slower) | [`get-3.17.0-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.17.0/cpu/get-3.17.0-cpu-jar.bat) (2 parts, 102 MB) | Nothing |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.17.0-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.17.0/terrain-diffusion-mc-3.17.0-windows%2B26.3.jar) (single file, 14 MB, no script needed) | Nothing |
 
-**Linux/macOS, or if you cloned the repo:** run `3.16.14/join-3.16.14-jars.sh`. It joins whichever parts are present and checks them against [`SHA256SUMS-3.16.14.txt`](3.16.14/SHA256SUMS-3.16.14.txt).
+**Linux/macOS, or if you cloned the repo:** run `3.17.0/join-3.17.0-jars.sh`. It joins whichever parts are present and checks them against [`SHA256SUMS-3.17.0.txt`](3.17.0/SHA256SUMS-3.17.0.txt).
+
+3.17.0 – Guest Biomes: optional Terralith and Biomes O' Plenty biomes inside the matching TTD zones (only when those mods are installed), and tested side by side with Repurposed Structures, Dungeons and Taverns, Incendium and Nullscape. Without those mods, worlds are the same as 3.16.14. These jars also include 3.16.14 – Full Coffers and everything before it. See [`CHANGELOG.md`](../CHANGELOG.md).
+
+## 3.16.14 – Full Coffers, for Minecraft 26.3
+
+Files are in [`3.16.14/`](archived%20releases/3.16.14/): the CUDA and CPU builds each have their own subfolder ([`cuda/`](archived%20releases/3.16.14/cuda/), [`cpu/`](archived%20releases/3.16.14/cpu/)) with their parts and download script. Needs Fabric Loader 0.20.1+, Fabric API and **Java 25**. Each jar is split into parts because GitHub refuses files over 100 MB.
+
+**Windows:** download the script for the jar you want and double-click it. It downloads the parts, joins them and checks the result. The finished jar appears next to the script, ready for your `mods` folder.
+
+| Build | Script | Needs |
+|-------|--------|-------|
+| **CUDA** (NVIDIA, GTX 1070 / 10-series OK) | [`get-3.16.14-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.14/cuda/get-3.16.14-cuda-jar.bat) (4 parts, 374 MB) | CUDA 12.x + **cuDNN 8.9.7** on PATH, see [`CUDA_INSTALL.md`](../CUDA_INSTALL.md) |
+| **CPU** (any machine, slower) | [`get-3.16.14-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.14/cpu/get-3.16.14-cpu-jar.bat) (2 parts, 102 MB) | Nothing |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.16.14-windows+26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/archived%20releases/3.16.14/terrain-diffusion-mc-3.16.14-windows%2B26.3.jar) (single file, 14 MB, no script needed) | Nothing |
+
+**Linux/macOS, or if you cloned the repo:** run `archived releases/3.16.14/join-3.16.14-jars.sh`. It joins whichever parts are present and checks them against [`SHA256SUMS-3.16.14.txt`](archived%20releases/3.16.14/SHA256SUMS-3.16.14.txt).
 
 3.16.14 – Full Coffers: no more stairs, chests or barrels blocking Underkingdom house doors, much better Underkingdom loot (cooked food, iron, 3-4 diamonds, golden apples, enchanted diamond gear, max-level enchanted books, armor trims), and no ravines anywhere in new worlds. These jars also include 3.16.13 – Batched Steps and everything before it. See [`CHANGELOG.md`](../CHANGELOG.md).
 

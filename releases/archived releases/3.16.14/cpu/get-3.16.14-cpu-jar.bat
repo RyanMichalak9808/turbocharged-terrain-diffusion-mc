@@ -4,7 +4,7 @@ rem Downloads (if needed) the parts of the 3.16.14 -cpu jar, joins them and chec
 rem Double-click this file. The finished jar appears next to it.
 cd /d "%~dp0"
 set "JAR=terrain-diffusion-mc-3.16.14-cpu+26.3.jar"
-set "URL=https://raw.githubusercontent.com/RyanMichalak9808/terrain-diffusion-mc/master/releases/3.16.14/cpu/terrain-diffusion-mc-3.16.14-cpu%%2B26.3.jar"
+set "URL=https://raw.githubusercontent.com/RyanMichalak9808/terrain-diffusion-mc/master/releases/archived%%20releases/3.16.14/cpu/terrain-diffusion-mc-3.16.14-cpu%%2B26.3.jar"
 set "SHA=7975450dda7a6dc78897b9424a9e3ec2bad3e3407c4464b3ab6739bf40d7b241"
 
 for %%P in (part0 part1) do (

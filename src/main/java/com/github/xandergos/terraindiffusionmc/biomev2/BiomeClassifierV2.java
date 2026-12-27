@@ -96,10 +96,14 @@ public final class BiomeClassifierV2 {
         }
         smooth(c, zones);
         TerrainTags tags = new TerrainTags(W, H);
+        final boolean modded = ModdedBiomes.active();
         System.arraycopy(zones, 0, tags.zone, 0, n);
         for (int i = 0; i < n; i++) {
             int z = zones[i];
-            if (z != 0) biomes[i] = Zone.byId(z).biome(c, i);
+            if (z != 0) {
+                short base = Zone.byId(z).biome(c, i);
+                biomes[i] = modded ? ModdedBiomes.pick(z, base, c.j0 + (i % W) * c.stride, c.i0 + (i / W) * c.stride) : base;
+            }
             tags.slope[i] = (byte) Math.min(90, Math.round(c.slope[i]));
             tags.tpi16[i] = (byte) Math.max(-127, Math.min(127, Math.round(c.tpi16[i])));
             tags.lithFlags[i] = c.lith[i];

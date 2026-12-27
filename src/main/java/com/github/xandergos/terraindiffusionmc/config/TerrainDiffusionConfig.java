@@ -872,6 +872,16 @@ public final class TerrainDiffusionConfig {
         return readBoolean("worldgen.biome_classifier_v2", true);
     }
 
+    /** Terralith / Biomes O' Plenty variants inside matching V2 zones, when those mods are installed. */
+    public static boolean moddedBiomesEnabled() {
+        return readBoolean("biomes.modded", true);
+    }
+
+    /** Share (0-1) of each matching V2 zone that takes a modded biome variant. */
+    public static double moddedBiomesShare() {
+        return clampDouble(readDouble("biomes.modded_share", 0.5), 0.0, 1.0);
+    }
+
     /** Default for new worlds: strip-mining friendly mining strata (true) or the classic caverns (false). */
     public static boolean newWorldMiningStrata() {
         return readBoolean("caves.mining_strata", true);

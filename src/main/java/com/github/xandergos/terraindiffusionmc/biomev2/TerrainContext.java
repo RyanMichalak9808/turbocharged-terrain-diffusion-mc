@@ -27,6 +27,8 @@ public final class TerrainContext {
 
     public final int H, W;
     public int stride;
+    /** World block z (i0) and x (j0) of pixel (0, 0); pixel (r, col) is at x = j0 + col * stride, z = i0 + r * stride. */
+    public int i0, j0;
     public boolean coarse;
     public final float[] h, depth, slope, tpi16, tpi64, coastDist, aspect, tempEff, rainShadow, rainEff, variant;
     public final byte[] lith;
@@ -163,6 +165,8 @@ public final class TerrainContext {
         // Callers pass metres per PIXEL (the explorer's pixel spans `stride` blocks); everything here wants metres per block.
         final float metersPerBlock = in.pixelSizeM() / stride;
         TerrainContext c = obtain(H, W, stride, in.coarse(), metersPerBlock);
+        c.i0 = in.i0();
+        c.j0 = in.j0();
         final float k = BiomeClassifier.noiseCoordinateScale();
         final int r16 = Math.max(1, Math.round(TPI_SMALL / (float) stride));
         final int r64 = Math.max(1, Math.round(TPI_BIG / (float) stride));

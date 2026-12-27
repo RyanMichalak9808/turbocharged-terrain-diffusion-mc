@@ -267,6 +267,10 @@ public final class SettingsCatalog {
         bool("worldgen.biome_classifier_v2", WORLD, "Biome Classifier V2", Applies.NEW_WORLDS,
                 "62 ecological and geological zones (reefs, trenches, sea cliffs, salt pans, cloud forests, arêtes ...) on vanilla base biomes, "
                         + "with strata, talus and surface scatter. Existing worlds keep their own setting (older ones are off).");
+        bool("biomes.modded", WORLD, "Biome mod variants", Applies.RESTART,
+                "With Terralith or Biomes O' Plenty installed, matching V2 zones also grow those mods' biomes. No effect without them.");
+        doubleSetting("biomes.modded_share", WORLD, "Biome mod variant share", Applies.RESTART, 0, 1,
+                "Share of each matching zone given to modded biomes. 0.5 = default, 0 = none, 1 = all.");
         bool("erosion.enabled", WORLD, "3D mountain erosion", Applies.NEW_WORLDS,
                 "Overhangs, couloirs, arches, honeycomb weathering and karst dolines on steep mountains. Flat chunks skip it. "
                         + "Only in worlds that use Biome Classifier V2. Each world remembers its own choice "
