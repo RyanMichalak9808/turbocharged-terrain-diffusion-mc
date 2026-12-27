@@ -7,7 +7,16 @@ import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 import java.security.MessageDigest
 
-// Turbocharged Terrain Diffusion targets Minecraft 26.3 on Java 25 only.
+// Turbocharged Terrain Diffusion targets Minecraft 26.3 on Java 25. -Pmc=26.2 builds the same mod for
+// Minecraft 26.2 (see mc26.2/README.md); it gets its own build directory, so both can sit side by side.
+def mc = (project.findProperty('mc') ?: '26.3').toString()
+if (!(mc in ['26.3', '26.2'])) throw new GradleException("-Pmc must be 26.3 or 26.2, not ${mc}")
+if (mc == '26.2') {
+    def versions = new Properties()
+    file('mc26.2/gradle.properties').withInputStream { versions.load(it) }
+    versions.each { k, v -> ext.set(k.toString(), v) }
+    layout.buildDirectory = file('build/mc26.2')
+}
 def minecraftVersion = project.minecraft_version.toString()
 def fabricVersion = project.fabric_version.toString()
 println "Minecraft ${minecraftVersion}, fabric-api ${fabricVersion}"
@@ -41,6 +50,7 @@ base {
 
 loom {
     splitEnvironmentSourceSets()
+    if (mc == '26.2') accessWidenerPath = file('mc26.2/resources/terrain-diffusion-mc.accesswidener')
 
     mods {
         "terrain-diffusion-mc" {
@@ -52,6 +62,7 @@ loom {
     runs {
         configureEach {
             ideConfigGenerated true
+            if (mc == '26.2') runDir 'run/mc26.2'
         }
     }
 }
@@ -275,6 +286,7 @@ String sha256Hex(byte[] fileBytes) {
 }
 
 apply from: 'gradle/gpu-guardrail.gradle'
+if (mc == '26.2') apply from: 'gradle/mc-26.2.gradle'
 
 // Compares the underlands ONNX graph (ONNX Runtime CPU provider) with the Java fallback, bit for bit.
 task underlandsKernelCheck(type: JavaExec, dependsOn: compileJava) {

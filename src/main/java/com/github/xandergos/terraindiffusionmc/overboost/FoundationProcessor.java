@@ -87,7 +87,7 @@ public record FoundationProcessor(List<Block> blocks, int maxDepth) implements S
     /** Real ground: solid, not a plant, leaf, log, snow layer or fluid. */
     public static boolean isGround(BlockState s) {
         if (s.isAir() || !s.getFluidState().isEmpty() || s.canBeReplaced()) return false;
-        if (s.is(BlockTags.LEAVES) || s.is(BlockTags.LOGS) || s.is(BlockTags.FLOWERS) || s.is(BlockTags.SAPLINGS)) return false;
+        if (s.is(BlockTags.LEAVES) || s.is(BlockTags.LOGS) || s.is(BlockTags.FLOWERS) || com.github.xandergos.terraindiffusionmc.compat.mc.McCompat.isSapling(s)) return false;
         return s.isSolid();
     }
 }

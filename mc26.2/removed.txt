@@ -1,0 +1,3 @@
+# Files of src/main/java that do not exist in the 26.2 build (26.3-only Minecraft classes).
+com/github/xandergos/terraindiffusionmc/mixin/MaterialRuleContextAccessor.java
+com/github/xandergos/terraindiffusionmc/mixin/MaterialSystemMixin.java

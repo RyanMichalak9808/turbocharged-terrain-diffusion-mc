@@ -6,17 +6,11 @@ import com.github.xandergos.terraindiffusionmc.pipeline.LocalTerrainProvider;
 import com.github.xandergos.terraindiffusionmc.pipeline.ModelAssetManager;
 import com.github.xandergos.terraindiffusionmc.pipeline.PipelineModels;
 import com.github.xandergos.terraindiffusionmc.world.TerrainDiffusionBiomeSource;
-import com.github.xandergos.terraindiffusionmc.world.TerrainDiffusionDensityFunction;
-import com.github.xandergos.terraindiffusionmc.world.TerrainSurfaceLevelFunction;
-import com.github.xandergos.terraindiffusionmc.world.NoiseCavesFlagDensityFunction;
 import com.github.xandergos.terraindiffusionmc.world.ScaledCarvers;
 import com.github.xandergos.terraindiffusionmc.world.WorldScaleManager;
 import com.github.xandergos.terraindiffusionmc.underlands.CaveEntrances;
 import com.github.xandergos.terraindiffusionmc.underlands.Turbine;
-import com.github.xandergos.terraindiffusionmc.underlands.UnderlandsDensityFunction;
-import com.github.xandergos.terraindiffusionmc.underlands.UnderlandsExclusionFunction;
 import com.github.xandergos.terraindiffusionmc.underlands.UnderlandsLayout;
-import com.github.xandergos.terraindiffusionmc.underlands.UnderlandsMaterialRule;
 import com.mojang.brigadier.context.CommandContext;
 import com.github.xandergos.terraindiffusionmc.platform.PlatformMods;
 import com.github.xandergos.terraindiffusionmc.platform.PlatformPaths;
@@ -55,12 +49,7 @@ public class TerrainDiffusionMc implements ModInitializer {
                 .toList());
         PlatformPaths.configure(FabricLoader.getInstance().getConfigDir(), FabricLoader.getInstance().getGameDir());
         Registry.register(BuiltInRegistries.BIOME_SOURCE, Identifier.fromNamespaceAndPath(MOD_ID, "terrain_diffusion"), TerrainDiffusionBiomeSource.CODEC);
-        Registry.register(BuiltInRegistries.DENSITY_FUNCTION_TYPE, Identifier.fromNamespaceAndPath(MOD_ID, "terrain_diffusion"), TerrainDiffusionDensityFunction.CODEC);
-        Registry.register(BuiltInRegistries.DENSITY_FUNCTION_TYPE, Identifier.fromNamespaceAndPath(MOD_ID, "surface_level"), TerrainSurfaceLevelFunction.CODEC);
-        Registry.register(BuiltInRegistries.DENSITY_FUNCTION_TYPE, Identifier.fromNamespaceAndPath(MOD_ID, "noise_caves_enabled"), NoiseCavesFlagDensityFunction.CODEC);
-        Registry.register(BuiltInRegistries.DENSITY_FUNCTION_TYPE, Identifier.fromNamespaceAndPath(MOD_ID, "underlands"), UnderlandsDensityFunction.CODEC);
-        Registry.register(BuiltInRegistries.DENSITY_FUNCTION_TYPE, Identifier.fromNamespaceAndPath(MOD_ID, "underlands_exclusion"), UnderlandsExclusionFunction.CODEC);
-        Registry.register(BuiltInRegistries.MATERIAL_RULE_TYPE, Identifier.fromNamespaceAndPath(MOD_ID, "underlands"), UnderlandsMaterialRule.CODEC);
+        com.github.xandergos.terraindiffusionmc.compat.mc.McCompat.registerWorldgenTypes();
         com.github.xandergos.terraindiffusionmc.overboost.OverboostRegistry.register();
         com.github.xandergos.terraindiffusionmc.shaft.ShaftRegistry.register();
         com.github.xandergos.terraindiffusionmc.ocean.OceanRegistry.register();
@@ -138,6 +127,7 @@ public class TerrainDiffusionMc implements ModInitializer {
         UnderlandsLayout.setCurrent(layout);
         LOG.info("Underlands layout for scale {}: min_y {}, caverns y {}..{} ({} tall)",
                 scale, layout.minY(), layout.floorY(), layout.topY(), layout.underlandsHeight());
+        com.github.xandergos.terraindiffusionmc.compat.mc.McCompat.beforeUnderlands(world);
         Turbine.configure(world.getSeed(), layout,
                 com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.carversReachSummits(),
                 new Turbine.Settings(

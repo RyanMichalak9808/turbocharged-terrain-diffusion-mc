@@ -32,7 +32,7 @@ public final class StructureChunkSurface {
         List<int[]> boxes = new ArrayList<>();
         try {
             ChunkPos cp = chunk.getPos();
-            for (StructureStart start : structures.startsForStructure(cp.x(), cp.z(), s -> true)) {
+            for (StructureStart start : com.github.xandergos.terraindiffusionmc.compat.mc.McCompat.structureStarts(structures, cp)) {
                 BoundingBox b = start.getBoundingBox();
                 if (b.maxX() < cp.getMinBlockX() || b.minX() > cp.getMaxBlockX()
                         || b.maxZ() < cp.getMinBlockZ() || b.minZ() > cp.getMaxBlockZ()) continue;
