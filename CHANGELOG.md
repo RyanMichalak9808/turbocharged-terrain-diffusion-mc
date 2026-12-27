@@ -37,6 +37,17 @@ A warning before memory runs out, and a log that is easier to read. Terrain is t
 - **No more error when the browser closes the map.** Refreshing or closing `/td-explore` while it was loading logged a long `coarse.png error`. Real map errors are still logged.
 - A leftover Underkingdom test line (`houses: ... placed`) is gone from the log.
 
+## 3.24.0 – Crown and Keys
+The Underkingdom gets rulers, residents and lights. New worlds only. Everything is vanilla blocks, items and mobs, so vanilla clients can join and use all of it.
+- **Throne hall.** A copper-roofed hall juts out from the north side of the keep's top floor: a throne on a dais in front of a sun window, long banners, chandeliers and a treasure chest, guarded by three piglin brutes (the Royal Guard). Reach it through the attic.
+- **Royal vault.** A treasure room 12 blocks under the plaza. The walls, floor, ceiling and door are two blocks of bedrock between layers of reinforced deepslate, so it cannot be mined or blown open. The door opens for good when it is used with a Royal Key, which is not consumed. Inside are four treasure chests and a reward vault (Minecraft's own vault block) that takes one key and pays each player once.
+- **Royal Keys.** Four of them lie in one chest hidden elsewhere in the city, usually in the crypt under the temple altar. The ledger on the lectern in the throne hall says where, and the key's own description says where the way down to the vault is. Renaming an ordinary trial key does not work.
+- **Districts.** Along the avenues: a market with stalls, a row of smithies, a library and a temple, each sized to the room the cavern leaves.
+- **People.** 11 or so villagers with trades work in the districts, and eight iron golems (the City Guard) stand on the bridges and the ring wall. The villagers do not breed, so the many beds cannot fill the city with mobs and slow a server down. Monsters no longer spawn inside the city.
+- **City lighting.** Copper lanterns five blocks wide hang from the cavern roof over all but the smallest cities, the avenues have lamp posts, water canals glow from below, and about half of the house windows are lit yellow.
+- **New loot tables:** `underkingdom/royal_vault`, `royal_chest`, `throne`, `smith` and `library`.
+- Released as part of 3.24.1. Checked on a 26.3 CPU server: the city, its people and guards, the key and lock, and the reward vault. Not yet checked on a 26.2 server.
+
 ## 3.23.1 – Rain Check
 A fix for "Biome mods replace" (the Biome Layout choice from 3.18.2). Other worlds are the same as 3.23.0. New worlds only.
 - **Hot, rainy land gets jungles and rainforests again.** Terralith's, Biomes O' Plenty's and vanilla's biome tables make the hottest land desert or badlands however much it rains, so the wet tropics of the TTD climate came out as desert. Hot land now only counts as "hottest" when it is dry.
