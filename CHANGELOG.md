@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.24.1 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.25.0 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,9 +11,9 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer; Terralith, Biomes O' Plenty, Repurposed Structures, Dungeons and Taverns, Incendium, Nullscape (see 3.17.0 and 3.22.0)
 
 ## Downloads
-In `releases/3.24.1/26.3/` and `releases/3.24.1/26.2/` on master, one folder per Minecraft version. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.24.1-cuda-jar.bat` (NVIDIA) or `get-3.24.1-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.24.1-jars.sh`, then check the jar against `SHA256SUMS-3.24.1.txt`.
+In `releases/3.25.0/26.3/` and `releases/3.25.0/26.2/` on master, one folder per Minecraft version. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.25.0-cuda-jar.bat` (NVIDIA) or `get-3.25.0-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.25.0-jars.sh`, then check the jar against `SHA256SUMS-3.25.0.txt`.
 
 ## 3.25.0 – Hollow Peaks
 Something to find under the mountains, and enough light to see it by. New worlds, or parts of a world nobody has visited yet.
