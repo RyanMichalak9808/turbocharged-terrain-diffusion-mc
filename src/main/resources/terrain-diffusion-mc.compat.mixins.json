@@ -1,0 +1,15 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.github.xandergos.terraindiffusionmc.mixin.compat",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "com.github.xandergos.terraindiffusionmc.mixin.compat.CompatMixinPlugin",
+  "mixins": [
+    "ExplorersCompassBaseMixin",
+    "ExplorersCompassWorkerMixin",
+    "NaturesCompassWorkerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

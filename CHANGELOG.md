@@ -15,6 +15,15 @@ In `releases/3.25.0/26.3/` and `releases/3.25.0/26.2/` on master, one folder per
 - Windows: run `get-3.25.0-cuda-jar.bat` (NVIDIA) or `get-3.25.0-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
 - Linux/macOS: `join-3.25.0-jars.sh`, then check the jar against `SHA256SUMS-3.25.0.txt`.
 
+## 3.26.0 – Compass and Chart
+Optional support for compass, map and more structure mods. Without them, nothing changes, and vanilla clients can still join.
+- **Nature's Compass and Explorer's Compass no longer freeze the server.** Both check the terrain at every step of a search on the server's main thread, and on TTD each new step can mean building a terrain tile. Their searches now run in the background: first on the coarse world map, then the result is checked on the real terrain. The compasses look and work as before, including "search next". On a CPU-only test server a biome search kept the server's longest tick under 10 ms; finding a common biome took about 15 seconds and a beach 1.9 km away about a minute.
+- **Send a waypoint from the terrain explorer.** `/td-explore` has a new **Send waypoint** button. Pick a spot, choose an online player, and they get a chat message. (As before, the page opens on the computer the world runs on.) With **Xaero's Minimap** or **JourneyMap** installed they click it and their map mod adds the waypoint, World Map included; without either they get the coordinates, with click to copy. Existing waypoints and the map mods themselves are not touched, and neither mod is needed on the server.
+- **BlueMap markers.** With BlueMap on the server, its web map gets markers for TTD's own structures: Bastion Harbors, Sea-Gate Citadels, mountain passes, fortresses, temples, bridges, fleet graveyards and the Underkingdom, in two groups (surface and underground) that can be hidden on the map. A marker appears once the structure's chunks have generated, so the map doesn't give away unexplored places. `bluemap.markers=false` turns them off.
+- **Towns and Towers, ChoiceTheorem's Overhauled Village, Structory and Structory: Towers** were tested together, and all of them generate structures on TTD terrain.
+- **No more villages on cliffs from structure mods.** These mods expect vanilla's gentle ground. A surface structure from any other mod is now skipped where the ground within 32 blocks of its start varies by more than 40 blocks (`structures.modded_max_slope`, 0 = no limit). `structures.modded_share` (default 1) thins them out. `/locate` and the compasses follow the same rule. Vanilla and TTD structures are not affected.
+- **"Biome mods replace":** badlands show their terracotta stripes instead of plain red sand.
+
 ## 3.25.0 – Hollow Peaks
 Something to find under the mountains, and enough light to see it by. New worlds, or parts of a world nobody has visited yet.
 - **Big rooms inside the mountains.** Caves under mountains used to be plain stone tunnels next to the two deep cave layers. Now there are rooms 40-70 blocks across and 20-40 high, in three kinds:

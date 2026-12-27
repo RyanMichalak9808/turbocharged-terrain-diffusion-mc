@@ -102,7 +102,7 @@ public final class SettingsCatalog {
     public static final Category WORLD = new Category("world", "Biomes & Spawn");
     public static final Category OVERBOOST = new Category("overboost", "Overboost Structures");
     public static final Category OCEANS = new Category("oceans", "Oceans & Harbors");
-    public static final Category LOD = new Category("lod", "Distant Horizons & Voxy");
+    public static final Category LOD = new Category("lod", "Distant Horizons, Voxy & BlueMap");
     public static final Category TRAVEL = new Category("travel", "Travel");
     public static final Category TELEMETRY = new Category("telemetry", "Logging & Tools");
 
@@ -277,6 +277,11 @@ public final class SettingsCatalog {
                 "With Terralith or Biomes O' Plenty installed, matching V2 zones also grow those mods' biomes. No effect without them.");
         doubleSetting("biomes.modded_share", WORLD, "Biome mod variant share", Applies.RESTART, 0, 1,
                 "Share of each matching zone given to modded biomes. 0.5 = default, 0 = none, 1 = all.");
+        intSetting("structures.modded_max_slope", WORLD, "Modded structures: steepest ground", Applies.NEW_CHUNKS, 0, 512,
+                "Villages, towers and other surface structures of other mods are skipped where the ground around them rises or "
+                        + "falls more than this many blocks. 40 = default, 0 = no limit.");
+        doubleSetting("structures.modded_share", WORLD, "Modded structures: share", Applies.NEW_CHUNKS, 0, 1,
+                "Share of other mods' structures to keep. 1 = as often as those mods want, 0.5 = half as many, 0 = none.");
         bool("erosion.enabled", WORLD, "3D mountain erosion", Applies.NEW_WORLDS,
                 "Overhangs, couloirs, arches, honeycomb weathering and karst dolines on steep mountains. Flat chunks skip it. "
                         + "Only in worlds that use Biome Classifier V2. Each world remembers its own choice "
@@ -358,6 +363,9 @@ public final class SettingsCatalog {
                 "Background threads building Voxy LODs.");
         intSetting("voxy.radius", LOD, "Voxy LOD radius (chunks)", Applies.NOW, 16, 1024,
                 "How far out TTD fills Voxy LODs around each player.");
+
+        bool("bluemap.markers", LOD, "BlueMap markers", Applies.RESTART,
+                "With BlueMap installed, marks TTD's harbors, passes, fortresses, the Underkingdom and more on the web map once their chunks exist.");
 
         // Travel
         doubleSetting("travel.dirt_path_speed_boost", TRAVEL, "Dirt path speed boost", Applies.NOW, 0, 2,

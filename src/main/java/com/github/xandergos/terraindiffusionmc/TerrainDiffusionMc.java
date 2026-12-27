@@ -65,6 +65,7 @@ public class TerrainDiffusionMc implements ModInitializer {
         PipelineModels.load();
         com.github.xandergos.terraindiffusionmc.compat.dh.DistantHorizonsBridge.init();
         com.github.xandergos.terraindiffusionmc.compat.voxy.VoxyBridge.init();
+        com.github.xandergos.terraindiffusionmc.compat.bluemap.BlueMapBridge.init();
 
         com.github.xandergos.terraindiffusionmc.travel.TravelBoosts.register();
         com.github.xandergos.terraindiffusionmc.network.ConfigSync.register();
@@ -87,6 +88,7 @@ public class TerrainDiffusionMc implements ModInitializer {
                 LocalTerrainProvider.init(world.getSeed());
                 ScaledCarvers.bindWorld(world);
                 configureUnderlands(world);
+                com.github.xandergos.terraindiffusionmc.compat.structures.GuestStructures.bind(world);
                 com.github.xandergos.terraindiffusionmc.overboost.OverboostSites.bind(world);
                 com.github.xandergos.terraindiffusionmc.ocean.harbor.HarborSites.bind(world);
                 com.github.xandergos.terraindiffusionmc.pass.PassSites.bind(world);
@@ -96,6 +98,7 @@ public class TerrainDiffusionMc implements ModInitializer {
 
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             ExplorerServer.stop();
+            com.github.xandergos.terraindiffusionmc.compat.compass.CompassSearch.cancelAll();
             ExpeditionsWonders.setEnabled(false);
         });
 
@@ -258,7 +261,7 @@ public class TerrainDiffusionMc implements ModInitializer {
 
     private static int executeExplore(CommandContext<CommandSourceStack> ctx) {
         try {
-            int port = ExplorerServer.startIfNotRunning(ctx.getSource().getServer());
+            int port = ExplorerServer.startIfNotRunning(ctx.getSource().getServer(), ctx.getSource().getPlayer());
             String url = "http://localhost:" + port;
             MutableComponent link = Component.literal(url)
                     .withStyle(s -> s.withClickEvent(new ClickEvent.OpenUrl(URI.create(url)))
