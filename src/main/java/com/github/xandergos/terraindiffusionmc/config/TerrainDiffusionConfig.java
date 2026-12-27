@@ -339,6 +339,16 @@ public final class TerrainDiffusionConfig {
         return hot().noiseCaves;
     }
 
+    /** Themed rooms inside mountains (crystal caverns, waterfall lakes, magma caves). 1 = default, 0 = none. */
+    public static double mountainRooms() {
+        return Math.max(0, Math.min(1.25, readDouble("caves.mountain_rooms", 1.0)));
+    }
+
+    /** Mining camps, fossils and lost explorers on mountain cave floors. 1 = default, 0 = none. */
+    public static double caveFinds() {
+        return Math.max(0, Math.min(10, readDouble("caves.small_finds", 1.0)));
+    }
+
     /**
      * How often surface cave entrances (sloped tunnels, sinkholes, ravine mouths) cut down into the
      * first cave tier. 0.1 is the default (3.8.5; 1 before), 0 turns them off, 2.5 is the most.
@@ -652,7 +662,7 @@ public final class TerrainDiffusionConfig {
     // Telemetry (inference timing, cache hits, GPU memory in latest.log)
     // ---------------------------------------------------------------------
 
-    /** Per-tile timing on the "finished generating region" lines plus the periodic summary. */
+    /** Per-tile timing on the "generated region" lines plus the periodic summary. */
     public static boolean telemetryEnabled() {
         return hot().telemetry;
     }
@@ -680,6 +690,11 @@ public final class TerrainDiffusionConfig {
     /** Stop-the-world GC pauses longer than this many ms are logged with heap before/after (0 = off). */
     public static long telemetryGcPauseWarnMs() {
         return Math.max(0, readInt("telemetry.gc_pause_warn_ms", 500));
+    }
+
+    /** Chat warning for operators and the single-player owner when -Xmx is low for the world scale. */
+    public static boolean lowMemoryWarning() {
+        return readBoolean("telemetry.low_memory_warning", true);
     }
 
     /** One log line per Abyssal Vault built, with its position. */

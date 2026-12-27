@@ -1,5 +1,6 @@
 package com.github.xandergos.terraindiffusionmc.underlands;
 
+import com.github.xandergos.terraindiffusionmc.mountain.MountainCaves;
 import com.github.xandergos.terraindiffusionmc.world.DensityVolume;
 import com.github.xandergos.terraindiffusionmc.world.TerrainColumns;
 
@@ -157,6 +158,9 @@ public final class UnderlandsFields {
             // Mining strata (shelves, overhangs, ravines): Java, after Turbine, before entrances.
             MiningStrata strata = MiningStrata.current();
             if (strata != null) strata.apply(n, cache.bx, cache.y, cache.bz, cache.s, out[0]);
+            // Themed rooms inside mountains.
+            MountainCaves rooms = MountainCaves.current();
+            if (rooms != null) rooms.carve(n, cache.bx, cache.y, cache.bz, cache.s, out[0]);
             // Surface entrances: a separate Java step after Turbine, so both back ends agree.
             CaveEntrances entrances = CaveEntrances.current();
             if (entrances != null) entrances.carve(n, cache.bx, cache.y, cache.bz, cache.s, out[0], null);
@@ -192,9 +196,25 @@ public final class UnderlandsFields {
         Turbine.evaluate(n, fx, y, fz, s, o);
         MiningStrata strata = MiningStrata.current();
         if (strata != null) strata.apply(n, bx, y, bz, s, o[0]);
+        MountainCaves rooms = MountainCaves.current();
+        if (rooms != null) rooms.carve(n, bx, y, bz, s, o[0]);
         CaveEntrances entrances = CaveEntrances.current();
         if (entrances != null) entrances.carve(n, bx, y, bz, s, o[0], null);
         System.arraycopy(o[0], 0, out, 0, n);
+    }
+
+    /** The cave field without mountain rooms or entrances (Java only), for planning the rooms. */
+    public static MountainCaves.Field beforeRooms(UnderlandsSeed seed) {
+        return (x, y, z) -> {
+            float s = TerrainColumns.surfaceY(x, z);
+            float[][] out = new float[4][1];
+            Turbine.evaluateJava(seed, 1,
+                    new float[]{Math.floorMod(x, UnderlandsProgram.WRAP)}, new float[]{y},
+                    new float[]{Math.floorMod(z, UnderlandsProgram.WRAP)}, new float[]{s}, out);
+            MiningStrata strata = MiningStrata.current();
+            if (strata != null) strata.apply(1, new int[]{x}, new float[]{y}, new int[]{z}, new float[]{s}, out[0]);
+            return out[0][0];
+        };
     }
 
     /** Single point, for code outside the volume path (vault placement, debug). Java only. */
@@ -207,6 +227,8 @@ public final class UnderlandsFields {
                 new float[]{Math.floorMod(z, UnderlandsProgram.WRAP)}, new float[]{surface}, out);
         MiningStrata strata = MiningStrata.current();
         if (strata != null) strata.apply(1, new int[]{x}, new float[]{y}, new int[]{z}, new float[]{surface}, out[0]);
+        MountainCaves rooms = MountainCaves.current();
+        if (rooms != null) rooms.carve(1, new int[]{x}, new float[]{y}, new int[]{z}, new float[]{surface}, out[0]);
         CaveEntrances entrances = CaveEntrances.current();
         if (entrances != null) {
             entrances.carve(1, new int[]{x}, new float[]{y}, new int[]{z}, new float[]{surface}, out[0], null);

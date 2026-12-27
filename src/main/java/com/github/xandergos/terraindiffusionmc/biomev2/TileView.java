@@ -39,6 +39,12 @@ public final class TileView {
         return new TileView(d, sx, sz);
     }
 
+    /** Whether a column stands in a volcanic basalt province (false in worlds without V2 tags). */
+    public static boolean volcanic(int x, int z) {
+        TileView t = at(x, z);
+        return t != null && Lithology.byId(t.tags.lith(t.index(x, z))) == Lithology.VOLCANIC_BASALT;
+    }
+
     private int clampX(int x) {
         return Math.max(0, Math.min(data.width - 1, x - startX));
     }

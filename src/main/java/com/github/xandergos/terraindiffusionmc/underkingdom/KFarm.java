@@ -104,6 +104,5 @@ final class KFarm {
         // the fissure: a notch in the roof with the source
         for (int y = roof; y <= roof + 3; y++) c.set(x0, y, z0, y == roof + 3 ? "water" : "water");
         for (int u = -1; u <= 1; u++) for (int v = -1; v <= 1; v++) c.set(x0 + u, roof + 4, z0 + v, "polished_blackstone_bricks");
-        for (int u = -2; u <= 2; u++) for (int v = -2; v <= 2; v++) c.soft(x0 + u, yBase + 2, z0 + v, "moss_carpet");
     }
 }

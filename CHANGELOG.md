@@ -20,6 +20,14 @@ A fix for "Biome mods replace" (the Biome Layout choice from 3.18.2). Other worl
 - **Hot, rainy land gets jungles and rainforests again.** Terralith's, Biomes O' Plenty's and vanilla's biome tables make the hottest land desert or badlands however much it rains, so the wet tropics of the TTD climate came out as desert. Hot land now only counts as "hottest" when it is dry.
 - Tested on a 26.3 CPU server with both mods: over a 28 km square, rainforest, fungal jungle and rocky jungle went up, and desert went from 5.4% to 4.6% of the land. The world setup button was tested in a real 26.3 client: a world created with "Biome mods replace" used it, and a server world keeps its choice after a restart.
 
+## 3.24.1 – Fair Warning
+A warning before memory runs out, and a log that is easier to read. Terrain is the same as before.
+- **Low memory warning in chat.** When you join a world whose memory limit (`-Xmx`) is low for its world scale, the mod tells you the limit you have and the one it recommends, before you start a long Chunky run. Higher scales make taller worlds, and every chunk then takes more memory. Only the single-player owner and server operators see it; the log gets it too. Recommended in single player: 6 GB for scales 1 and 2, 7 GB for scales 3 to 6. On a dedicated server: 3, 4 (scales 3 to 5) and 5 GB (scale 6). Turn it off with `telemetry.low_memory_warning=false` or under Logging & Tools in the settings menu.
+- **How the limits were chosen:** memory per finished chunk was measured on a test server (about 500 KB at scale 2, 700 KB at scale 6). How many chunks a fast run holds at once (4,000) and what the game itself needs are estimates.
+- **One log line per region instead of two.** It has the position, the number of windows and the timing. Regions rebuilt from terrain that was already computed are only counted in the Inference summary, unless one took over a second. If a chunk waits more than 60 s for a region, the log now says so.
+- **No more error when the browser closes the map.** Refreshing or closing `/td-explore` while it was loading logged a long `coarse.png error`. Real map errors are still logged.
+- A leftover Underkingdom test line (`houses: ... placed`) is gone from the log.
+
 ## 3.23.0 – Two Worlds
 Minecraft 26.2 support. On 26.3 nothing changes compared to 3.22.0.
 - **There are now jars for Minecraft 26.2 as well as 26.3**, in `releases/3.23.0/26.2/` and `releases/3.23.0/26.3/`. Use the one that matches your game; they are not interchangeable. Future releases come for both.

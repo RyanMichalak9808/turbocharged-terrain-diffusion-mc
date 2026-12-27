@@ -32,6 +32,7 @@ final class KWalk {
     }
 
     static String bare(String s) {
+        s = KBlocks.block(s);
         int i = s.indexOf('[');
         String n = i < 0 ? s : s.substring(0, i);
         return n.startsWith("minecraft:") ? n.substring(10) : n;
@@ -40,6 +41,7 @@ final class KWalk {
     boolean passable(int x, int y, int z) {
         String s = at(x, y, z);
         String n = bare(s);
+        if (s.endsWith("#secret")) return true;  // hidden doors the player opens
         if (n.equals("air") || n.equals("water") || n.equals("lantern") || n.equals("lightning_rod")) return true;
         if (n.endsWith("_door") || n.endsWith("_banner") || n.equals("ladder")) return true;
         if (n.endsWith("carpet") || n.equals("wheat") || n.equals("carrots") || n.equals("potatoes") || n.equals("beetroots")
@@ -55,7 +57,7 @@ final class KWalk {
         String n = bare(s);
         if (passable(x, y, z)) return NONE;
         if (n.equals("lava") || n.equals("magma_block") || n.equals("campfire") || n.contains("fence") || n.endsWith("_wall") || n.equals("iron_bars")
-                || n.equals("glass_pane") || n.contains("trapdoor") || n.equals("cactus") || n.contains("leaves") && false) return NONE;
+                || n.endsWith("glass_pane") || n.contains("trapdoor") || n.equals("cactus") || n.contains("leaves") && false) return NONE;
         if (n.endsWith("_slab")) {
             if (s.contains("type=bottom")) return 2 * y + 1;
             return 2 * y + 2;
@@ -92,9 +94,11 @@ final class KWalk {
             // ladders: from a cell beside (or on) one to the floors at its top
             for (int d = -1; d < 4; d++) {
                 int lx = d < 0 ? x : x + dx[d], lz = d < 0 ? z : z + dz[d];
+                if (at(lx, feet - 1, lz).endsWith("#secret") && bare(at(lx, feet - 2, lz)).equals("ladder")) climbDown(lx, feet - 2, lz);
                 if (!bare(at(lx, feet, lz)).equals("ladder")) continue;
                 int yt = feet;
                 while (bare(at(lx, yt + 1, lz)).equals("ladder")) yt++;
+                climbDown(lx, feet, lz);
                 for (int e = 0; e < 4; e++) for (int fy = yt; fy <= yt + 1; fy++) {
                     int tp = top(lx + dx[e], fy - 1, lz + dz[e]);
                     if (tp != NONE && clear(lx + dx[e], Math.floorDiv(tp + 1, 2), lz + dz[e])) add(lx + dx[e], lz + dz[e], tp);
@@ -120,6 +124,13 @@ final class KWalk {
                 }
             }
         }
+    }
+
+    /** From a ladder cell to the floor under the ladder. */
+    void climbDown(int x, int y, int z) {
+        while (bare(at(x, y - 1, z)).equals("ladder")) y--;
+        int tp = top(x, y - 1, z);
+        if (tp != NONE) add(x, z, tp);
     }
 
     boolean reached(int x, int z, int feetY) {
@@ -211,6 +222,19 @@ final class KWalk {
         System.out.println("   walk: reached floor cells in the keep (first hall, second hall, attic) " + java.util.Arrays.toString(near) + ", well " + g.well + " a1 " + g.a1 + " a3 " + g.a3);
         System.out.println("   walk: chests by height band (4 blocks) " + java.util.Arrays.toString(lootAll) + ", within reach " + java.util.Arrays.toString(lootOk)
                 + " (G1 " + g.G1 + " G2 " + g.G2 + " G3 " + g.G3 + ")");
+        // the marked places: the key, the ledger and the throne chest must be in reach, the royal vault only once its door is open
+        StringBuilder tagged = new StringBuilder();
+        int[] door = KRoyal.door(g);
+        c.map.forEach((k, v) -> {
+            String n = c.palette.get(v & KCanvas.IDMASK);
+            int i = n.indexOf('#');
+            if (i < 0 || n.endsWith("#secret") || n.endsWith("#plain")) return;
+            int x = KMap.ux(k), y = KMap.uy(k), z = KMap.uz(k);
+            boolean ok = false;
+            for (int d = 0; d < 4; d++) for (int e = -2; e <= 1; e++) ok |= w.reached(x + (d == 0 ? 1 : d == 1 ? -1 : 0), z + (d == 2 ? 1 : d == 3 ? -1 : 0), y + e);
+            tagged.append(n.substring(i)).append(ok ? " yes, " : " NO, ");
+        });
+        System.out.println("   walk: door of the vault reached " + w.reached(door[3] + 1, door[2] + 1, door[1]) + "; " + tagged);
         // second flood from the first palace hall (all hall floor cells): does it join the plaza, the bridges and the upper tier?
         KWalk h = new KWalk(c, m, g);
         int hallA = Math.max(g.a1, g.a3);

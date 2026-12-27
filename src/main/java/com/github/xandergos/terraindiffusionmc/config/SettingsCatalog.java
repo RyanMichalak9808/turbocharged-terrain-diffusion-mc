@@ -160,6 +160,10 @@ public final class SettingsCatalog {
                 "The layered cave field and the underlands. Off = no noise caves at all.");
         doubleSetting("caves.entrances", CAVES, "Surface cave entrances", Applies.NEW_CHUNKS, 0, 2.5,
                 "Tunnels and sinkholes into the first cave tier. 0.1 = default, 1 = ten times as many, 0 = off.");
+        doubleSetting("caves.mountain_rooms", CAVES, "Mountain cave rooms", Applies.NEW_CHUNKS, 0, 1.25,
+                "Crystal caverns, waterfall lakes and magma caves inside mountains. 1 = default, 0 = none.");
+        doubleSetting("caves.small_finds", CAVES, "Small cave finds", Applies.NEW_CHUNKS, 0, 10,
+                "Old mining camps, fossils and lost explorers on cave floors inside mountains. 1 = default, 0 = none.");
         bool("caves.vanilla_carvers", CAVES, "Vanilla carvers", Applies.NEW_CHUNKS,
                 "Old worm caves plus other mods' carvers (never canyons). The next three only matter when on.");
         bool("caves.lift_carvers", CAVES, "Lift carvers into mountains", Applies.NEW_CHUNKS,
@@ -374,6 +378,8 @@ public final class SettingsCatalog {
                 "Warn when a chunk stage takes longer than this. 0 = off.");
         intSetting("telemetry.gc_pause_warn_ms", TELEMETRY, "GC pause warning (ms)", Applies.NOW, 0, 600000,
                 "Warn on garbage-collection pauses longer than this. 0 = off.");
+        bool("telemetry.low_memory_warning", TELEMETRY, "Low memory warning", Applies.NOW,
+                "Tell you in chat when you join if Minecraft's memory limit is low for this world's scale.");
         bool("telemetry.log_structures", TELEMETRY, "Log each Abyssal Vault", Applies.NOW,
                 "One log line per vault built.");
         intSetting("explorer.port", TELEMETRY, "Explorer web port", Applies.RESTART, 1024, 65535,

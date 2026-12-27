@@ -28,6 +28,10 @@ public final class KGen {
     /** Natural walls within reach (no free-standing back wall needed behind the gallery). */
     boolean naturalWall;
     KDecor decor;
+    KDistricts districts;
+    KRoyal royal;
+    /** Where the key to the royal vault is hidden, or null for the attic. */
+    String keyPlace;
 
     private KGen(KModel m, long seed) {
         this.m = m;
@@ -68,6 +72,9 @@ public final class KGen {
         return g.c;
     }
 
+    /** What {@link KHouses} placed, for the offline preview. */
+    String housesSummary = "";
+
     static KGen of(KModel m, long seed) {
         return new KGen(m, seed);
     }
@@ -83,10 +90,15 @@ public final class KGen {
         KCity city = new KCity(this);
         city.run();
         new KFarm(this, city).run();
+        districts = new KDistricts(this, city);
+        districts.run();
+        keyPlace = districts.keyPlace;
         new KHouses(this, city).run();
         new KPalace(this).run();
         decor = new KDecor(this);
         decor.run();
+        royal = new KRoyal(this);
+        royal.run();
     }
 
     // ---- shared helpers ----

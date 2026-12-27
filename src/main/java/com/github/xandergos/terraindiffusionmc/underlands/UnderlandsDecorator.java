@@ -42,6 +42,11 @@ public final class UnderlandsDecorator {
         int cx = chunk.getPos().getMinBlockX();
         int cz = chunk.getPos().getMinBlockZ();
         RandomSource random = RandomSource.create(UnderlandsSeed.mix(seed.seed ^ (cx * 341873128712L) ^ (cz * 132897987541L)));
+        // Mountain rooms sit above sea level, far over any Underkingdom, so they come before its check.
+        com.github.xandergos.terraindiffusionmc.mountain.MountainCaveDecor.decorate(level, chunk, layout, seed.seed);
+        if (referencedNear(level, chunk, 0, st -> st instanceof net.minecraft.world.level.levelgen.structure.structures.MineshaftStructure)) {
+            com.github.xandergos.terraindiffusionmc.shaft.MineshaftLights.place(level, chunk, seed.seed);
+        }
         // an Underkingdom is dressed by its own design: no scaffolding, vault or lichen clutter inside it
         if (inKingdom(level, chunk)) return;
         if (TerrainDiffusionConfig.motherlodesEnabled()) lichen(level, chunk, layout, random, cx, cz);

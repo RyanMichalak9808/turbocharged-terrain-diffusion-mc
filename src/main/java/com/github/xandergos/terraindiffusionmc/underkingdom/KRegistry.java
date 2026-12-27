@@ -21,5 +21,6 @@ public final class KRegistry {
         PIECE = Registry.register(BuiltInRegistries.STRUCTURE_PIECE,
                 Identifier.fromNamespaceAndPath(TerrainDiffusionMc.MOD_ID, "underkingdom"),
                 (StructurePieceType.ContextlessType) KPiece::new);
+        KVault.register();
     }
 }

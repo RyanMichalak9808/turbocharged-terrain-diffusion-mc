@@ -40,7 +40,7 @@ public class KStructure extends Structure {
         if (m == null) return Optional.empty();
         KModel model = m;
         return Optional.of(new GenerationStub(new BlockPos(model.cx, model.f, model.cz), builder -> {
-            int minY = Math.max(context.heightAccessor().getMinY() + 1, model.f - 12);
+            int minY = Math.max(context.heightAccessor().getMinY() + 1, model.f - 16);
             int maxY = Math.min(context.heightAccessor().getMaxY() - 1, model.f + 136);
             builder.addPiece(new KPiece(model, seed ^ (model.cx * 31L + model.cz), minY, maxY));
         }));

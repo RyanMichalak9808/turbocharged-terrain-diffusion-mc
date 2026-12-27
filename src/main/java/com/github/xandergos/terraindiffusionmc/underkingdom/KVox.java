@@ -15,7 +15,7 @@ final class KVox {
 
     static void write(KCanvas cv, Path file) throws IOException {
         KModel m = cv.m;
-        int x0 = cv.minX - 2, z0 = cv.minZ - 2, y0 = m.f - 4;
+        int x0 = cv.minX - 2, z0 = cv.minZ - 2, y0 = m.f - 17;
         int x1 = cv.maxX + 2, z1 = cv.maxZ + 2, y1 = cv.maxY + 1;
         int w = x1 - x0 + 1, d = z1 - z0 + 1, h = y1 - y0 + 1;
         List<String> names = new ArrayList<>();
@@ -37,7 +37,7 @@ final class KVox {
         cv.map.forEach((key, val) -> {
             int x = KMap.ux(key), y = KMap.uy(key), z = KMap.uz(key);
             if (x < x0 || x > x1 || y < y0 || y > y1 || z < z0 || z > z1) return;
-            String name = cv.palette.get(val & KCanvas.IDMASK);
+            String name = KBlocks.block(cv.palette.get(val & KCanvas.IDMASK));
             String base = name.contains("[") ? name.substring(0, name.indexOf('[')) : name;
             Integer id = idx.get(name);
             if (id == null) {
