@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.26.0 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.27.0 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,9 +11,9 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer; Terralith, Biomes O' Plenty, Repurposed Structures, Dungeons and Taverns, Incendium, Nullscape (see 3.17.0 and 3.22.0)
 
 ## Downloads
-In `releases/3.26.0/26.3/` and `releases/3.26.0/26.2/` on master, one folder per Minecraft version. Each jar is split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.26.0-cuda-jar.bat` (NVIDIA) or `get-3.26.0-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.26.0-jars.sh`, then check the jar against `SHA256SUMS-3.26.0.txt`.
+In `releases/3.27.0/26.3/` and `releases/3.27.0/26.2/` on master, one folder per Minecraft version. Each jar is split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.27.0-cuda-jar.bat` (NVIDIA) or `get-3.27.0-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.27.0-jars.sh`, then check the jar against `SHA256SUMS-3.27.0.txt`.
 
 ## 3.27.0 – Prospector's Notes
 Optional support for Just Enough Items (JEI) and Just Enough Resources (JER). Both are for players and need TTD on the player's own game too; nothing changes without them.
