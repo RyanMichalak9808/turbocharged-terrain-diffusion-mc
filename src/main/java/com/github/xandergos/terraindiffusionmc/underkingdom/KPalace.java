@@ -341,7 +341,7 @@ final class KPalace {
                     double r = Math.hypot(u, v);
                     if (r > rr + 0.3 || r < rr - 1.2) continue;
                     String mat = j % 2 == 0 ? "deepslate_tiles" : "polished_blackstone_bricks";
-                    // 3.22.0: the walls run on to the real roof; the wide rings follow it over short gaps
+                    // 3.21.0: the walls run on to the real roof; the wide rings follow it over short gaps
                     if (r > 2.0 && r <= 3.2) c.up(cx + u, yTop - j, cz + v, mat);
                     else c.flare(cx + u, yTop - j, cz + v, mat);
                 }

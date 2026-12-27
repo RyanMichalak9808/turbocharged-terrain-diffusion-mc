@@ -14,13 +14,13 @@ This README is kept short on version history. **Every release, with its fixes an
 * **3.27.0 Prospector's Notes:** ore depth page in JEI, TTD's chests in Just Enough Resources.
 * **3.26.0 Compass and Chart:** compass mods search without freezing the server, waypoints for Xaero's Minimap and JourneyMap, BlueMap markers, no villages from structure mods on cliffs.
 * **3.25.0 Hollow Peaks:** crystal caverns, underground waterfalls and magma caves inside the mountains, small finds, mineshaft lights.
-* **3.24.1 Fair Warning:** a chat warning when the memory limit is low for the world scale. Its jars are the first with **3.24.0 Crown and Keys**: Underkingdom throne hall, royal vault, districts, people and city lighting.
-* **3.23.1 Rain Check:** hot, rainy land gets jungles again in "Biome mods replace" worlds.
-* **3.23.0 Two Worlds:** the first release for Minecraft 26.2 as well as 26.3.
-* **3.22.0 Raise the Rafters:** a fuller Underkingdom keep whose mounts and chimneys reach the cavern roof.
-* **3.20.1 Straight to CPU:** the CPU build is faster and keeps its models loaded (about 3 GB more RAM).
-* **3.18.2 Your Biomes, Your Way:** Biome Layout choice for Terralith and Biomes O' Plenty.
-* **3.18.1 No Nagging:** no more "experimental settings" warning.
+* **3.24.0 Crown and Keys:** Underkingdom throne hall, royal vault, districts, people and city lighting, plus a chat warning when the memory limit is low for the world scale (Fair Warning).
+* **3.23.0 Rain Check:** hot, rainy land gets jungles again in "Biome mods replace" worlds.
+* **3.22.0 Two Worlds:** the first release for Minecraft 26.2 as well as 26.3.
+* **3.21.0 Raise the Rafters:** a fuller Underkingdom keep whose mounts and chimneys reach the cavern roof.
+* **3.20.0 Straight to CPU:** the CPU build is faster and keeps its models loaded (about 3 GB more RAM).
+* **3.19.0 Your Biomes, Your Way:** Biome Layout choice for Terralith and Biomes O' Plenty.
+* **3.18.0 No Nagging:** no more "experimental settings" warning.
 * **3.17.0 Guest Biomes:** optional support for Terralith, Biomes O' Plenty and several structure mods.
 * **3.16.x:** per-world switches on **Create World > Customize** for Mountain Erosion, Mining strata vs Classic caves and Mineshaft Towers (3.16.0, 3.16.1); more Ancient Cities (3.16.2, 3.16.10); a scrolling Customize screen (3.16.3); better Underkingdom and harbor loot (3.16.4, 3.16.6, 3.16.14); freeze, spawn hang and slowdown fixes (3.16.7 to 3.16.11); faster generation (3.16.12, 3.16.13); no more ravines (3.16.14).
 * **3.15.0 Weathered Rock:** no deepslate on mountain tops, worn gullies, subtler ledges.
@@ -34,7 +34,7 @@ This README is kept short on version history. **Every release, with its fixes an
 * **3.7.0:** the in-game settings menu and presets.
 * **3.6.0:** Turbine v2 GPU terrain fill, vault rate setting, detailed world generation logging.
 
-Numbers you don't see here had no release of their own: 3.18.0, 3.19.0, 3.20.0 and 3.21.0 were set aside for updates that came out under a later number. See [About the version numbers](CHANGELOG.md#about-the-version-numbers).
+The releases from 3.18.0 to 3.24.0 were renumbered on 2026-12-27 so that no number is skipped. If you have an older download of one of them, see [About the version numbers](CHANGELOG.md#about-the-version-numbers).
 
 Several sections below were written for 3.6 to 3.8 and are kept as they are. Where a later release changed something, a **Note (3.16.2)** says so.
 
@@ -212,7 +212,7 @@ For the later per-world switches (3.16.x), also on **Create World > Customize** 
 - **Mountain Erosion** on/off: off gives smooth heightmap mountains (no overhangs, couloirs, arches or karst sinkholes).
 - **Caves: Mining strata or Classic:** Mining strata is the strip-mining friendly layout (solid crust shelves, alpine ores, cliff scaffolding; no ravines since 3.16.14). Classic is the plain Turbine caverns.
 - **Mineshaft Towers** yes/no: the elevators work with either cave style.
-- **Biome Layout** (3.18.2): "TTD + mods blended" puts Terralith and Biomes O' Plenty biomes inside matching TTD zones; "Biome mods replace" lets those mods place all biomes on TTD terrain.
+- **Biome Layout** (3.19.0): "TTD + mods blended" puts Terralith and Biomes O' Plenty biomes inside matching TTD zones; "Biome mods replace" lets those mods place all biomes on TTD terrain.
 - Dedicated servers set the defaults for new worlds with `erosion.enabled`, `caves.mining_strata`, `shafts.towers` and `biomes.mod_layout`.
 
 See [CHANGELOG.md](CHANGELOG.md) (3.9.0 onward) for details.
@@ -353,10 +353,10 @@ Short summaries. Settings and details are in [CHANGELOG.md](CHANGELOG.md).
 - **Weathered Rock (3.15.0):** stone-coloured peaks, worn gullies, subtler ledges.
 - **Pick Your Style (3.16.0/3.16.1):** per-world Mountain Erosion, cave style and Mineshaft Towers switches.
 - **Ancient Depths (3.16.2, corrected in 3.16.10):** the deep dark gets priority in the bottom of the underlands and at the height where Ancient Cities start, so they are more common.
-- **Guest Biomes and Biome Layout (3.17.0, 3.18.2):** optional support for Terralith, Biomes O' Plenty and structure mods, see [Per-World Settings](#per-world-settings).
-- **Minecraft 26.2 (3.23.0):** every release since then has separate jars for 26.3 and 26.2.
-- **Crown and Keys (3.24.0, in the 3.24.1 jars):** a throne hall, a royal vault with keys, districts, villagers, guards and lighting in the Underkingdom.
-- **Low memory warning (3.24.1):** operators and the single-player owner are told when `-Xmx` is low for the world scale. `telemetry.low_memory_warning`.
+- **Guest Biomes and Biome Layout (3.17.0, 3.19.0):** optional support for Terralith, Biomes O' Plenty and structure mods, see [Per-World Settings](#per-world-settings).
+- **Minecraft 26.2 (3.22.0):** every release since then has separate jars for 26.3 and 26.2.
+- **Crown and Keys (3.24.0):** a throne hall, a royal vault with keys, districts, villagers, guards and lighting in the Underkingdom.
+- **Low memory warning (3.24.0):** operators and the single-player owner are told when `-Xmx` is low for the world scale. `telemetry.low_memory_warning`.
 - **Hollow Peaks (3.25.0):** crystal caverns, underground waterfalls and magma caves inside mountains, small finds, mineshaft lights. `caves.mountain_rooms`, `caves.small_finds`, `/td-rooms`.
 - **Compass and Chart (3.26.0):** support for compass mods, Xaero's Minimap, JourneyMap, BlueMap and more structure mods.
 - **Prospector's Notes (3.27.0):** ore depth page in JEI, TTD's chests in Just Enough Resources.

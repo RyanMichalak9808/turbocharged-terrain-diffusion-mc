@@ -29,13 +29,13 @@ The short version. Every release with its fixes and settings is in [CHANGELOG.md
 * **3.27.0 Prospector's Notes:** ore depth page in JEI, TTD's chests in Just Enough Resources.
 * **3.26.0 Compass and Chart:** compass mods search without freezing the server, waypoints for Xaero's Minimap and JourneyMap, BlueMap markers, no villages from structure mods on cliffs.
 * **3.25.0 Hollow Peaks:** crystal caverns, underground waterfalls and magma caves inside the mountains, small finds, mineshaft lights.
-* **3.24.1 Fair Warning:** a chat warning when the memory limit is low for the world scale. Its jars are the first with **3.24.0 Crown and Keys**: Underkingdom throne hall, royal vault, districts, people and city lighting.
-* **3.23.1 Rain Check:** hot, rainy land gets jungles again in "Biome mods replace" worlds.
-* **3.23.0 Two Worlds:** the first release for Minecraft 26.2 as well as 26.3.
-* **3.22.0 Raise the Rafters:** a fuller Underkingdom keep whose mounts and chimneys reach the cavern roof.
-* **3.20.1 Straight to CPU:** the CPU build is faster and keeps its models loaded (about 3 GB more RAM).
-* **3.18.2 Your Biomes, Your Way:** Biome Layout choice for Terralith and Biomes O' Plenty.
-* **3.18.1 No Nagging:** no more "experimental settings" warning.
+* **3.24.0 Crown and Keys:** Underkingdom throne hall, royal vault, districts, people and city lighting, plus a chat warning when the memory limit is low for the world scale (Fair Warning).
+* **3.23.0 Rain Check:** hot, rainy land gets jungles again in "Biome mods replace" worlds.
+* **3.22.0 Two Worlds:** the first release for Minecraft 26.2 as well as 26.3.
+* **3.21.0 Raise the Rafters:** a fuller Underkingdom keep whose mounts and chimneys reach the cavern roof.
+* **3.20.0 Straight to CPU:** the CPU build is faster and keeps its models loaded (about 3 GB more RAM).
+* **3.19.0 Your Biomes, Your Way:** Biome Layout choice for Terralith and Biomes O' Plenty.
+* **3.18.0 No Nagging:** no more "experimental settings" warning.
 * **3.17.0 Guest Biomes:** optional support for Terralith, Biomes O' Plenty and several structure mods.
 * **3.16.x:** per-world switches on **Create World > Customize** for Mountain Erosion, Mining strata vs Classic caves and Mineshaft Towers (3.16.0, 3.16.1); more Ancient Cities (3.16.2, 3.16.10); a scrolling Customize screen (3.16.3); better Underkingdom and harbor loot (3.16.4, 3.16.6, 3.16.14); freeze, spawn hang and slowdown fixes (3.16.7 to 3.16.11); faster generation (3.16.12, 3.16.13); no more ravines (3.16.14).
 * **3.15.0 Weathered Rock:** no deepslate on mountain tops, worn gullies, subtler ledges.
@@ -51,7 +51,7 @@ The short version. Every release with its fixes and settings is in [CHANGELOG.md
 * **3.5.x:** Overboost mega-structures and switchback trails (3.5.0), scale 6 fix (3.5.1), Voxy support (3.5.2), surface cave entrances (3.5.3), playtest fixes and telemetry (3.5.4).
 * **3.0.0 to 3.4.0:** development versions, first released together as 3.5.0: the Minecraft 26.3 port (3.0.0), underlands and ore motherlodes (3.1.0), new cave styles (3.2.0), regions and travel (3.3.0), Distant Horizons support (3.4.0).
 
-Numbers you don't see here had no release of their own: 3.18.0, 3.19.0, 3.20.0 and 3.21.0 were set aside for updates that came out under a later number. See [About the version numbers](CHANGELOG.md#about-the-version-numbers).
+The releases from 3.18.0 to 3.24.0 were renumbered on 2026-12-27 so that no number is skipped. If you have an older download of one of them, see [About the version numbers](CHANGELOG.md#about-the-version-numbers).
 
 ### ✅ Tested: GTX 1070 + CUDA build
 
@@ -132,7 +132,7 @@ TTD's own GPU models live under one engine, **TwinScroll**, separate from the th
 
 `latest.log` now says where generation time goes. Each newly generated region gets one `generated region` line with its position, how many windows were computed, and its time split into model time (base, decoder, coarse) and CPU time. Regions rebuilt from terrain that was already computed are only counted in the summary, unless one took over a second. A region that is still not finished after 60 s gets a warning. Every 60 s (or 100 tiles) during generation an `Inference summary` line gives region-cache hits, tiles rebuilt from already computed windows vs fresh inference, model time per window, model switches caused by `inference.offload_models=true`, queue and chunk-worker waits, Turbine totals, heap, and on NVIDIA cards VRAM, GPU load, temperature and power (from `nvidia-smi`). Settings: `telemetry.enabled`, `telemetry.summary_seconds`, `telemetry.summary_tiles`, `telemetry.gpu_query`.
 
-**Low memory warning (3.24.1):** taller worlds (higher scales) need more memory. If the memory limit (`-Xmx`) is low for the world's scale, operators and the single-player owner are told in chat when they join, and the log says so when the world opens. The recommended limits are 6 GB for scales 1 and 2 and 7 GB for scales 3 to 6 in single player, and 3 GB (scales 1 and 2), 4 GB (scales 3 to 5) or 5 GB (scale 6) on a dedicated server; extra mods need more on top. They come from measured memory per chunk plus an estimate of how many chunks a fast pre-generation run holds at once. Turn the chat message off with `telemetry.low_memory_warning=false`.
+**Low memory warning (3.24.0):** taller worlds (higher scales) need more memory. If the memory limit (`-Xmx`) is low for the world's scale, operators and the single-player owner are told in chat when they join, and the log says so when the world opens. The recommended limits are 6 GB for scales 1 and 2 and 7 GB for scales 3 to 6 in single player, and 3 GB (scales 1 and 2), 4 GB (scales 3 to 5) or 5 GB (scale 6) on a dedicated server; extra mods need more on top. They come from measured memory per chunk plus an estimate of how many chunks a fast pre-generation run holds at once. Turn the chat message off with `telemetry.low_memory_warning=false`.
 
 ## Overboost mega-structures and switchback trails (3.5.0)
 
@@ -178,7 +178,7 @@ The bridge calls Voxy's ingest API at runtime only. Voxy (All Rights Reserved) i
 ## Biome and structure mods (optional)
 TTD works alongside these Fabric mods for 26.3. None is required, and without them nothing changes.
 
-**Choose how biome mods are used (3.18.2).** With Terralith and/or Biomes O' Plenty installed, **Create World > Customize > Biome Layout** decides it per world:
+**Choose how biome mods are used (3.19.0).** With Terralith and/or Biomes O' Plenty installed, **Create World > Customize > Biome Layout** decides it per world:
 
 - **TTD + mods blended** (default): TTD's Biome Classifier V2 places the biomes, and the mods' biomes grow as patches inside the zones that suit them.
 - **Biome mods replace**: the mods place the biomes. TTD's zones are not used; Terralith's biome table and Biomes O' Plenty's regions pick every biome from TTD's temperature, rainfall, height, slope and distance to the coast. Terrain, caves, rivers and structures are still TTD's.
@@ -216,7 +216,7 @@ All of it is optional and off when the mod isn't there. Players with no map mod 
 
 ## Supported Minecraft versions
 
-The `master` branch of this fork targets **Minecraft 26.3** (Fabric loader 0.20.1+, Fabric API 0.167.0+26.3) and, since 3.23.0, **Minecraft 26.2** (separate jars), and needs **Java 25**.
+The `master` branch of this fork targets **Minecraft 26.3** (Fabric loader 0.20.1+, Fabric API 0.167.0+26.3) and, since 3.22.0, **Minecraft 26.2** (separate jars), and needs **Java 25**.
 The CUDA build still uses ONNX Runtime 1.18.0 with **cuDNN 8.9.7**, unchanged from the 1.21.11 builds.
 The old 1.21.11 code is kept on the `cudnn-8.9-backup` branch, and the 1.21.11 jars above are still built from it.
 

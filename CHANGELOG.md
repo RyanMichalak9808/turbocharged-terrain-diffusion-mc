@@ -8,7 +8,7 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Minecraft **26.3** or **26.2** (each has its own jar), Fabric Loader **0.20.1+**, Fabric API, **Java 25**
 - CUDA build: CUDA 12.x + **cuDNN 8.9.7**, the same as before (GTX 10-series works)
 - Server-side: players with an unmodded (vanilla) client can join. The optional client side adds the in-game settings screen
-- Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer; Terralith, Biomes O' Plenty, Repurposed Structures, Dungeons and Taverns, Incendium, Nullscape (see 3.17.0 and 3.22.0)
+- Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer; Terralith, Biomes O' Plenty, Repurposed Structures, Dungeons and Taverns, Incendium, Nullscape (see 3.17.0 and 3.26.0)
 
 ## Downloads
 In `releases/3.27.0/26.3/` and `releases/3.27.0/26.2/` on master, one folder per Minecraft version. Each jar is split into parts because of GitHub's 100 MB limit.
@@ -16,17 +16,20 @@ In `releases/3.27.0/26.3/` and `releases/3.27.0/26.2/` on master, one folder per
 - Linux/macOS: `join-3.27.0-jars.sh`, then check the jar against `SHA256SUMS-3.27.0.txt`.
 
 ## About the version numbers
-Some numbers in the list below have no download. Several updates were being built at the same time, each with its own number, and some of those numbers were passed by before they were ready. No change is missing: everything built under these numbers is in the release named here.
+The numbers from 3.0.0 to the newest release run in order without gaps. To get there, the releases between 3.17.0 and 3.25.0 were **renumbered on 2026-12-27**, because several numbers in that range had been passed by while several updates were built at the same time. The mods themselves did not change: only the version number inside the jar, the file names, the download scripts and the checksums did.
 
-| Number | What it was for | Released in |
+| Update | Number now | Number before |
 |---|---|---|
-| 3.24.0 – Crown and Keys | Finished update without jars of its own | 3.24.1 – Fair Warning |
-| 3.21.0 | Working number of the Minecraft 26.2 version | 3.23.0 – Two Worlds |
-| 3.20.0 | Set aside for compass, map and structure mod support | 3.26.0 – Compass and Chart |
-| 3.19.0 | Set aside for the Minecraft 26.2 version | 3.23.0 – Two Worlds |
-| 3.18.0 | Set aside for the Biome Layout choice | 3.18.2 – Your Biomes, Your Way |
-| 3.11.0 – Many Biomes | Finished update without jars of its own | 3.12.0 – Deep Water |
-| 3.0.0 to 3.4.0 | Development versions of the Minecraft 26.3 port | 3.5.0, the first 26.3 release |
+| Crown and Keys, with Fair Warning | 3.24.0 | 3.24.1 (3.24.0 had no jars of its own) |
+| Rain Check | 3.23.0 | 3.23.1 |
+| Two Worlds (first with Minecraft 26.2) | 3.22.0 | 3.23.0 |
+| Raise the Rafters | 3.21.0 | 3.22.0 |
+| Straight to CPU | 3.20.0 | 3.20.1 |
+| Your Biomes, Your Way | 3.19.0 | 3.18.2 |
+| No Nagging | 3.18.0 | 3.18.1 |
+
+- **If you downloaded one of these before that date,** your file still has the old number. Go by the update's title: 3.22.0 and 3.23.0 now stand for other updates than before.
+- **3.11.0 – Many Biomes** has no jars of its own; it is in the 3.12.0 jars. **3.0.0 to 3.4.0** were development versions of the Minecraft 26.3 port and are all in 3.5.0, the first 26.3 release.
 
 ## 3.27.0 – Prospector's Notes
 Optional support for Just Enough Items (JEI) and Just Enough Resources (JER). Both are for players and need TTD on the player's own game too; nothing changes without them.
@@ -58,14 +61,6 @@ Something to find under the mountains, and enough light to see it by. New worlds
 - Minecraft 26.2: Biomes O' Plenty biomes now get their own surface blocks.
 - Everything is made of vanilla blocks, so vanilla clients see all of it.
 
-## 3.24.1 – Fair Warning
-A warning before memory runs out, and a log that is easier to read. Terrain is the same as before.
-- **Low memory warning in chat.** When you join a world whose memory limit (`-Xmx`) is low for its world scale, the mod tells you the limit you have and the one it recommends, before you start a long Chunky run. Higher scales make taller worlds, and every chunk then takes more memory. Only the single-player owner and server operators see it; the log gets it too. Recommended in single player: 6 GB for scales 1 and 2, 7 GB for scales 3 to 6. On a dedicated server: 3, 4 (scales 3 to 5) and 5 GB (scale 6). Turn it off with `telemetry.low_memory_warning=false` or under Logging & Tools in the settings menu.
-- **How the limits were chosen:** memory per finished chunk was measured on a test server (about 500 KB at scale 2, 700 KB at scale 6). How many chunks a fast run holds at once (4,000) and what the game itself needs are estimates.
-- **One log line per region instead of two.** It has the position, the number of windows and the timing. Regions rebuilt from terrain that was already computed are only counted in the Inference summary, unless one took over a second. If a chunk waits more than 60 s for a region, the log now says so.
-- **No more error when the browser closes the map.** Refreshing or closing `/td-explore` while it was loading logged a long `coarse.png error`. Real map errors are still logged.
-- A leftover Underkingdom test line (`houses: ... placed`) is gone from the log.
-
 ## 3.24.0 – Crown and Keys
 The Underkingdom gets rulers, residents and lights. New worlds only. Everything is vanilla blocks, items and mobs, so vanilla clients can join and use all of it.
 - **Throne hall.** A copper-roofed hall juts out from the north side of the keep's top floor: a throne on a dais in front of a sun window, long banners, chandeliers and a treasure chest, guarded by three piglin brutes (the Royal Guard). Reach it through the attic.
@@ -75,22 +70,29 @@ The Underkingdom gets rulers, residents and lights. New worlds only. Everything 
 - **People.** 11 or so villagers with trades work in the districts, and eight iron golems (the City Guard) stand on the bridges and the ring wall. The villagers do not breed, so the many beds cannot fill the city with mobs and slow a server down. Monsters no longer spawn inside the city.
 - **City lighting.** Copper lanterns five blocks wide hang from the cavern roof over all but the smallest cities, the avenues have lamp posts, water canals glow from below, and about half of the house windows are lit yellow.
 - **New loot tables:** `underkingdom/royal_vault`, `royal_chest`, `throne`, `smith` and `library`.
-- Released as part of 3.24.1. Checked on 26.3 and 26.2 CPU servers: the city, its people and guards, the key and lock, and the reward vault.
+- Checked on 26.3 and 26.2 CPU servers: the city, its people and guards, the key and lock, and the reward vault.
 
-## 3.23.1 – Rain Check
-A fix for "Biome mods replace" (the Biome Layout choice from 3.18.2). Other worlds are the same as 3.23.0. New worlds only.
+**Fair Warning, part of the same release:** a warning before memory runs out, and a log that is easier to read.
+- **Low memory warning in chat.** When you join a world whose memory limit (`-Xmx`) is low for its world scale, the mod tells you the limit you have and the one it recommends, before you start a long Chunky run. Higher scales make taller worlds, and every chunk then takes more memory. Only the single-player owner and server operators see it; the log gets it too. Recommended in single player: 6 GB for scales 1 and 2, 7 GB for scales 3 to 6. On a dedicated server: 3, 4 (scales 3 to 5) and 5 GB (scale 6). Turn it off with `telemetry.low_memory_warning=false` or under Logging & Tools in the settings menu.
+- **How the limits were chosen:** memory per finished chunk was measured on a test server (about 500 KB at scale 2, 700 KB at scale 6). How many chunks a fast run holds at once (4,000) and what the game itself needs are estimates.
+- **One log line per region instead of two.** It has the position, the number of windows and the timing. Regions rebuilt from terrain that was already computed are only counted in the Inference summary, unless one took over a second. If a chunk waits more than 60 s for a region, the log now says so.
+- **No more error when the browser closes the map.** Refreshing or closing `/td-explore` while it was loading logged a long `coarse.png error`. Real map errors are still logged.
+- A leftover Underkingdom test line (`houses: ... placed`) is gone from the log.
+
+## 3.23.0 – Rain Check
+A fix for "Biome mods replace" (the Biome Layout choice from 3.19.0). Other worlds are the same as 3.22.0. New worlds only.
 - **Hot, rainy land gets jungles and rainforests again.** Terralith's, Biomes O' Plenty's and vanilla's biome tables make the hottest land desert or badlands however much it rains, so the wet tropics of the TTD climate came out as desert. Hot land now only counts as "hottest" when it is dry.
 - Tested on a 26.3 CPU server with both mods: over a 28 km square, rainforest, fungal jungle and rocky jungle went up, and desert went from 5.4% to 4.6% of the land. The world setup button was tested in a real 26.3 client: a world created with "Biome mods replace" used it, and a server world keeps its choice after a restart.
 
-## 3.23.0 – Two Worlds
-Minecraft 26.2 support. On 26.3 nothing changes compared to 3.22.0.
-- **There are now jars for Minecraft 26.2 as well as 26.3**, in `releases/3.23.0/26.2/` and `releases/3.23.0/26.3/`. Use the one that matches your game; they are not interchangeable. Future releases come for both.
+## 3.22.0 – Two Worlds
+Minecraft 26.2 support. On 26.3 nothing changes compared to 3.21.0.
+- **There are now jars for Minecraft 26.2 as well as 26.3**, in `releases/3.22.0/26.2/` and `releases/3.22.0/26.3/`. Use the one that matches your game; they are not interchangeable. Future releases come for both.
 - **What had to change for 26.2:** Minecraft 26.3 rewrote much of its world generation code (terrain functions, surface rules, water and lava levels, ore veins and carvers) and the format of several data files, so the 26.3 jar cannot load on 26.2. The 26.2 jar has its own version of those parts, and its data files are converted when it is built.
 - **Same terrain on both.** In a test with one seed, 99.95% of the blocks in 49 chunks were identical. The rest is ore and dripstone that Minecraft places in a different order, and one abandoned camp, a structure that 26.2 does not have.
 - **Worlds only go forward.** Minecraft cannot open a world in 26.2 once it has been saved in 26.3.
 - Tested on a CPU-only 26.2 server, alone and together with Vast Structures + Expeditions 1.4.7, Intercooler 1.0.7 and C2ME. Not tested on 26.2: the CUDA and Windows jars on a real GPU, the game client, Distant Horizons, Voxy and the biome mods.
 
-## 3.22.0 – Raise the Rafters
+## 3.21.0 – Raise the Rafters
 A fuller, better anchored Underkingdom keep. New worlds only.
 - **Chain mounts and chimneys reach the cavern roof.** The city measures the cavern roof on a coarse grid, and the measurement stops at a fixed height, so the blocks the four chain trusses hang from, the four chimneys and the big central flue often ended 1-30 blocks below the real rock. They now continue upward to the actual roof when each chunk is built. Wide rims follow the roof over short gaps only, so a tall gap gets a pillar and not a solid drum.
 - **Loot on the upper levels.** New chests in both keep halls, in a new attic treasury under the copper roof, on the roof deck, and in the two upper galleries of the ring wall: 17-24 more per city. Keep chests use the palace loot table and gallery chests the wall tower one.
@@ -98,24 +100,15 @@ A fuller, better anchored Underkingdom keep. New worlds only.
 - **Decorated keep.** Patterned banners in the halls, around the atrium and on the outer walls, orange standards on the roof parapet, red carpets, chandeliers, and furniture by wing in larger keeps: an armory, a library, a feast hall and a treasury. Guard banners hang in the wall galleries. All of it is vanilla blocks, so vanilla clients see it.
 - **Short bridges are walkable.** In the smallest cities the bridges between keep and wall arched too steeply to climb; their height now depends on their length.
 
-## 3.21.0 (never released)
-The working number of the Minecraft 26.2 version while it was being built. It came out as 3.23.0 – Two Worlds, because 3.22.0 was released first.
-
-## 3.20.1 – Straight to CPU
+## 3.20.0 – Straight to CPU
 Only the CPU build changes. Terrain is the same as before.
 - **The CPU build no longer tries CUDA, DirectML and CoreML.** It used to look for a GPU it cannot use at every model load, fail three times, and with `inference.offload_models=true` (the default) load the model from disk again at every switch between models. It now goes straight to the CPU, loads the three terrain models once and keeps them in memory. The four "not available" warnings at startup are gone.
 - **About 15% faster in the test:** 1,089 chunks (seed 12345, 4 cores, Chunky and C2ME) took 1:59 instead of 2:20.
 - **It uses more RAM:** the three models stay loaded, so the server's peak in that test was 9.1 GB instead of 6.2 GB.
 - On macOS the CPU build still tries CoreML, unless `inference.device=cpu` is set.
-- CUDA and Windows (DirectML) builds behave the same as 3.18.2. The GPU loader file was not changed.
+- CUDA and Windows (DirectML) builds behave the same as 3.19.0. The GPU loader file was not changed.
 
-## 3.20.0 (never released)
-Set aside for compass, map and structure mod support, which came out as 3.26.0 – Compass and Chart.
-
-## 3.19.0 (never released)
-Set aside for the Minecraft 26.2 version, which came out as 3.23.0 – Two Worlds.
-
-## 3.18.2 – Your Biomes, Your Way
+## 3.19.0 – Your Biomes, Your Way
 A choice in world setup for how Terralith and Biomes O' Plenty are used. New worlds only.
 - **New "Biome Layout" button on Create World > Customize**, saved with the world:
   - **TTD + mods blended** (default): what 3.17.0 does. TTD's Biome Classifier V2 places the biomes and the mods' biomes grow as patches inside the zones that suit them.
@@ -124,13 +117,10 @@ A choice in world setup for how Terralith and Biomes O' Plenty are used. New wor
 - Without a biome mod, "Biome mods replace" uses vanilla's own Overworld biome table; the default stays exactly as before.
 - `/td-regions <x> <z> <radius> <stride> far` lists the biomes the current world's layout gives over a wide area, without generating chunks. On a test world with both mods, a 28 km square had 106 different land biomes in "Biome mods replace".
 
-## 3.18.1 – No Nagging
+## 3.18.0 – No Nagging
 No more experimental warning on Terrain Diffusion worlds. World generation is the same as 3.17.0.
 - **The "experimental settings" warning is gone when you create a Terrain Diffusion world,** and so is the backup prompt each time you open one. Minecraft shows both for any world whose overworld is not the vanilla one; the mod now tells it that the Terrain Diffusion overworld is fine. This also applies to worlds made with older versions.
 - **Other warnings stay.** Experimental feature packs, and other mods or datapacks that add or replace dimensions (Incendium and Nullscape do), can still bring the warning up.
-
-## 3.18.0 (never released)
-Set aside for the Biome Layout choice, which came out as 3.18.2 – Your Biomes, Your Way. 3.18.1 was ready first.
 
 ## 3.17.0 – Guest Biomes
 Optional support for biome and structure mods. Without them, worlds are exactly the same as 3.16.14.
