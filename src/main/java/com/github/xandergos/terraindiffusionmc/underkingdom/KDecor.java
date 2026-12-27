@@ -54,6 +54,8 @@ final class KDecor {
             carpet(base, a);
             hallBanners(base, a);
         }
+        mapRoom();
+        guardRoom();
         galleries();
     }
 
@@ -331,7 +333,8 @@ final class KDecor {
                 int f = wall(x, z, y, y + 1);
                 if (f < 0 || (Math.abs(f % 2 == 0 ? u : v) & 1) != 0) continue;
                 int wing = Math.abs(u) > Math.abs(v) ? (u > 0 ? 0 : 2) : (v > 0 ? 1 : 3);
-                piece((wing + 2 * s) & 3, x, y, z, f, 85);
+                if (s == 1 && wing >= 2) continue; // the map room and the royal guard
+                piece(s == 1 && wing == 1 ? 1 : (wing + 2 * s) & 3, x, y, z, f, 85);
             }
         }
     }
@@ -343,7 +346,7 @@ final class KDecor {
         String[][] t = switch (theme) {
             case 0 -> new String[][]{{"anvil" + d}, {"smithing_table", "candle[candles=2,lit=true]"}, {"grindstone[face=floor,facing=" + P.DIRS[f] + "]"},
                     {"chiseled_polished_blackstone", "waxed_exposed_copper_golem_statue" + d}, {"blast_furnace[facing=" + P.DIRS[f] + ",lit=true]"}};
-            case 1 -> new String[][]{{"bookshelf", "bookshelf", "bookshelf"}, {"bookshelf", "bookshelf", "candle[candles=4,lit=true]"},
+            case 1 -> new String[][]{{"bookshelf", KHistory.shelf(f), "bookshelf"}, {"bookshelf", "bookshelf", "candle[candles=4,lit=true]"},
                     {"bookshelf", "bookshelf", "bookshelf"}, {"lectern" + d}, {"cartography_table", "candle[candles=1,lit=true]"}};
             case 2 -> new String[][]{{"dark_oak_fence", "red_carpet"}, {"smoker[facing=" + P.DIRS[f] + ",lit=true]"}, {"crafting_table", "cake"},
                     {"barrel[facing=up,open=false]"}, {"dark_oak_planks", "candle[candles=3,lit=true]"}};
@@ -394,6 +397,70 @@ final class KDecor {
     private void banner(int x, int y, int z, int f, String colour) {
         c.set(x, y, z, colour + "_wall_banner[facing=" + P.DIRS[f] + "]");
         banners++;
+    }
+
+    // ---- the map room and the royal guard's barracks, both on the second floor ----
+
+    /** Places a block in a wing at t across and d out from the middle, if the cell is free and off the stair. */
+    private void room(int wing, int t, int h, int d, String m) {
+        int x = cx + (wing == 3 ? t : -d), z = cz + (wing == 3 ? -d : t);
+        if (KShape.oct(t, d) > a3 - 5 || kept(G2, x, z) || !free(x, F + G2 + 1 + h, z)) {
+            String have = c.planned(x, F + G2 + 1 + h, z);
+            if (have == null || !have.endsWith("carpet")) return;
+        }
+        c.set(x, F + G2 + 1 + h, z, m);
+    }
+
+    /** Where the map of the kingdom hangs: x of the wall's face, y of its middle, z of its middle; the wall is three wide along z. */
+    static int[] mapWall(KGen g) {
+        return new int[]{g.cx + 8, g.F + g.G2 + 3, g.cz - g.well - 6};
+    }
+
+    private boolean mapFits() {
+        return KShape.oct(8, well + 7) <= a3 - 5;
+    }
+
+    /** The kingdom in miniature on a table, its map on a wall (hung by {@link KDeeds} when somebody first comes in), charts and books. */
+    private void mapRoom() {
+        int m = well + 6;
+        for (int d = m - 2; d <= m + 2; d++) for (int t = -9; t <= -5; t++) {
+            int a = t + 7, b = d - m;
+            room(3, t, 0, d, Math.max(Math.abs(a), Math.abs(b)) == 2 ? "dark_oak_planks" : "stripped_dark_oak_log[axis=y]");
+            room(3, t, 1, d, a == 0 && b == 0 ? "waxed_copper_block" : a == 1 && b == 0 ? "potted_dark_oak_sapling" : a == -1 && b == -1 ? "black_carpet" : a == 0 && b == 2 ? "polished_blackstone_button[face=floor,facing=north,powered=false]"
+                    : Math.max(Math.abs(a), Math.abs(b)) == 2 ? "deepslate_brick_wall" : a == 0 ? "light_gray_carpet" : "gray_carpet");
+        }
+        if (mapFits()) for (int d = m - 1; d <= m + 1; d++) for (int h = 0; h < 5; h++) room(3, 9, h, d, h == 0 || h == 4 ? "dark_oak_planks" : "white_wool");
+        for (int s = -1; s <= 1; s += 2) {
+            room(3, 5 * s, 0, m + 4, "cartography_table");
+            room(3, 6 * s, 0, m + 4, "lectern[facing=south" + (s < 0 ? ",has_book=true]#history:map" : ",has_book=false]"));
+            room(3, 7 * s, 0, m + 4, KHistory.shelf(2));
+            room(3, 7 * s, 1, m + 4, "candle[candles=3,lit=true]");
+            room(3, 5 * s, 0, well + 4, KHistory.shelf(0));
+            room(3, 5 * s, 1, well + 4, "lantern[hanging=false]");
+            for (int h = S - 2; h >= 4; h--) room(3, 7 * s, h, m - (s > 0 ? 3 : 0), h == 4 ? "lantern[hanging=true]" : "iron_chain[axis=y]");
+        }
+    }
+
+    /** Bunks, chests and racks for the royal guard; nobody has moved in yet. */
+    private void guardRoom() {
+        for (int s = -1; s <= 1; s += 2) for (int t = 5; t <= 14; t += 3) for (int k = 0; k < 2; k++) {
+            int d = k == 0 ? well + 5 : a3 - 7;
+            if (k == 1 && d < well + 9 || KShape.oct(t + 1, d + 1) > a3 - 5 || KShape.oct(t, d) <= well + 3.5 || Math.abs(t - d) <= 2) continue;
+            int x = cx - d, z = cz + t * s;
+            if (!free(x, F + G2 + 1, z) || !free(x - 1, F + G2 + 1, z) || kept(G2, x, z) || kept(G2, x - 1, z) || !full(x, F + G2, z) || !full(x - 1, F + G2, z)) continue;
+            c.set(x, F + G2 + 1, z, "red_bed[facing=west,part=foot,occupied=false]");
+            c.set(x - 1, F + G2 + 1, z, "red_bed[facing=west,part=head,occupied=false]");
+            room(2, (t + 1) * s, 0, d + 1, t % 2 == 0 ? "barrel[facing=up,open=false]" : "chiseled_polished_blackstone");
+            room(2, (t + 1) * s, 1, d + 1, t % 2 == 0 ? "candle[candles=2,lit=true]" : "lantern[hanging=false]");
+        }
+        // weapon racks on every free stretch of wall
+        for (int d = well + 4; d <= a3 - 5; d++) for (int t = -d; t <= d; t++) {
+            if (Math.abs(t) < 5 || (t & 1) == 0) continue;
+            int x = cx - d, z = cz + t, y = F + G2 + 3;
+            if (!free(x, y, z) || kept(G2, x, z)) continue;
+            int f = wall(x, z, y, y);
+            if (f >= 0) c.set(x, y, z, "dark_oak_shelf[facing=" + P.DIRS[f] + "]#rack:" + (t % 3 == 0 ? "golden_helmet,iron_sword,shield" : t % 3 == 1 ? "iron_axe,shield,iron_axe" : "crossbow,iron_sword,spectral_arrow"));
+        }
     }
 
     // ---- wall galleries ----

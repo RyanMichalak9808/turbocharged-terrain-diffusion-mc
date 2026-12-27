@@ -29,7 +29,9 @@ final class KDome {
         double u = (x - cx) * GPlan.DX[r] + (z - cz) * GPlan.DZ[r], v = (x - cx) * GPlan.DX[gate] + (z - cz) * GPlan.DZ[gate];
         double wu = u - 62 + 44 * (n2(x / 47.0, z / 47.0, 201, salt) - 0.5), wv = v - 6 + 44 * (n2(x / 47.0, z / 47.0, 202, salt) - 0.5);
         double t = Math.hypot(wu / 1.18, wv) / (176 + 50 * (n2(x / 90.0, z / 90.0, 203, salt) - 0.5));
-        if (t >= 1) return roof;
+        // more room still where the world tree stands
+        double g = Math.hypot(u - GGardens.U, v - GGardens.V) / (66 + 16 * (n2(x / 30.0, z / 30.0, 209, salt) - 0.5)), tree = g >= 1 ? 0 : 34 * (1 - g * g) + 7 * (n2(x / 9.0, z / 9.0, 210, salt) - 0.5) * Math.min(1, (1 - g) * 5);
+        if (t >= 1) return roof + Math.max(0, tree);
         double k = 1 - t * t, lift = 50 * k * (0.55 + 0.45 * k) * Math.min(1, (1 - t) * 4);
         double raw = lift + 13 * (n2(x / 15.0, z / 15.0, 204, salt) - 0.5) * Math.min(1, lift / 14) + 5 * (n2(x / 5.0, z / 5.0, 205, salt) - 0.5) * Math.min(1, lift / 10);
         // terraces where the cutting was begun, raw rock where it was given up
@@ -39,7 +41,7 @@ final class KDome {
             double terrace = (Math.floor(s / step) + Math.max(0, (f - 0.72) / 0.28)) * step, w = Math.min(1, (cut - 0.52) / 0.06);
             raw = raw * (1 - w) + terrace * w;
         }
-        return Math.min(TOP, Math.max(roof, roof + Math.max(0, raw)));
+        return Math.min(TOP + Math.max(0, tree), Math.max(roof, roof + Math.max(0, Math.max(raw, tree) + Math.min(raw, tree) * 0.35)));
     }
 
     /** The roof without the hollow, for the city, which has no plan of its grounds at hand. */

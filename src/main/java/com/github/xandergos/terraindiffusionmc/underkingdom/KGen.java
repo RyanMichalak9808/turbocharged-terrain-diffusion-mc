@@ -50,7 +50,7 @@ public final class KGen {
         this.G2 = 2 * S + 6;
         this.G3 = 3 * S + 6;
         double k = Rc / 84.0;
-        int aTop = (int) Math.max(12, Math.min(24, Math.round(24 * k)));
+        int aTop = (int) Math.max(14, Math.min(29, Math.round(30 * k)));
         if (pillarMode) {
             // pillar-anchored spire: the tiers step DOWN toward the crown and the lowest one wraps the rock column
             this.a1 = Math.max(aTop, Math.min(30, m.pillarR + 5));
@@ -83,7 +83,7 @@ public final class KGen {
         int cw = (int) Math.max(4, Math.min(6, Math.round(6 * Rc / 84.0)));
         canalOut = wallIn - 5;
         canalIn = canalOut - cw;
-        if (canalIn < rp + 16) canalIn = canalOut = 0;
+        if (canalIn < rp + 12) canalIn = canalOut = 0;
         new KGround(this).run();
         new KWall(this).run();
         new KBridge(this).run();

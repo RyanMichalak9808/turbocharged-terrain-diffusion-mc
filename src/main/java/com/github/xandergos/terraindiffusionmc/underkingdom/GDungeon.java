@@ -7,7 +7,7 @@ package com.github.xandergos.terraindiffusionmc.underkingdom;
  */
 final class GDungeon {
     /** Room pitch and half the size of a level. */
-    private static final int S = 15, HALF = 52, N = 3;
+    static final int S = 15, HALF = 52, N = 3;
     private static final int STAIR = 0, CELLS = 1, GUARD = 2, DEN = 3, CRYPT = 4, RACK = 5, CISTERN = 6, LAB = 7, RUIN = 8, TREASURY = 9, POST = 10, HALL = 11, DOWN = 12;
     private static final String[][] SPAWN = {{"zombie", "skeleton"}, {"cave_spider", "bogged"}, {"stray", "skeleton"}};
 

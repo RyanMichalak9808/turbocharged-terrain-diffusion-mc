@@ -240,7 +240,7 @@ final class KDistricts {
         villager(mid - 2, W - 4, "librarian");
         villager(mid + 2, W - 4, "librarian");
         chest(mid, 1, W - 3, 0, -1, "loot/library");
-        set(mid, 2, W - 2, "chiseled_bookshelf[facing=" + facing(0, -1) + "]");
+        set(mid, 2, W - 2, KHistory.shelf(dir(0, -1)));
         chandelier(mid, h, W / 2);
         if (keyPlace == null) {
             keyPlace = "library";

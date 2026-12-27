@@ -252,7 +252,7 @@ public final class GPreview {
             if (y < low[0] && Math.hypot(u - GPlan.QUARRY_U, v - GPlan.QUARRY_V) < GPlan.QUARRY_R) low = new int[]{y, u, v};
         }
         System.out.printf("walk: %d spots reached, lowest in the quarry %d at %d,%d%n", tail, low[0], low[1], low[2]);
-        lost.forEach((k, v) -> System.out.printf("OUT OF REACH %s: %d of %d, e.g. %s%n", k, v.size(), all.get(k), v.subList(0, Math.min(5, v.size()))));
+        lost.forEach((k, v) -> System.out.printf("OUT OF REACH %s: %d of %d, e.g. %s%n", k, v.size(), all.get(k), v.subList(0, Math.min(9, v.size()))));
     }
 
     /** Looks for holes in the outer wall: air that leads from the land outside to the land inside below the walkway, other than through the gate. */
@@ -381,6 +381,13 @@ public final class GPreview {
             }
         }
 
+        /** The biome colour the game gives to leaves and grass. */
+        private static int[] green(int[] i) {
+            int[] o = new int[i.length];
+            for (int k = 0; k < i.length; k++) o[k] = i[k] & 0xFF000000 | (i[k] >> 16 & 255) * 0x62 / 255 << 16 | (i[k] >> 8 & 255) * 0xA0 / 255 << 8 | (i[k] & 255) * 0x3C / 255;
+            return o;
+        }
+
         static int[] find(Path dir, String base, boolean up) {
             String b = base.replace("waxed_", "").replace("infested_", "");
             List<String> t = new ArrayList<>();
@@ -416,7 +423,7 @@ public final class GPreview {
             t.add(b + "_side1");
             for (String s : t) {
                 int[] i = image(dir, s);
-                if (i != null) return i;
+                if (i != null) return b.endsWith("_leaves") || b.equals("grass_block") && up || b.equals("short_grass") ? green(i) : i;
             }
             int[] g = new int[256];
             Arrays.fill(g, 0xFF808080);
