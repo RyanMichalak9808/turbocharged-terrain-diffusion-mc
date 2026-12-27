@@ -162,9 +162,24 @@ On a dedicated server, set `biomes.mod_layout=true` before the world is created 
 | [Dungeons and Taverns](https://modrinth.com/mod/dungeons-and-taverns) | Its structures generate on TTD terrain as usual | No |
 | [Incendium](https://modrinth.com/mod/incendium) | Replaces the Nether (TTD does not touch the Nether) | No |
 | [Nullscape](https://modrinth.com/mod/nullscape) | Replaces the End (TTD does not touch the End) | No |
+| [Towns and Towers](https://modrinth.com/mod/towns-and-towers) (+ Cristel Lib) | Its villages, outposts and towers generate on TTD terrain, except where the ground is too steep | No |
+| [ChoiceTheorem's Overhauled Village](https://modrinth.com/mod/ct-overhaul-village) (+ Lithostitched) | Its villages and outposts generate on TTD terrain, except where the ground is too steep | No |
+| [Structory](https://modrinth.com/mod/structory) and [Structory: Towers](https://modrinth.com/mod/structory-towers) | Their ruins, boats and towers generate on TTD terrain, except where the ground is too steep | No |
 
 - Only the biomes are borrowed: terrain and caves stay TTD's. In blended worlds the zone palettes stay too, and about half of each matching zone takes a modded biome (`biomes.modded_share=0.5`); `biomes.modded=false` turns it off. To change which biome goes where, copy `modded_zone_biomes.json` from the jar's `ttd/` folder to `config/terrain-diffusion-mc/` and edit it.
 - Use the Terralith **mod**, not the datapack zip. Without Lithostitched, Terralith overrides the whole Overworld and TTD terrain is replaced.
+
+**Steep ground.** Structure mods expect vanilla's gentle land, so on a mountainside a village would end up on stilts. Surface structures from other mods are skipped where the ground within 32 blocks of their start varies by more than `structures.modded_max_slope=40` blocks (`0` = no limit). `structures.modded_share=1.0` keeps that share of them (0.5 = half as many). Vanilla and TTD structures are not affected.
+
+## Compass and map mods (optional)
+
+| Mod | What TTD adds | Where it is installed |
+|---|---|---|
+| [Nature's Compass](https://modrinth.com/mod/natures-compass), [Explorer's Compass](https://modrinth.com/mod/explorers-compass) | Searches run in the background on TTD's fast coarse map and are confirmed on the real terrain, so the server doesn't freeze while a compass searches | Server and players, as those mods require |
+| [Xaero's Minimap](https://modrinth.com/mod/xaeros-minimap) (+ World Map), [JourneyMap](https://modrinth.com/mod/journeymap) | **Send waypoint** in the terrain explorer (`/td-explore`): pick a spot, choose a player, and they get a chat message they can click to add it to their map. The maps themselves need nothing from TTD | Players only |
+| [BlueMap](https://modrinth.com/plugin/bluemap) | The web map shows markers for TTD's own structures (harbors, passes, fortresses, temples, fleet graveyards, the Underkingdom) once their chunks have generated. `bluemap.markers=false` turns them off | Server |
+
+All of it is optional and off when the mod isn't there. Players with no map mod get the coordinates in chat instead. TTD contains no code or files from these mods.
 
 ## Supported Minecraft versions
 

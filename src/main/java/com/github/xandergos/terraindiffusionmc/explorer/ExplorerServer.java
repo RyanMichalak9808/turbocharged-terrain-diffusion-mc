@@ -50,6 +50,7 @@ public final class ExplorerServer {
     private static final float NATIVE_RESOLUTION = WorldPipelineModelConfig.nativeResolution();
 
     private static volatile HttpServer SERVER;
+    private static final Object MAP_REQUESTS = new Object();
     private static volatile int SERVER_PORT = -1;
 
     private ExplorerServer() {}
@@ -60,10 +61,11 @@ public final class ExplorerServer {
 
     /**
      * Start the server if not already running, reading world height and sea level from
-     * {@code server}'s overworld. Returns the port.
+     * {@code server}'s overworld. {@code player} is who asked, or null for the console. Returns the port.
      */
-    public static synchronized int startIfNotRunning(MinecraftServer server) throws IOException {
+    public static synchronized int startIfNotRunning(MinecraftServer server, net.minecraft.server.level.ServerPlayer player) throws IOException {
         ExplorerWorld.bind(server);
+        MapWaypoints.openedBy(player);
         return startIfNotRunning();
     }
 
@@ -76,19 +78,21 @@ public final class ExplorerServer {
         InetSocketAddress addr = new InetSocketAddress("127.0.0.1", port);
         HttpServer server = HttpServer.create(addr, 0);
         guard(server.createContext("/", ExplorerServer::handleRoot), port);
-        guard(server.createContext("/api/status", ExplorerServer::handleStatus), port);
-        guard(server.createContext("/api/seed", ExplorerServer::handleSeed), port);
-        guard(server.createContext("/api/new_seed", ExplorerServer::handleNewSeed), port);
-        guard(server.createContext("/api/coarse.png", ExplorerServer::handleCoarsePng), port);
-        guard(server.createContext("/api/coarse_data.json", ExplorerServer::handleCoarseData), port);
-        guard(server.createContext("/api/coarse_stats", ExplorerServer::handleCoarseStats), port);
-        guard(server.createContext("/api/detail.png", ExplorerServer::handleDetailPng), port);
-        guard(server.createContext("/api/detail_raw", ExplorerServer::handleDetailRaw), port);
-        guard(server.createContext("/api/biomes.json", ExplorerServer::handleBiomes), port);
-        guard(server.createContext("/api/point", ExplorerServer::handlePoint), port);
-        guard(server.createContext("/api/bonus/wonders", ExplorerServer::handleBonusWonders), port);
-        // Single-thread executor matches Python's threaded=False
-        server.setExecutor(Executors.newSingleThreadExecutor(r -> {
+        guard(server.createContext("/api/status", oneAtATime(ExplorerServer::handleStatus)), port);
+        guard(server.createContext("/api/seed", oneAtATime(ExplorerServer::handleSeed)), port);
+        guard(server.createContext("/api/new_seed", oneAtATime(ExplorerServer::handleNewSeed)), port);
+        guard(server.createContext("/api/coarse.png", oneAtATime(ExplorerServer::handleCoarsePng)), port);
+        guard(server.createContext("/api/coarse_data.json", oneAtATime(ExplorerServer::handleCoarseData)), port);
+        guard(server.createContext("/api/coarse_stats", oneAtATime(ExplorerServer::handleCoarseStats)), port);
+        guard(server.createContext("/api/detail.png", oneAtATime(ExplorerServer::handleDetailPng)), port);
+        guard(server.createContext("/api/detail_raw", oneAtATime(ExplorerServer::handleDetailRaw)), port);
+        guard(server.createContext("/api/biomes.json", oneAtATime(ExplorerServer::handleBiomes)), port);
+        guard(server.createContext("/api/point", oneAtATime(ExplorerServer::handlePoint)), port);
+        guard(server.createContext("/api/bonus/wonders", oneAtATime(ExplorerServer::handleBonusWonders)), port);
+        guard(server.createContext("/api/players", ExplorerServer::handlePlayers), port);
+        guard(server.createContext("/api/waypoint", ExplorerServer::handleWaypoint), port);
+        // Map requests take turns (see oneAtATime); sending a waypoint doesn't wait for them.
+        server.setExecutor(Executors.newCachedThreadPool(r -> {
             Thread t = new Thread(r, "terrain-explorer-http");
             t.setDaemon(true);
             return t;
@@ -98,6 +102,15 @@ public final class ExplorerServer {
         SERVER_PORT = port;
         LOG.info("Terrain explorer started at http://127.0.0.1:{}", port);
         return port;
+    }
+
+    /** Runs a handler with no other map request beside it: they share caches and the terrain model. */
+    private static com.sun.net.httpserver.HttpHandler oneAtATime(com.sun.net.httpserver.HttpHandler handler) {
+        return exchange -> {
+            synchronized (MAP_REQUESTS) {
+                handler.handle(exchange);
+            }
+        };
     }
 
     // =========================================================================
@@ -624,6 +637,37 @@ public final class ExplorerServer {
             throw e;
         } catch (Exception e) {
             sendError(ex, 500, e.getMessage());
+        }
+    }
+
+    /** GET /api/players → {players:[names]}: who the picked spot can be sent to, the likely one first. */
+    private static void handlePlayers(HttpExchange ex) throws IOException {
+        if (!ex.getRequestMethod().equalsIgnoreCase("GET")) { send405(ex); return; }
+        try {
+            MinecraftServer mc = ExplorerWorld.server();
+            sendJson(ex, 200, Map.of("players", mc == null ? List.of() : MapWaypoints.players(mc)));
+        } catch (Exception e) {
+            sendError(ex, 500, e.getMessage());
+        }
+    }
+
+    /** POST /api/waypoint body={player, name, x, y, z} → {map}: the map mod it was sent to, "" for coordinates only. */
+    private static void handleWaypoint(HttpExchange ex) throws IOException {
+        if (!ex.getRequestMethod().equalsIgnoreCase("POST")) { send405(ex); return; }
+        try {
+            com.google.gson.JsonObject o = GSON.fromJson(readBody(ex, 1024), com.google.gson.JsonObject.class);
+            String player = o.get("player").getAsString(), name = o.get("name").getAsString();
+            int x = o.get("x").getAsInt(), y = o.get("y").getAsInt(), z = o.get("z").getAsInt();
+            MinecraftServer mc = ExplorerWorld.server();
+            if (mc == null) { sendError(ex, 409, "no world is running"); return; }
+            String map = mc.submit(() -> MapWaypoints.send(mc, player, name, x, y, z))
+                    .get(10, java.util.concurrent.TimeUnit.SECONDS);
+            if (map == null) { sendError(ex, 404, player + " is not online"); return; }
+            sendJson(ex, 200, Map.of("map", map));
+        } catch (java.util.concurrent.TimeoutException e) {
+            sendError(ex, 503, "the server is busy, try again");
+        } catch (Exception e) {
+            sendError(ex, 400, e.getMessage());
         }
     }
 

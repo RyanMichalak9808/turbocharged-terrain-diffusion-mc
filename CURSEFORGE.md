@@ -236,6 +236,10 @@ Settings are in `config/terrain-diffusion-mc.properties`, created on the first l
 - **[Distant Horizons](https://www.curseforge.com/minecraft/mc-mods/distant-horizons)** 3.3 or newer: see mountain ranges and coastlines far beyond your render distance. TTD builds DH's far-away terrain straight from its terrain model, which is much faster than generating real chunks. Install it on the client (and on the server if you play multiplayer). Distant terrain shows the land shape and surface only, not caves, trees or structures. TTD works the same without it.
 - **[Voxy](https://modrinth.com/mod/voxy)** 0.2.20 or newer: in single player (or when hosting a LAN world), TTD fills Voxy's far-away terrain straight from its terrain model, so distant peaks appear without flying there. Voxy is client-only, so on a dedicated server it only shows chunks you have loaded. Land shape and surface only; real chunks replace it as you get close.
 - **Terralith** (mod jar with Lithostitched) or **Biomes O' Plenty**: on **Create World > Customize > Biome Layout**, choose whether their biomes blend into the TTD zones that suit them (default) or replace TTD's biome layout completely. The terrain stays TTD's either way. Terralith is server-side only; Biomes O' Plenty must be installed by every player.
+- **Nature's Compass** and **Explorer's Compass**: they search TTD worlds in the background, so the server doesn't freeze while a compass looks for something.
+- **Xaero's Minimap / World Map** and **JourneyMap**: pick a spot in the terrain explorer (`/td-explore`), press **Send waypoint**, and click the chat message to add it to your map.
+- **BlueMap**: TTD's harbors, passes, fortresses, the Underkingdom and other structures show up as markers on the web map.
+- **Towns and Towers**, **ChoiceTheorem's Overhauled Village**, **Structory** and **Structory: Towers**: their structures generate on TTD terrain, and are skipped on ground that is too steep for them.
 - **Repurposed Structures**, **Dungeons and Taverns**, **Incendium** and **Nullscape** work alongside TTD as they are (TTD only changes the Overworld, so the Nether and End mods are untouched).
 
 ---
