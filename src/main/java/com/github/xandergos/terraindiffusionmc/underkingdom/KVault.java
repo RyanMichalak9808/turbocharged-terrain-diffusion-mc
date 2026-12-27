@@ -38,6 +38,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * The royal vault's key and lock. The key is a vanilla trial key with its own name and data, so an unmodded client shows
@@ -49,12 +50,12 @@ public final class KVault {
     private static final String TAG = "ttd_royal_key";
     private static final String DOOR_TAG = "ttd_vault_door_key";
     static final int KEYS = 4;
-    /** Ticks a door stays open: at least the first, and at most the second when nobody goes in. */
+    /** Ticks a door stays open: at least the first, and at most the second when whoever opened it does not go through. */
     private static final int LEAST = 30, MOST = 200;
     /** Doors that stand open, with the blocks they are made of. */
     private static final List<Open> OPEN = new ArrayList<>();
 
-    private record Open(ServerLevel level, int[] door, BlockState[] blocks, long since) {
+    private record Open(ServerLevel level, int[] door, BlockState[] blocks, long since, UUID who, boolean leaving) {
     }
 
     private KVault() {
@@ -153,7 +154,7 @@ public final class KVault {
             blocks.add(level.getBlockState(p));
             level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
         }
-        OPEN.add(new Open(level, d, blocks.toArray(new BlockState[0]), level.getGameTime()));
+        OPEN.add(new Open(level, d, blocks.toArray(new BlockState[0]), level.getGameTime(), player.getUUID(), player.getX() < d[0]));
         BlockPos mid = new BlockPos(d[3], d[1] + 1, d[2] + 1);
         level.playSound(null, mid, SoundEvents.VAULT_OPEN_SHUTTER, SoundSource.BLOCKS, 2f, 0.6f);
         level.playSound(null, mid, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 2f, 0.5f);
@@ -177,7 +178,7 @@ public final class KVault {
             if (!level.getBlockState(p).isAir()) return;
             blocks[i++] = (p.getX() == d[0] || p.getX() == d[3] ? Blocks.LODESTONE : Blocks.BEDROCK).defaultBlockState();
         }
-        OPEN.add(new Open(level, d, blocks, level.getGameTime()));
+        OPEN.add(new Open(level, d, blocks, level.getGameTime(), null, false));
     }
 
     /** Locks a door again once somebody has gone through, or nobody came. True when it is done with. */
@@ -189,7 +190,9 @@ public final class KVault {
         long age = level.getGameTime() - o.since;
         // never onto somebody who stands in the way
         if (!level.getEntitiesOfClass(LivingEntity.class, new AABB(d[0], d[1], d[2], d[3] + 1, d[4] + 1, d[5] + 1).inflate(0.1)).isEmpty()) return false;
-        if (!now && (age < LEAST || age < MOST && level.getEntitiesOfClass(Player.class, new AABB(d[0] - 21, d[1] - 1, d[2] - 9, d[0], d[4] + 5, d[5] + 10)).isEmpty())) return false;
+        Player who = o.who == null ? null : level.getPlayerByUUID(o.who);
+        boolean through = who == null || (o.leaving ? who.getX() > d[3] + 1 : who.getX() < d[0]);
+        if (!now && (age < LEAST || age < MOST && !through)) return false;
         int i = 0;
         for (BlockPos p : BlockPos.betweenClosed(d[0], d[1], d[2], d[3], d[4], d[5])) level.setBlock(p, o.blocks[i++], 3);
         level.playSound(null, mid, SoundEvents.VAULT_CLOSE_SHUTTER, SoundSource.BLOCKS, 2f, 0.6f);
