@@ -104,12 +104,17 @@ final class KDecor {
 
     // ---- way up: second hall to attic ----
 
+    /** Whether a quarter turn along the outer wall of a keep is long enough to climb one floor of height {@code s}. */
+    static boolean stairFits(int a3, int s) {
+        double r = a3 - 6;
+        return r * 1.04 * (Math.PI / 2 - 2 * Math.atan2(4.5, r)) >= 1.2 * s;
+    }
+
     /** A two-wide stair in half steps along the outer side of one wing, up through the ceiling of the second hall. */
     private boolean hallStair() {
         int lo = well + 3, hi = a3 - 5;
-        if (hi - lo < 4) return false;
+        if (hi - lo < 4 || !stairFits(a3, S)) return false;
         double p0 = Math.atan2(4.5, hi - 1), p1 = Math.PI / 2 - p0;
-        if ((hi - 1) * 1.04 * (p1 - p0) < 1.2 * S) return false;
         for (int u = 4; u <= hi; u++) {
             for (int v = 4; v <= hi; v++) {
                 double rho = KShape.oct(u, v);

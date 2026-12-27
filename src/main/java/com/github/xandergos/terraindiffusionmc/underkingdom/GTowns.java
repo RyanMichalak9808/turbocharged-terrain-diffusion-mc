@@ -18,7 +18,7 @@ final class GTowns {
         village(p, GPlan.NEAR_U, GPlan.NEAR_V, 1);
         village(p, GPlan.FAR_U, GPlan.FAR_V, 2);
         slums(p);
-        int iu = 50, iv = GPlan.GATE_LANE + 34;
+        int iu = 60, iv = GPlan.GATE_LANE + 34;
         p.add(GPart.local(p, "inn", iu, iv, 1, -14, -20, 10, 27, true, GTowns::inn));
         p.add(GPart.local(p, "inn stable", iu, iv, 1, 11, -20, 26, 12, true, c -> innStable(c.shift(18, 0, -7, 0))));
     }

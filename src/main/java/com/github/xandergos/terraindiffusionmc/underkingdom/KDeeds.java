@@ -210,7 +210,7 @@ public final class KDeeds {
     private static final int FRAMES = 3, SIZE = 128 * FRAMES;
     /** Blocks per pixel, and the point of the gate's axis in the middle of the picture. */
     private static final double SCALE = 3.1;
-    private static final int MIDDLE = 45;
+    private static final int MIDDLE = 75;
 
     /** Hangs the map once: the middle of the wall behind it is wool until then and quartz afterwards. */
     private static void hangMap(ServerLevel level, GPlan p, KGen g) {

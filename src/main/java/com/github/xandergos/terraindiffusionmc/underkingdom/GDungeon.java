@@ -38,7 +38,8 @@ final class GDungeon {
     private static void stairs(GCanvas c, int up, int down, boolean first) {
         c.ring(0, down + 1, up, 0, -1, 5.4, "@black");
         c.ring(0, down + 1, up, 0, 1.3, 4.5, "minecraft:air");
-        c.spiral(0, 0, 1.3, 4.5, down, up, 9, 0.75, "polished_blackstone_bricks");
+        // the first stair always comes out at the opening of its cage, whatever its height
+        c.spiral(0, 0, 1.3, 4.5, down, up, 9, first ? 0.75 + (13 - up + down) / 9.0 : 0.75, "polished_blackstone_bricks");
         c.ring(0, down + 1, up + 3, 0, -1, 1.3, "polished_blackstone_bricks");
         // doors at the bottom, on the two sides of the room
         for (int d = -1; d <= 1; d += 2) for (int v = 4; v <= 6; v++) for (int u = -1; u <= 1; u++) for (int y = 1; y <= 3; y++) c.e(u, down + y, d * v);

@@ -45,6 +45,10 @@ final class GDeep {
         int floor = p.dig(18);
         if (floor <= -16) {
             int u = GAqueduct.start(p) - 10;
+            // level ground before the door of its stair, wherever the land rises
+            p.add(GPart.local(p, "water hall yard", u, GAqueduct.SIDE + 24, 0, 9, 10, true, c -> {
+                for (int a = -4; a <= 4; a++) for (int b = 1; b <= 10; b++) c.b(a, 0, b, "@yard");
+            }));
             p.add(GPart.local(p, "water hall", u, GAqueduct.SIDE, 0, -22, -18, 22, 27, false, c -> waterHall(c, floor)));
             hide(p, u, GAqueduct.SIDE, 0, -20, -16, 20, 16, floor - 2, floor + 9);
             p.add(GPart.local(p, "assassins' den", DEN_U, DEN_V, 0, -20, -20, 20, 16, false, c -> den(c, p.dig(16))));

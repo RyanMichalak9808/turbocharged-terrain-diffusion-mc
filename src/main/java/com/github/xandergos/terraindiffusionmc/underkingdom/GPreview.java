@@ -244,6 +244,20 @@ public final class GPreview {
                 q[tail++] = next[i];
             }
         }
+        // SLICE=u0,v0,u1,v1,y;... prints a level: # solid, . free, * reached, o climbable
+        String slices = System.getenv("SLICE");
+        if (slices != null) for (String one : slices.split(";")) {
+            int[] b = Arrays.stream(one.split(",")).mapToInt(Integer::parseInt).toArray();
+            System.out.printf("slice at %d, u %d to %d, v %d down to %d%n", b[4], b[0], b[2], b[3], b[1]);
+            for (int v = b[3]; v >= b[1]; v--) {
+                StringBuilder line = new StringBuilder();
+                for (int u = b[0]; u <= b[2]; u++) {
+                    int i = at(p.x(u, v), p.F + b[4], p.z(u, v));
+                    line.append(seen.get(i) ? '*' : kind[ids[i]] == 2 ? 'o' : free(kind, i) ? '.' : '#');
+                }
+                System.out.printf("%s%n", line);
+            }
+        }
         Map<String, List<String>> lost = new java.util.TreeMap<>();
         Map<String, Integer> all = new java.util.TreeMap<>();
         for (Object[] g : goals) {
@@ -266,7 +280,7 @@ public final class GPreview {
             if (sight == null && Math.hypot(x - p.cx, z - p.cz) < p.Rc) sight = KDeeds.indoors(gen, new net.minecraft.core.BlockPos(x, y, z));
             if (sight != null) sights.merge(sight, 1, Integer::sum);
         }
-        System.out.println("walk: sights " + sights);
+        System.out.printf("walk: sights %s%n", sights);
         System.out.printf("walk: %d spots reached, lowest in the quarry %d at %d,%d%n", tail, low[0], low[1], low[2]);
         lost.forEach((k, v) -> System.out.printf("OUT OF REACH %s: %d of %d, e.g. %s%n", k, v.size(), all.get(k), v.subList(0, Math.min(9, v.size()))));
     }

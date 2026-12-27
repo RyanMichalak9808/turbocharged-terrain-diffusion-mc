@@ -125,14 +125,16 @@ final class GQuarry {
 
     /** The stair: a ledge four wide that follows the wall round and down, one block for every three. */
     private static void stair(GCanvas c, int depth, int qa, int qb) {
-        double a = -0.5, y = 0, turnAt = 0;
+        double a = -0.56, y = 0, turnAt = 0;
         int dir = 1, turns = 0;
         java.util.HashMap<Long, java.util.List<int[]>> top = new java.util.HashMap<>();
         for (int guard = 0; y < depth && guard < 6000; guard++) {
             // it stays on the terraced side: at each end it turns on a wide landing and goes on one ledge farther in
             boolean turning = turnAt > 0;
             double r = turns > 1 ? 14 : Math.max(16, wall(a, y) - 4.9 * turns), ds = 0.35, wide = turning ? 9.5 : 4.6;
-            for (double w = -0.5; w <= wide; w += 0.35) {
+            // the first steps are a platform that reaches back to the rim, however ragged that is
+            boolean top0 = turns == 0 && !turning && a < -0.5;
+            for (double w = top0 ? -7 : -0.5; w <= wide; w += 0.35) {
                 int u = (int) Math.floor(Math.cos(a) * (r - w)), v = (int) Math.floor(Math.sin(a) * (r - w));
                 int half = (int) Math.floor(-y * 2);
                 int rim = w > wide - 0.7 ? 1 : 0;
@@ -152,7 +154,7 @@ final class GQuarry {
                 continue;
             }
             if (turns < 2 && (dir > 0 ? a > 2.05 : a < -0.55)) turnAt = 5;
-            y += landing ? 0.004 : ds / (turns == 0 ? 3.0 : 2.0);
+            y += top0 ? 0 : landing ? 0.004 : ds / (turns == 0 ? 3.0 : 2.0);
         }
         for (var column : top.values()) for (int[] t : column) {
             int u = t[0], v = t[1];

@@ -51,6 +51,8 @@ public final class KGen {
         this.G3 = 3 * S + 6;
         double k = Rc / 84.0;
         int aTop = (int) Math.max(14, Math.min(29, Math.round(30 * k)));
+        // high floors need a wider keep, or the stair to the throne hall has no room
+        while (Rc >= 56 && aTop < 24 && !KDecor.stairFits(aTop, S)) aTop++;
         if (pillarMode) {
             // pillar-anchored spire: the tiers step DOWN toward the crown and the lowest one wraps the rock column
             this.a1 = Math.max(aTop, Math.min(30, m.pillarR + 5));
