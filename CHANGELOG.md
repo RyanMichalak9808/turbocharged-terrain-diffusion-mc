@@ -26,6 +26,12 @@ In `releases/3.26.1/26.2-26.3/` on master, one jar per build (CUDA, CPU, Windows
 - **No bare squares around structures.** The ground around camps, walls and villages now gets the same surface as the land next to it.
 - New land types: cold steppe and high cold desert.
 
+### Less memory waste, less lag
+- **Far less throwaway memory without a graphics card.** The Java version of the cave calculator threw away about 80 MB for every chunk. It now reuses a small workspace, gives exactly the same caves and is about 3 times as fast. In a test on a server without a GPU, making the same 169 chunks and their surroundings took 1 memory cleanup instead of 34. No cache got smaller.
+- **On the GPU builds** bedrock and deepslate layers no longer make temporary objects for every block, and the plan of a kingdom's grounds is worked out once instead of again for every chunk near it.
+- **The log no longer blames background cleanup for lag.** With ZGC most memory cleanup runs beside the game. The "Garbage collection took 73%" warning counted that as lost time and advised more memory. The summary now shows how long the game really stood still, and only that can trigger the warning.
+- **Harbor chests keep their loot.** In harbor warehouses a chest could replace a loot barrel and came out empty.
+
 ## 3.26.1 – Solid Ground
 Fixes for the kingdom, from play. New worlds, or parts of a world nobody has visited yet.
 - **The way down to the forge is open.** The yard over the forge was paved across the great stair and the cargo lift, except in kingdoms whose great gate faces east. The gate can face north, east or south; now the stair and the lift come up in the same clear spot of the yard for all three.
