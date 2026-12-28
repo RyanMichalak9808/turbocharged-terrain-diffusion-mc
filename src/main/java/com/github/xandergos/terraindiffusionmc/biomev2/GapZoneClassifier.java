@@ -28,10 +28,10 @@ final class GapZoneClassifier {
         }
         if (rain > 0.72f && h < 0.25f && t >= -0.2f && t <= 0.50f && tpi64 >= -4f && cd >= 96f) return Zone.TEMPERATE_RAINFOREST.id;
         if (h >= 0.15f && h <= 0.42f && s >= 8f && s <= 32f && t > -0.1f && t < 0.5f && asp < -0.15f) return Zone.SHADED_FOOTHILL_WOODS.id;
-        if (h >= 0.15f && h <= 0.40f && s >= 8f && s <= 28f && t > -0.1f && t < 0.5f && asp >= -0.15f && rain >= 0.35f && rain <= 0.72f) return Zone.SUNLIT_OAK_HILLS.id;
+        if (h >= 0.15f && h <= 0.40f && s >= 8f && s <= 28f && t > -0.1f && t < 0.5f && asp >= -0.15f && rain >= 0.35f && c.moisture[i] < 1.7f) return Zone.SUNLIT_OAK_HILLS.id;
         if (h >= 0.12f && h <= 0.45f && s >= 10f && s <= 36f && t > 0.35f && c.moisture[i] >= 0.7f && c.moisture[i] <= 1.4f) return Zone.CHAPARRAL.id;
         if (h >= 0.22f && h <= 0.48f && s >= 12f && s <= 38f && t >= -0.35f && t <= 0f && rain >= 0.45f && rain <= 0.75f) return Zone.BRACKEN_UPLAND.id;
-        if (h >= 0.12f && h <= 0.24f && s >= 4f && s <= 12f && tpi64 < -1.5f && rain >= 0.30f && rain <= 0.65f) return Zone.PIEDMONT_BENCH.id;
+        if (h >= 0.12f && h <= 0.24f && s >= 4f && s <= 12f && tpi64 < -1.5f && t < 0.4f && rain >= 0.30f && c.moisture[i] < 1.7f) return Zone.PIEDMONT_BENCH.id;
         if (h < 0.45f && t < ClimateFit.SNOW_LINE && c.treeMargin[i] >= 0f && c.treeMargin[i] < 1.2f) return Zone.LICHEN_TAIGA_ECOTONE.id;
         if (h < 0.45f && t < ClimateFit.SNOW_LINE && c.moisture[i] < 1f) return Zone.CRYIC_STEPPE.id;
         if (h < 0.18f && t >= ClimateFit.SNOW_LINE && t <= -0.10f && rain > 0.65f && tpi64 < 0f) return Zone.BOREAL_CARR.id;

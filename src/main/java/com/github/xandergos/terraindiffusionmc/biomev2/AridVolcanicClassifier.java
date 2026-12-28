@@ -17,7 +17,7 @@ final class AridVolcanicClassifier {
         float t = c.tempEff[i], m = c.moisture[i];
         if (c.volcanic[i] > VENT_CORE && t > 0f && c.formTpi[i] < -3 && c.variant[i] > 0.6f) return Zone.GEOTHERMAL.id;
         if (m >= 0.5f || t < 0f) return 0;     // dry basins of the cold lands are steppe, not desert
-        if (t > 0.35f && c.formTpi[i] < -5 && c.variant[i] > 0.88f) return Zone.OASIS.id;
+        if (t > 0.35f && c.formTpi[i] < -6 && c.formSlope[i] < 7 && c.variant[i] > 0.94f) return Zone.OASIS.id;
         if (c.formTpi[i] < -6 && c.formSlope[i] < 4) return Zone.SALT_PAN.id;
         return 0;
     }
