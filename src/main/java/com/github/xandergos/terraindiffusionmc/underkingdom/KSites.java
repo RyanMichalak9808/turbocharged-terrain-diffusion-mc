@@ -143,7 +143,12 @@ public final class KSites {
                 if (!eligible(c.x(), c.z())) continue;
                 KModel m = measured(c.x(), c.z()).model();
                 if (m == null) continue;
-                GPlan plan = GGround.shared(GPlan.of(KGen.of(m, citySeed(worldSeed, m)), m.gate, minY, TerrainColumns::surfaceY));
+                long citySeed = citySeed(worldSeed, m);
+                GPlan plan = m.grounds;
+                if (plan == null || plan.minY != minY || plan.seed != citySeed) {
+                    plan = GGround.shared(GPlan.of(KGen.of(m, citySeed), m.gate, minY, TerrainColumns::surfaceY));
+                    m.grounds = plan;
+                }
                 if (!plan.reaches(x0, z0, size)) continue;
                 best = plan;
                 near = d;

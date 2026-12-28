@@ -31,11 +31,12 @@ import java.util.concurrent.atomic.LongAccumulator;
  *   materials, carvers, features, the underlands decoration), so a slow stage stands out;</li>
  *   <li>Turbine cave batches in the interval: GPU batches, points, average batch time, GPU gate
  *   waits, and any points that fell back to the Java path;</li>
- *   <li>memory: heap used and heap left after the last full collection, collections and the share
- *   of time spent in GC, the allocation rate, and direct (off-heap) buffers;</li>
+ *   <li>memory: heap used and heap left after the last full collection, the share of time the game
+ *   stood still for GC, how busy a concurrent collector was beside the game, the allocation rate,
+ *   and direct (off-heap) buffers;</li>
  *   <li>structures: Abyssal Vault tries and builds.</li>
  * </ul>
- * Warnings name a likely cause and a fix: a nearly full heap after GC, heavy GC time, a long GC
+ * Warnings name a likely cause and a fix: a nearly full heap after GC, much time lost to GC pauses, a long GC
  * pause, a chunk stage that took several seconds, and Turbine running on the Java fallback.
  *
  * <p>Measurement only. Every hook is a few atomic adds; the summary runs on its own daemon thread.</p>
@@ -94,7 +95,7 @@ public final class WorldgenTelemetry {
     private static long[] v2Start = new long[6];
 
     // Memory baselines.
-    private static long gcCountStart, gcNanosStart, allocStart, intervalStart;
+    private static long gcCountStart, gcPauseStart, gcBackgroundStart, allocStart, intervalStart;
     private static volatile Thread thread;
     private static volatile boolean gcListening;
 
@@ -262,9 +263,9 @@ public final class WorldgenTelemetry {
                             + "Fix: give Minecraft more memory (-Xmx), lower Chunky's speed or DH/C2ME thread counts, or lower the view distance.",
                     mem.afterGcMb, mem.maxMb);
         }
-        if (mem.gcShare > 0.15) {
-            LOG.warn("Garbage collection took {}% of the last {} s. Likely cause: the heap is too small for the chunk load, or a very high "
-                    + "allocation rate ({} MB/s). Fix: more memory (-Xmx) or fewer worldgen threads.", Math.round(mem.gcShare * 100), Math.round(span), Math.round(mem.allocMbPerSec));
+        if (mem.pauseShare > 0.15) {
+            LOG.warn("The game stood still for garbage collection {}% of the last {} s. Likely cause: the heap is too small for the chunk load, or a very high "
+                    + "allocation rate ({} MB/s). Fix: more memory (-Xmx) or fewer worldgen threads.", Math.round(mem.pauseShare * 100), Math.round(span), Math.round(mem.allocMbPerSec));
         }
         if (jp > 0 && gb == 0 && !Turbine.status().startsWith("java")) {
             LOG.warn("Turbine evaluated {} cave points on the CPU although a GPU session is open: requests were below "
@@ -273,7 +274,7 @@ public final class WorldgenTelemetry {
         resetBaselines();
     }
 
-    private record Memory(String line, double afterGcFraction, long afterGcMb, long maxMb, double gcShare, double allocMbPerSec) {
+    private record Memory(String line, double afterGcFraction, long afterGcMb, long maxMb, double pauseShare, double allocMbPerSec) {
     }
 
     private static Memory memory(double span) {
@@ -290,13 +291,9 @@ public final class WorldgenTelemetry {
                 afterGc = Math.max(afterGc, 0) + (u.getUsed() >> 20);
             }
         }
-        long gcCount = 0, gcMillis = 0;
-        for (GarbageCollectorMXBean gc : ManagementFactory.getGarbageCollectorMXBeans()) {
-            gcCount += Math.max(0, gc.getCollectionCount());
-            gcMillis += Math.max(0, gc.getCollectionTime());
-        }
-        long dCount = gcCount - gcCountStart;
-        double gcShare = span > 0 ? (gcMillis - gcNanosStart) / 1000.0 / span : 0;
+        long[] gc = gcTotals();
+        double pauseShare = span > 0 ? (gc[1] - gcPauseStart) / 1000.0 / span : 0;
+        double background = span > 0 ? (gc[2] - gcBackgroundStart) / 1000.0 / span : 0;
         long alloc = allocatedBytes();
         double allocRate = alloc >= 0 && allocStart >= 0 && span > 0 ? (alloc - allocStart) / 1048576.0 / span : -1;
         long direct = 0;
@@ -305,11 +302,31 @@ public final class WorldgenTelemetry {
         }
         StringBuilder sb = new StringBuilder("heap ").append(used).append('/').append(max).append(" MB");
         if (afterGc >= 0) sb.append(" (").append(afterGc).append(" MB live after last full GC)");
-        sb.append(", GC ").append(dCount).append("x, ").append(Math.round(gcShare * 100)).append("% of time");
+        sb.append(", GC ").append(gc[0] - gcCountStart).append("x, game paused ").append(fmt(pauseShare * 100)).append("% of time");
+        // Work beside the game (ZGC, Shenandoah): it uses some CPU, but the game keeps running.
+        if (gc[2] > gcBackgroundStart) sb.append(" (cleaning in the background ").append(Math.round(background * 100)).append("%)");
         if (allocRate >= 0) sb.append(", allocating ").append(Math.round(allocRate)).append(" MB/s");
         sb.append(", direct buffers ").append(direct).append(" MB");
         sb.append(", threads ").append(Thread.activeCount());
-        return new Memory(sb.toString(), afterGc >= 0 && max > 0 ? (double) afterGc / max : 0, afterGc, max, gcShare, allocRate);
+        return new Memory(sb.toString(), afterGc >= 0 && max > 0 ? (double) afterGc / max : 0, afterGc, max, pauseShare, allocRate);
+    }
+
+    /** Whether a collector bean reports work done beside the running game (ZGC and Shenandoah "Cycles", G1 "Concurrent"). */
+    private static boolean concurrent(String gcName) {
+        return gcName.contains("Cycles") || gcName.contains("Concurrent");
+    }
+
+    /** Since the start of the game: collections, ms the game was paused for them, ms collectors worked beside the game. */
+    private static long[] gcTotals() {
+        long[] t = new long[3];
+        List<GarbageCollectorMXBean> gcs = ManagementFactory.getGarbageCollectorMXBeans();
+        for (GarbageCollectorMXBean gc : gcs) {
+            String name = gc.getName();
+            // ZGC and Shenandoah list each collection twice, as its cycle and as its pauses.
+            if (!name.contains("Pauses")) t[0] += Math.max(0, gc.getCollectionCount());
+            t[concurrent(name) ? 2 : 1] += Math.max(0, gc.getCollectionTime());
+        }
+        return t;
     }
 
     private static long allocatedBytes() {
@@ -322,13 +339,10 @@ public final class WorldgenTelemetry {
 
     private static void resetBaselines() {
         intervalStart = System.nanoTime();
-        long c = 0, ms = 0;
-        for (GarbageCollectorMXBean gc : ManagementFactory.getGarbageCollectorMXBeans()) {
-            c += Math.max(0, gc.getCollectionCount());
-            ms += Math.max(0, gc.getCollectionTime());
-        }
-        gcCountStart = c;
-        gcNanosStart = ms;
+        long[] gc = gcTotals();
+        gcCountStart = gc[0];
+        gcPauseStart = gc[1];
+        gcBackgroundStart = gc[2];
         allocStart = allocatedBytes();
         turbineStart = Turbine.counters();
         v2Start = com.github.xandergos.terraindiffusionmc.underlands.TurbineV3.counters();
@@ -357,7 +371,7 @@ public final class WorldgenTelemetry {
                         long warnMs = TerrainDiffusionConfig.telemetryGcPauseWarnMs();
                         // Concurrent cycles (ZGC/Shenandoah "Cycles", G1 "Concurrent") do not stop the game.
                         String name = info.getGcName();
-                        if (warnMs <= 0 || d < warnMs || name.contains("Cycles") || name.contains("Concurrent")) return;
+                        if (warnMs <= 0 || d < warnMs || concurrent(name)) return;
                         long before = 0, after = 0;
                         for (MemoryUsage u : info.getGcInfo().getMemoryUsageBeforeGc().values()) before += u.getUsed();
                         for (MemoryUsage u : info.getGcInfo().getMemoryUsageAfterGc().values()) after += u.getUsed();

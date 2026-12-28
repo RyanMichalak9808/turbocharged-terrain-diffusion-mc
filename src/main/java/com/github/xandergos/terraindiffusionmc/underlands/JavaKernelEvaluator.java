@@ -40,7 +40,26 @@ public final class JavaKernelEvaluator {
             for (int a : n.args) lastUse[a] = Math.max(lastUse[a], n.id);
         }
         for (int out : program.outputIds()) lastUse[out] = Integer.MAX_VALUE;
+        this.slot = new Object[nodes.size()];
+        this.scalarF = new float[nodes.size()];
+        this.scalarI = new long[nodes.size()];
+        this.blockInput = new float[nodes.size()][];
     }
+
+    /**
+     * Points evaluated at a time. Every op works on each point on its own, so splitting a call into
+     * blocks gives the same bits as one pass over all points, but the intermediate values stay small
+     * enough for the CPU cache and for the pool. Before 3.26.2 a chunk's ~7,000 points went through in
+     * one pass: its scratch arrays outgrew {@link #MAX_POOLED_BYTES} and were thrown away every call,
+     * about 80 MB of garbage per chunk.
+     */
+    static final int BLOCK = 512;
+
+    private final Object[] slot;
+    private final float[] scalarF;
+    private final long[] scalarI;
+    /** One block of each per-point input, by node id. */
+    private final float[][] blockInput;
 
     /**
      * Evaluates the program for {@code n} points.
@@ -50,12 +69,21 @@ public final class JavaKernelEvaluator {
      * @param outputs     destination arrays by output name, each at least {@code n} long
      */
     public void run(int n, Map<String, float[]> pointInputs, Map<String, Object> tables, Map<String, float[]> outputs) {
-        Object[] slot = new Object[nodes.size()];
-        float[] scalarF = new float[nodes.size()];
-        long[] scalarI = new long[nodes.size()];
+        for (int from = 0; from < n; from += BLOCK) runBlock(from, Math.min(BLOCK, n - from), pointInputs, tables, outputs);
+    }
+
+    private void runBlock(int from, int n, Map<String, float[]> pointInputs, Map<String, Object> tables, Map<String, float[]> outputs) {
         try {
-            for (Node node : nodes) {
-                evaluate(node, n, slot, scalarF, scalarI, pointInputs, tables);
+            for (int id = 0; id < nodes.size(); id++) {
+                Node node = nodes.get(id);
+                if (node.op == KernelProgram.Op.INPUT) {
+                    float[] in = blockInput[id];
+                    if (in == null) blockInput[id] = in = new float[BLOCK];
+                    System.arraycopy(pointInputs.get(node.name), from, in, 0, n);
+                    slot[id] = in;
+                } else {
+                    evaluate(node, n, slot, scalarF, scalarI, tables);
+                }
                 for (int a : node.args) {
                     if (lastUse[a] == node.id) release(nodes.get(a), slot, a);
                 }
@@ -64,7 +92,7 @@ public final class JavaKernelEvaluator {
             List<String> outNames = program.outputNames();
             for (int i = 0; i < outIds.size(); i++) {
                 float[] src = (float[]) slot[outIds.get(i)];
-                System.arraycopy(src, 0, outputs.get(outNames.get(i)), 0, n);
+                System.arraycopy(src, 0, outputs.get(outNames.get(i)), from, n);
             }
         } finally {
             for (int i = 0; i < slot.length; i++) {
@@ -132,11 +160,10 @@ public final class JavaKernelEvaluator {
         return a != null ? (boolean[]) a : new boolean[cap];
     }
 
-    private void evaluate(Node node, int n, Object[] slot, float[] sf, long[] si,
-                          Map<String, float[]> pointInputs, Map<String, Object> tables) {
+    private void evaluate(Node node, int n, Object[] slot, float[] sf, long[] si, Map<String, Object> tables) {
         int len = node.lanes * n;
         switch (node.op) {
-            case INPUT -> slot[node.id] = pointInputs.get(node.name);
+            case INPUT -> throw new IllegalStateException("inputs are set by runBlock");
             case TABLE -> slot[node.id] = tables.get(node.name);
             case CONST -> {
                 sf[node.id] = node.constF;

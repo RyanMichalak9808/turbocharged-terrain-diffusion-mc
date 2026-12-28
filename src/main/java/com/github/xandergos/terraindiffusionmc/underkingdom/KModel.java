@@ -41,6 +41,9 @@ public final class KModel {
     /** Side of the great gate (0 north, 1 east, 2 south): where the caves outside are widest. */
     public int gate;
 
+    /** The plan of the grounds around this cavern, kept by {@link KSites} so that not every chunk near a kingdom works it out again. */
+    volatile GPlan grounds;
+
     public int side() {
         return half;
     }

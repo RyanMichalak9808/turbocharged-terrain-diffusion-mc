@@ -2,9 +2,11 @@ package com.github.xandergos.terraindiffusionmc.underkingdom;
 
 /** Open-addressing map from a packed block position to an int, for the generator's pending blocks. */
 final class KMap {
-    private long[] keys = new long[1 << 16];
-    private int[] vals = new int[1 << 16];
-    private boolean[] used = new boolean[1 << 16];
+    private static final int INITIAL = 1 << 16;
+    /** Allocated by the first {@link #put}: a plan of the grounds makes a generator only for its measurements and never writes a block. */
+    private long[] keys;
+    private int[] vals;
+    private boolean[] used;
     private int size;
 
     static long pack(int x, int y, int z) {
@@ -35,6 +37,7 @@ final class KMap {
     }
 
     int get(long key, int none) {
+        if (keys == null) return none;
         int mask = keys.length - 1;
         int i = hash(key) & mask;
         while (used[i]) {
@@ -45,6 +48,11 @@ final class KMap {
     }
 
     void put(long key, int val) {
+        if (keys == null) {
+            keys = new long[INITIAL];
+            vals = new int[INITIAL];
+            used = new boolean[INITIAL];
+        }
         if (size * 2 >= keys.length) grow();
         int mask = keys.length - 1;
         int i = hash(key) & mask;
@@ -77,6 +85,7 @@ final class KMap {
     }
 
     void forEach(Visitor v) {
+        if (keys == null) return;
         for (int i = 0; i < keys.length; i++) if (used[i]) v.visit(keys[i], vals[i]);
     }
 }

@@ -860,6 +860,9 @@ final class HarborBuilder {
 
     void chest(int x, int y, int z, net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> loot, RandomSource r) {
         if (!in(x, z)) return;
+        // Warehouses may already have a loot barrel here. A chunk still being made keeps the old block's contents when one
+        // container replaces another, and then drops them with the loot: the chest came out empty (before 3.26.2).
+        if (get(x, y, z).hasBlockEntity()) set(x, y, z, st(Blocks.AIR));
         set(x, y, z, st(Blocks.CHEST));
         RandomizableContainer.setBlockEntityLootTable(level, r, new BlockPos(x, y, z), loot);
     }

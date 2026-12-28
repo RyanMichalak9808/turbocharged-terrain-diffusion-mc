@@ -28,6 +28,8 @@
     "TurbineV3FillMixin",
     "UnderlandsDecorationMixin",
     "UnderlandsFluidMixin",
+    "VerticalGradientMixin",
+    "XoroshiroPositionalAccessor",
     "VanillaOreBlobMixin",
     "WorldDimensionsStabilityMixin",
     "WorldgenStageTimingMixin"
