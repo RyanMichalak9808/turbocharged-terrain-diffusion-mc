@@ -31,6 +31,8 @@ final class BaselineClassifier {
                 : c.h[i] >= 0.28f && s > 12f ? Zone.BASE_SNOWY_SLOPES.id : Zone.BASE_SNOWY_PLAINS.id;
         // Dry land just below the snow line is bare: gravel and frost-broken rock, as in the Pamirs or on the Altiplano.
         if (m < 0.8f && t < 4f) return Zone.HIGH_DESERT.id;
+        // Cold deserts (Gobi, Ladakh) are gravel plains and bare hills with stretches of thin steppe between them.
+        if (m < 0.4f && t < 9f && v < 0.5f) return Zone.HIGH_DESERT.id;
         if (m < 0.5f) return t < 9f ? Zone.COLD_STEPPE.id : t > 14f && v > 0.85f ? Zone.BASE_BADLANDS.id : Zone.BASE_DESERT.id;
         if (m < 1f) return t < 9f ? Zone.COLD_STEPPE.id : t < 17f ? Zone.BASE_PLAINS.id : Zone.BASE_SAVANNA.id;
         if (!trees) return s > 18f ? Zone.CUSHION_SCREE.id : Zone.ALPINE_MEADOW.id;
