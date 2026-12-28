@@ -73,10 +73,11 @@ Since 3.25 the city is only the middle of a **great kingdom**, and since 3.26 th
 - **Railway and river:** a two-track railway on pillars from the base to the quarry, a cargo lift down to the forge, and, for kingdoms under the ocean, a river that runs in from a cave on an island.
 - **Advancements and titles** for the sights you find, from Guest to Heir.
 - **Quarry:** a terraced pit about 100 blocks deep with cranes, scaffolding and a stair winding down its side.
-- **Roof of the cavern:** hanging towers, a golden sun, crystals and glowing vines.
+- **Roof of the cavern:** hanging towers, a golden sun and glowing vines, and over the keep a sky of glowing violet, blue and white crystals bright enough to show anyone who comes down from above.
+- **Street lamps** along every road and lane.
 
 ### Fjords and mountain passes
-Cold coasts can have **fjords**, long steep-walled valleys flooded by the sea. Low saddles between mountains can hold a **Mountain Pass Gatehouse**, a curtain wall with a gate and two towers across the road.
+Cold coasts can have **fjords**, long steep-walled valleys flooded by the sea. Low saddles between mountains can hold a **Mountain Pass Gatehouse**, a curtain wall with a gate and two towers across the road that runs into the rock on both sides.
 
 ### Switchback trails
 Every surface mega-structure is linked to the valley below by a **dirt path trail** 150 to 400 blocks long. It is routed along the slope with real hairpin turns, cut into the hillside, walled where it crosses a drop, and stepped with slabs so you never have to jump.

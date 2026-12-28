@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.26.2 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.26.3 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,9 +11,21 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer; Terralith, Biomes O' Plenty, Repurposed Structures, Dungeons and Taverns, Incendium, Nullscape (see 3.17.0 and 3.23.0)
 
 ## Downloads
-In `releases/3.26.2/26.2-26.3/` on master, one jar per build (CUDA, CPU, Windows) for both Minecraft versions. The CUDA and CPU jars are split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.26.2-cuda-jar.bat` (NVIDIA) or `get-3.26.2-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.26.2-jars.sh`, then check the jar against `SHA256SUMS-3.26.2.txt`.
+In `releases/3.26.3/26.2-26.3/` on master, one jar per build (CUDA, CPU, Windows) for both Minecraft versions. The CUDA and CPU jars are split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.26.3-cuda-jar.bat` (NVIDIA) or `get-3.26.3-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.26.3-jars.sh`, then check the jar against `SHA256SUMS-3.26.3.txt`.
+
+## 3.26.3 – Crystal Skies
+Fixes from play. New worlds, or parts of a world nobody has visited yet. Players with a vanilla client see all of it.
+### Light in the kingdom
+- **The cave roof over the keep glows with crystals.** The copper lamps up there are gone. Clusters of glowing violet, blue and white crystal hang from the rock instead, growing out of a calcite and basalt crust, and light the whole hollow evenly. It is brighter than before, so you see anyone who comes down from above.
+- **Street lamps.** Lamp posts stand along every road and lane, in turn on the left and the right, with an arm over the lane and one over the land behind. On the great avenue lit copper bulbs are set into the pavement. In a measured kingdom only 1 in 8 lane blocks is still dim; before, it was 3 in 4.
+- **Small glowing crystals** grow on the open ground between houses and fields.
+### Above ground
+- **No lava on fortress walls.** Minecraft opens lava springs in any rock face. On real hillsides those faces lie in the open, so lava ran down meadows, and beside a building down its walls. Lava springs now only open in caves, and lava pools no longer lie on the surface of cold country or next to a building. Volcanic regions keep their own lava.
+- **Pass walls end in the rock.** Each side of the wall runs until it is well inside the mountain, with a level top, and the slope has to climb on behind it. A pass where that does not work gets no wall.
+- **Guarded passes stand apart.** At least 320 blocks lie between two of them, and they keep clear of Overboost fortresses, temples and bridges.
+- **Villages keep their distance.** No village or other small surface structure is built up against an Overboost compound, and no village stands where a cliff or canyon edge runs through its ground.
 
 ## 3.26.2 – Order in the Realm
 Fixes from play, above ground and below. New worlds, or parts of a world nobody has visited yet. Players with a vanilla client see all of it.
