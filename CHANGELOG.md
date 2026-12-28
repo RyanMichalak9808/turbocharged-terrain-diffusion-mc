@@ -15,25 +15,6 @@ In `releases/3.26.0/26.2-26.3/` on master, one jar per build (CUDA, CPU, Windows
 - Windows: run `get-3.26.0-cuda-jar.bat` (NVIDIA) or `get-3.26.0-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
 - Linux/macOS: `join-3.26.0-jars.sh`, then check the jar against `SHA256SUMS-3.26.0.txt`.
 
-## About the version numbers
-No number between 3.0.0 and the newest release is skipped. To get there, everything after 3.17.0 was **renumbered on 2026-12-27** with the same logic as the earlier versions: an update with new content or a new feature gets the next 3.x.0, and a fix or smaller improvement gets the next 3.x.1, 3.x.2 and so on. The mods themselves did not change: only the version number inside the jar, the file names, the download scripts and the checksums did.
-
-| Update | Number now | Number before |
-|---|---|---|
-| Prospector's Notes | 3.24.0 | 3.27.0 |
-| Compass and Chart | 3.23.0 | 3.26.0 |
-| Hollow Peaks | 3.22.0 | 3.25.0 |
-| Crown and Keys, with Fair Warning | 3.21.0 | 3.24.1 (3.24.0 had no jars of its own) |
-| Rain Check | 3.20.1 | 3.23.1 |
-| Two Worlds (first with Minecraft 26.2) | 3.20.0 | 3.23.0 |
-| Raise the Rafters | 3.19.0 | 3.22.0 |
-| Straight to CPU | 3.18.1 | 3.20.1 |
-| Your Biomes, Your Way | 3.18.0 | 3.18.2 |
-| No Nagging | 3.17.1 | 3.18.1 |
-
-- **If you downloaded one of these before that date,** your file still has the old number. Go by the update's title: some numbers, such as 3.20.1, 3.22.0, 3.23.0 and 3.24.0, now stand for another update than before.
-- **3.11.0 – Many Biomes** has no jars of its own; it is in the 3.12.0 jars. **3.0.0 to 3.4.0** were development versions of the Minecraft 26.3 port and are all in 3.5.0, the first 26.3 release.
-
 ## 3.26.0 – Pillars of the Deep
 The Great Kingdom becomes a fortress hewn from the rock: half as wide again, closed off by towers that hold up the cavern, with a way in from the sea, its own railway, and far more below ground. The gates stand open and there are no new guards or monsters in this update. New worlds, or parts of a world nobody has visited yet. Players with a vanilla client see all of it.
 - **A bigger, stronger kingdom.** The outer wall now runs about 480 blocks from the plaza, 960 across. Its towers go all the way up to the cavern roof as pillars, the towers of the great gate are larger, and a second, inner gate stands behind it. There are garrison towers on the wall, and the avenue of kings is longer, with more kings.
