@@ -20,14 +20,14 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 
 /**
  * Mountain pass gatehouse, one piece. Coordinates: {@code w} runs along the route (through the gate), {@code u} along
- * the ridge (the wall). The wall spans the notch from cliff to cliff, 5 thick, crest 7 above the pass floor (or 2 above
- * the ground where the ground climbs higher, so it folds into the cliffs); the gate is 3 wide and 4 high with a
+ * the ridge (the wall). The wall spans the notch from cliff to cliff, 5 thick, with a level crest 7 above the pass floor;
+ * both ends run into the mountain ({@link PassPlanner#end}); the gate is 3 wide and 4 high with a
  * chiselled lintel and a portcullis of iron bars; two hollow towers (ladder, lantern, door on the road side, opening onto
  * the walkway) flank it; a cobblestone road with lantern posts runs 28 blocks each way. Every block comes from code, and
  * each chunk builds only its own columns, so the result is identical whatever order chunks generate in.
  */
 public class PassPiece extends StructurePiece {
-    private final int sx, sy, sz, half;
+    private final int sx, sy, sz, left, right;
     private final boolean alongX;
     private final long seed;
 
@@ -37,7 +37,8 @@ public class PassPiece extends StructurePiece {
         this.sy = s.y();
         this.sz = s.z();
         this.alongX = s.routeAlongX();
-        this.half = s.halfWidth();
+        this.left = s.left();
+        this.right = s.right();
         this.seed = seed;
         this.setOrientation(null);
     }
@@ -48,15 +49,17 @@ public class PassPiece extends StructurePiece {
         this.sy = tag.getIntOr("sy", 64);
         this.sz = tag.getIntOr("sz", 0);
         this.alongX = tag.getBooleanOr("alongX", true);
-        this.half = tag.getIntOr("half", 20);
+        int half = tag.getIntOr("half", 20); // before 3.26.3 both sides were equally long
+        this.left = tag.getIntOr("left", half);
+        this.right = tag.getIntOr("right", half);
         this.seed = tag.getLongOr("seed", 0L);
         this.setOrientation(null);
     }
 
     private static BoundingBox boxOf(PassPlanner.Site s, int minY, int maxY) {
-        int along = PassPlanner.ROAD + 4, across = s.halfWidth() + 4;
-        int rx = s.routeAlongX() ? along : across, rz = s.routeAlongX() ? across : along;
-        return new BoundingBox(s.x() - rx, minY, s.z() - rz, s.x() + rx, maxY, s.z() + rz);
+        int along = PassPlanner.ROAD + 4, low = s.left() + 4, high = s.right() + 4;
+        return s.routeAlongX() ? new BoundingBox(s.x() - along, minY, s.z() - low, s.x() + along, maxY, s.z() + high)
+                : new BoundingBox(s.x() - low, minY, s.z() - along, s.x() + high, maxY, s.z() + along);
     }
 
     @Override
@@ -65,7 +68,8 @@ public class PassPiece extends StructurePiece {
         tag.putInt("sy", sy);
         tag.putInt("sz", sz);
         tag.putBoolean("alongX", alongX);
-        tag.putInt("half", half);
+        tag.putInt("left", left);
+        tag.putInt("right", right);
         tag.putLong("seed", seed);
     }
 
@@ -81,7 +85,7 @@ public class PassPiece extends StructurePiece {
         for (int x = x0; x <= x1; x++) {
             for (int z = z0; z <= z1; z++) {
                 int u = alongX ? z - sz : x - sx, w = alongX ? x - sx : z - sz;
-                if (Math.abs(w) <= 2 && Math.abs(u) <= half + 2) b.wallColumn(x, z, u, w);
+                if (Math.abs(w) <= 2 && u >= -left && u <= right) b.wallColumn(x, z, u, w);
                 else if (Math.abs(u) <= 1 && Math.abs(w) <= PassPlanner.ROAD) b.road(x, z, w);
                 else if (Math.abs(u) == 2 && Math.abs(w) > 3 && Math.abs(w) <= PassPlanner.ROAD && Math.floorMod(Math.abs(w), 8) == 4) b.lampPost(x, z);
             }
@@ -165,10 +169,10 @@ public class PassPiece extends StructurePiece {
             int g = ground(x, z);
             int au = Math.abs(u), aw = Math.abs(w);
             boolean gate = au <= 1;
-            int crest = Math.max(sy + 7, g + 2);
-            if (g >= crest && !gate) return; // buried in the cliff
+            int crest = sy + 7;
             int tu = TOWER_U;
             boolean tower = Math.abs(au - tu) <= 2 && aw <= 2;
+            if (g >= crest && !gate && !tower) return; // inside the mountain
             int uc = u < 0 ? -tu : tu;
             int top = tower ? crest + 6 : crest;
             int floor = Math.min(g, sy) - 3;

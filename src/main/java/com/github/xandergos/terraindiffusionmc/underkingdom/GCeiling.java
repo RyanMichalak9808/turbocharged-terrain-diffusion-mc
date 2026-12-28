@@ -24,10 +24,11 @@ final class GCeiling {
             p.add(GPart.local(p, "golden sun", 0, sun, 0, u0, v0, u0 + 55, v0 + 55, false, c -> sun(c, u0, v0)));
         }
         // the hollow over the keep is lit from end to end: whatever climbs down from above is seen against the light
-        for (int gu = -8; gu <= 8; gu++) for (int gv = -8; gv <= 8; gv++) {
-            int u = gu * 15 + ((gv & 1) == 0 ? 0 : 7) + (int) (KShape.hash(gu, 3, gv, (int) p.seed) * 7) - 3, v = gv * 14 + (int) (KShape.hash(gu, 4, gv, (int) p.seed) * 7) - 3;
-            if (Math.hypot(u, v) > p.Rc + 52 || Math.hypot(u, v) < p.Rc + 4) continue;
-            p.add(GPart.local(p, "dome light", u, v, 0, 3, 3, false, GCeiling::light));
+        for (int gu = -10; gu <= 17; gu++) for (int gv = -13; gv <= 13; gv++) {
+            int u = gu * 14 + ((gv & 1) == 0 ? 0 : 7) + (int) (KShape.hash(gu, 3, gv, (int) p.seed) * 7) - 3, v = gv * 13 + (int) (KShape.hash(gu, 4, gv, (int) p.seed) * 7) - 3;
+            if (Math.hypot(u, v) < p.Rc + 4 || Math.hypot(u, v) > p.Rc + 52 && Math.hypot((u - 62) / 1.18, v - 6) > 150) continue;
+            if (Math.hypot(u - GGardens.U, v - GGardens.V) < 50 || Math.hypot(u - GHalls.MAGE_U, v - GHalls.MAGE_V) < 24) continue;
+            p.add(GPart.local(p, "dome crystals", u, v, 0, 7, 7, false, GCeiling::light));
         }
         // crystals and vines on a loose grid
         int n = 24;
@@ -227,15 +228,13 @@ final class GCeiling {
 
     // ---- crystals and vines ----
 
-    /** A shallow bowl of light in a copper ring, set into the roof. */
+    /** Glowing crystals in the hollow over the keep, thick enough to light it from end to end. */
     private static void light(GCanvas c) {
-        for (int u = -3; u <= 3; u++) for (int v = -3; v <= 3; v++) {
-            double d = Math.hypot(u, v);
-            if (d > 3.3) continue;
-            int top = c.roof(u, v);
-            if (top < 40) continue;
-            for (int y = top - 1; y <= top + 1; y++) c.s(u, y, v, d > 2.4 ? "waxed_weathered_cut_copper" : "ochre_froglight[axis=y]");
-        }
+        int x = c.x(0, 0), z = c.z(0, 0);
+        KCrystal.cluster(c, (a, b) -> {
+            int top = c.p.roof(a, b);
+            return top < c.p.F + 40 ? Integer.MIN_VALUE : top;
+        }, x, z, 7 + (int) (c.rnd(0, 0, 0, 33) * 6), 7, (a, b) -> c.p.h(x + a, b, z, 34));
     }
 
     private static void crystals(GCanvas c) {

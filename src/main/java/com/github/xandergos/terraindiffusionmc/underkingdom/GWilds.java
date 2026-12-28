@@ -1,5 +1,8 @@
 package com.github.xandergos.terraindiffusionmc.underkingdom;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** What stands on the open land between the buildings, and most of its light: glowing crystals, rock the masons left standing, lamp posts along the lanes. */
 final class GWilds {
     private GWilds() {
@@ -15,9 +18,45 @@ final class GWilds {
             java.util.function.Consumer<GCanvas> build = r < 0.3 ? c -> crystal(c, seed) : r < 0.72 ? c -> outcrop(c, seed) : c -> blocks(c, seed);
             p.add(GPart.local(p, "wilds", u, v, 0, 7, 7, false, build));
         }
-        p.lamps((u, v) -> p.add(GPart.local(p, "lamp", u, v, 0, 1, 1, false, c -> {
-            if (!c.full(0, c.ground(0, 0) + 1, 0)) GHouse.lampPost(c, 0, 0, Math.floorMod(u + v, 3) == 0);
-        })));
+        // small crystals sprout wherever the ground is open, so that nobody crosses it in the dark
+        int m = 12, q = p.Rw / m + 1;
+        for (int gu = -q; gu <= q; gu++) for (int gv = -q; gv <= q; gv++) {
+            int u = gu * m + (int) (p.h(gu, 3, gv, 101) * 7) - 3, v = gv * m + (int) (p.h(gu, 4, gv, 101) * 7) - 3;
+            if (Math.hypot(u, v) < p.Rw && p.wild(u, v, 2)) p.add(GPart.local(p, "sprout", u, v, 0, 1, 1, false, GWilds::sprout));
+        }
+        List<int[]> lamps = new ArrayList<>();
+        p.lamps((u, v, to) -> lamps.add(new int[]{u, v, to}));
+        for (int[] l : lamps) p.add(GPart.local(p, "lamp", l[0], l[1], l[2], 2, 2, false, GWilds::streetLamp));
+    }
+
+    /** A street lamp: a post at the edge of a lane with one lantern on an arm over the lane and one that lights the land behind it. */
+    private static void streetLamp(GCanvas c) {
+        int g = c.ground(0, 0);
+        for (int y = 1; y <= 5; y++) if (c.full(0, g + y, 0)) return;
+        c.b(0, g, 0, "polished_blackstone");
+        c.b(0, g + 1, 0, "polished_blackstone_brick_wall");
+        for (int y = 2; y <= 4; y++) c.b(0, g + y, 0, "dark_oak_fence");
+        c.b(0, g + 5, 0, "stripped_dark_oak_log[axis=" + c.axis('v') + "]");
+        for (int s = 2; s >= -1; s--) {
+            if (s == 0 || c.full(0, g + 5, s)) continue;
+            c.b(0, g + 5, s, "dark_oak_fence");
+            if (s != 1 && !c.full(0, g + 4, s)) c.lamp(0, g + 4, s, false, true);
+        }
+    }
+
+    /** A knee-high glowing crystal with a splinter or two beside it. */
+    private static void sprout(GCanvas c) {
+        int g = c.ground(0, 0), kind = (int) (c.rnd(0, 0, 0, 107) * 2.999);
+        if (c.full(0, g + 1, 0)) return;
+        String glass = kind == 0 ? "light_blue_stained_glass" : kind == 1 ? "purple_stained_glass" : "white_stained_glass";
+        c.b(0, g, 0, "calcite");
+        c.b(0, g + 1, 0, kind == 1 ? "pearlescent_froglight[axis=y]" : "sea_lantern");
+        for (int y = 2; y <= 2 + (int) (c.rnd(0, 1, 0, 107) * 2); y++) c.s(0, g + y, 0, glass);
+        for (int d = 0; d < 4; d++) {
+            int u = GPlan.DX[d], v = GPlan.DZ[d], h = c.ground(u, v);
+            if (h != g || c.rnd(u, 2, v, 107) > 0.4) continue;
+            c.s(u, g + 1, v, kind == 1 ? "amethyst_cluster[facing=up]" : glass);
+        }
     }
 
     /** A cluster of glowing crystals that broke through the rock: a few tall ones round a lit heart, splinters at their feet. */

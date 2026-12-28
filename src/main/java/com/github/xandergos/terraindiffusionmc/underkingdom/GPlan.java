@@ -280,21 +280,41 @@ final class GPlan {
         GWilds.layout(this);
     }
 
-    /** Calls {@code at} for every lamp post along the lanes (not on the avenue, which has its braziers). */
-    void lamps(java.util.function.BiConsumer<Integer, Integer> at) {
+    /** Receives a street lamp: its place and the direction (one of the four) in which the lane lies. */
+    interface LampAt {
+        void lamp(int u, int v, int to);
+    }
+
+    /** Blocks between two street lamps along a lane; they stand on its two sides in turn. */
+    private static final int LAMP_STEP = 8;
+
+    /** Calls {@code at} for every street lamp along the lanes, and on both sides of the avenue, whose bowls of soul fire give little light. */
+    void lamps(LampAt at) {
+        java.util.Set<Long> taken = new java.util.HashSet<>();
         for (double[] s : roads) {
-            if (s[4] > 6) continue;
+            boolean wide = s[4] > 6;
             double len = Math.hypot(s[2] - s[0], s[3] - s[1]), du = (s[2] - s[0]) / len, dv = (s[3] - s[1]) / len;
             int k = 0;
-            for (double t = 12; t < len - 6; t += 15, k++) {
-                double o = (s[4] + 2) * (k % 2 == 0 ? 1 : -1);
-                int u = (int) Math.round(s[0] + du * t - dv * o), v = (int) Math.round(s[1] + dv * t + du * o);
-                boolean free = road(u, v) > 0.5 && Math.hypot(u, v) > Rc + 14;
-                for (GPart p : parts) if (free && p.ground && p.near(x(u, v), z(u, v), 1)) free = false;
-                for (double[] p : pads) if (free && p[2] < 80 && p[2] > 30 && Math.hypot(u - p[0], v - p[1]) < p[2]) free = false;
-                if (free) at.accept(u, v);
+            for (double t = 4; t < len; t += LAMP_STEP, k++) {
+                // where one side of the lane is built up, the lamp goes to the other; the avenue has them in pairs
+                for (int e = 0; e < 2; e++) {
+                    int side = (k + e) % 2 == 0 ? 1 : -1;
+                    double o = (s[4] + 1.6) * side;
+                    int u = (int) Math.round(s[0] + du * t - dv * o), v = (int) Math.round(s[1] + dv * t + du * o);
+                    double tu = dv * side, tv = -du * side;
+                    int to = Math.abs(tu) > Math.abs(tv) ? tu > 0 ? 1 : 3 : tv > 0 ? 0 : 2;
+                    if (!lampFits(u, v) || !taken.add((long) Math.floorDiv(u, 4) << 32 ^ Math.floorDiv(v, 4) & 0xffffffffL)) continue;
+                    at.lamp(u, v, to);
+                    if (!wide) break;
+                }
             }
         }
+    }
+
+    private boolean lampFits(int u, int v) {
+        if (road(u, v) <= 0.5 || Math.hypot(u, v) <= Rc + 14 || Math.abs(ground(x(u, v), z(u, v)) - F) > 2) return false;
+        for (GPart p : parts) if ((p.ground || p.name.endsWith("gate")) && p.near(x(u, v), z(u, v), 2)) return false;
+        return true;
     }
 
     void add(GPart part) {
@@ -503,6 +523,9 @@ final class GPlan {
         return (int) Math.floor(y);
     }
 
+    /** A light set into the paving. */
+    private static final String BULB = "waxed_copper_bulb[lit=true,powered=false]";
+
     /** Ground cover of the outer cavern. */
     String cover(int x, int z) {
         int u = u(x, z), v = v(x, z);
@@ -516,10 +539,12 @@ final class GPlan {
             if (v > Rc && Math.abs(u) <= 10) {
                 int au = Math.abs(u);
                 if (au == 10) return "polished_blackstone_bricks";
-                if (au == 9 || au == 4) return "waxed_weathered_cut_copper";
+                if (au == 9 || au == 4) return Math.floorMod(v + (au == 9 ? 3 : 0), 6) == 0 ? BULB : "waxed_weathered_cut_copper";
                 if (au <= 3) return Math.floorMod(v, 12) < 2 ? "gilded_blackstone" : (u + v & 1) == 0 ? "polished_deepslate" : "deepslate_tiles";
                 return a < 0.1 ? "cracked_deepslate_tiles" : (Math.floorDiv(v, 3) + au & 1) == 0 ? "polished_tuff" : "tuff_bricks";
             }
+            // the carts leave no room for lamp posts on the way to the quarry
+            if (v < -120 && Math.abs(v - QUARRY_V) == 3 && u < -12 && Math.floorMod(u, 7) == 0) return BULB;
             return a < 0.4 ? "tuff_bricks" : a < 0.6 ? "polished_tuff" : a < 0.75 ? "cobbled_deepslate" : a < 0.9 ? "cracked_deepslate_bricks" : "gravel";
         }
         if (rd < 2 && a < 0.4) return "gravel";

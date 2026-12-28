@@ -178,8 +178,9 @@ public final class GPreview {
         walk(p, gen, goals);
         ways(p);
         breach(p);
-        if (a.length > 4) {
+        if (a.length > 4 || System.getenv("LIGHT") != null) {
             light();
+            brightness(p, m);
             Tex.load(Path.of(a[1]));
             for (int i = 4; i < a.length; i++) view(p, dir, a[i]);
         }
@@ -360,10 +361,43 @@ public final class GPreview {
 
     // ---- block light ----
 
+    /** How bright a walker finds the lanes and the open ground inside the outer wall, and the air under the roof over the keep. */
+    private static void brightness(GPlan p, KModel m) {
+        long[][] n = new long[4][3];
+        Map<String, Integer> dark = new java.util.TreeMap<>();
+        for (int x = p.cx - p.Rw; x <= p.cx + p.Rw; x++) for (int z = p.cz - p.Rw; z <= p.cz + p.Rw; z++) {
+            double r = Math.hypot(x - p.cx, z - p.cz);
+            if (r < p.Rc + 80) {
+                int y = r <= p.Rc ? m.ceilY(x, z) : p.carved(x, z) ? p.roof(x, z) + 1 : Integer.MAX_VALUE;
+                for (int k = 0; y != Integer.MAX_VALUE && k < 12; k++, y--) if (in(x, y, z) && ids[at(x, y, z)] == 0) {
+                    tally(n[3], x, y - 1, z);
+                    break;
+                }
+            }
+            if (r < p.Rc + 14 || r > p.Rw - 30 || !p.carved(x, z)) continue;
+            int u = p.u(x, z), v = p.v(x, z), y = p.ground(x, z) + 1;
+            if (u < 0 && v < 0 && p.pit(u, v) > 0 || ids[at(x, y, z)] != 0 || ids[at(x, y + 1, z)] != 0) continue;
+            double road = p.road(u, v);
+            if (road <= 0 && Math.max(warm[at(x, y, z)], cold[at(x, y, z)]) < 4) dark.merge(Math.floorDiv(u, 40) * 40 + "," + Math.floorDiv(v, 40) * 40, 1, Integer::sum);
+            tally(n[road <= 0 ? 0 : road < 12 ? 1 : 2], x, y, z);
+        }
+        System.out.println("dark lanes, by 40 block square: " + dark.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(12).toList());
+        String[] what = {"on the lanes", "beside the lanes", "open ground", "under the roof over the keep"};
+        for (int k = 0; k < 4; k++) System.out.printf("light %s: %.1f on average, %.1f%% darker than 4, %d spots%n", what[k], n[k][1] / Math.max(1.0, n[k][0]), 100.0 * n[k][2] / Math.max(1, n[k][0]), n[k][0]);
+    }
+
+    private static void tally(long[] n, int x, int y, int z) {
+        if (!in(x, y, z)) return;
+        int l = Math.max(warm[at(x, y, z)], cold[at(x, y, z)]);
+        n[0]++;
+        n[1] += l;
+        if (l < 4) n[2]++;
+    }
+
     static int glow(String n) {
         if (n.contains("soul_lantern") || n.startsWith("soul_fire") || n.startsWith("soul_campfire") || n.startsWith("soul_torch") || n.startsWith("soul_wall")) return -11;
         if (n.startsWith("sea_lantern") || n.startsWith("verdant") || n.startsWith("pearl") || n.startsWith("beacon")) return -14;
-        if (n.contains("copper_bulb[lit=true")) return 13;
+        if (n.contains("copper_bulb[") && n.contains("lit=true")) return 13;
         if (n.contains("lantern") || n.contains("froglight") || n.startsWith("shroomlight") || n.startsWith("lava") || n.startsWith("glowstone") || n.startsWith("jack") || n.startsWith("campfire") || n.startsWith("fire")) return 15;
         if (n.contains("berries=true")) return 14;
         if (n.contains("torch")) return 14;

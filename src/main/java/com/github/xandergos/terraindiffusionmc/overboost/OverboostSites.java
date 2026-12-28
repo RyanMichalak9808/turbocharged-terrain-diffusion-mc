@@ -1,6 +1,8 @@
 package com.github.xandergos.terraindiffusionmc.overboost;
 
 import com.github.xandergos.terraindiffusionmc.TerrainDiffusionMc;
+import com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig;
+import com.github.xandergos.terraindiffusionmc.pipeline.LocalTerrainProvider;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -37,6 +39,24 @@ public final class OverboostSites {
         }
         OverboostPlanner.clearCache();
         Trails.clear();
+    }
+
+    /** Half the side of the square a compound is laid out in. */
+    public static final int HALF = OverboostPlanner.PATCH / 2;
+
+    /** Whether a compound on the surface (its square, not just its buildings) comes within {@code gap} blocks of a place. */
+    public static boolean compoundNear(long worldSeed, int x, int z, int gap) {
+        if (!active() || !TerrainDiffusionConfig.overboostEnabled()) return false;
+        // a search far away only knows roughly where a compound will stand
+        if (LocalTerrainProvider.inFarLookup()) gap += 40;
+        // a compound may lie up to 80 blocks from the middle of its site's chunk
+        for (ChunkPos site : sitesNear(x, z, (int) ((HALF + gap) * 1.42) + 116)) {
+            if (OverboostPlanner.underlandsSite(worldSeed, site.x(), site.z())) continue;
+            OverboostPlanner.Plan plan = OverboostPlanner.plan(worldSeed, site.x(), site.z(), null);
+            if (plan.theme() == null || !plan.theme().surface) continue;
+            if (Math.max(Math.abs(plan.centerX() - x), Math.abs(plan.centerZ() - z)) < HALF + gap) return true;
+        }
+        return false;
     }
 
     public static boolean active() {

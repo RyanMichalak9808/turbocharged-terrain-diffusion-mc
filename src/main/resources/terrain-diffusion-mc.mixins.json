@@ -25,6 +25,8 @@
     "NoiseStageTimingMixin",
     "OverboostTrailMixin",
     "StrongholdDepthMixin",
+    "SurfaceLavaLakeMixin",
+    "SurfaceLavaMixin",
     "TurbineV3FillMixin",
     "UnderlandsDecorationMixin",
     "UnderlandsFluidMixin",

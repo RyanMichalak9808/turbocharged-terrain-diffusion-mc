@@ -2,7 +2,7 @@ package com.github.xandergos.terraindiffusionmc.underkingdom;
 
 /**
  * The crown's own rooms and the city lights: a throne hall on the north side of the keep's top floor, the royal vault
- * under the plaza behind bedrock, the lanterns that hang over the city from the cavern roof, and the city watch.
+ * under the plaza behind bedrock, the glowing crystals that hang over the city from the cavern roof, and the city watch.
  */
 final class KRoyal {
     final KGen g;
@@ -378,20 +378,22 @@ final class KRoyal {
         }
     }
 
-    // ---- lanterns over the city ----
+    // ---- crystals over the city ----
 
-    /** Bowls of light in copper rings all over the roof of the hollow, so that whoever comes down on the keep is seen; {@link GCeiling} goes on with them outside. */
+    /** Glowing crystals all over the roof of the hollow, so that whoever comes down on the keep is seen; {@link GCeiling} goes on with them outside. */
     private void roofLights() {
         for (int gu = -6; gu <= 6; gu++) for (int gv = -6; gv <= 6; gv++) {
             int u = gu * 14 + ((gv & 1) == 0 ? 0 : 7) + (int) (g.h3(gu, 0, gv, 243) * 7) - 3, v = gv * 13 + (int) (g.h3(gu, 1, gv, 243) * 7) - 3;
             if (Math.hypot(u, v) > g.Rc || Math.hypot(u, v) < 9) continue;
-            for (int a = -3; a <= 3; a++) for (int b = -3; b <= 3; b++) {
-                double d = Math.hypot(a, b);
-                int x = cx + u + a, z = cz + v + b, top = g.m.ceilY(x, z);
-                if (d > 3.3 || top == Integer.MAX_VALUE || c.solid(x, top - 1, z) || c.solid(x, top - 2, z)) continue;
-                c.up(x, top - 1, z, d > 2.4 ? "waxed_weathered_cut_copper" : "ochre_froglight[axis=y]");
-            }
+            crystals(cx + u, cz + v, 6 + (int) (g.h3(gu, 2, gv, 243) * 5), 6);
         }
+    }
+
+    private void crystals(int x, int z, int longest, int reach) {
+        KCrystal.cluster(c, (a, b) -> {
+            int top = g.m.ceilY(a, b);
+            return top == Integer.MAX_VALUE || c.solid(a, top - 1, b) || c.solid(a, top - 2, b) ? Integer.MIN_VALUE : top - 1;
+        }, x, z, longest, reach, (a, b) -> g.h3(x + a, b, z, 244));
     }
 
     private void lanterns() {
@@ -402,7 +404,7 @@ final class KRoyal {
             double th = 2 * Math.PI * (k + 0.5) / n, rr = r + (k % 2 == 0 ? 0 : g.Rc / 12.0);
             for (int e = 0; e < 5; e++) {
                 double a = th + (e + 1) / 2 * (e % 2 == 0 ? 0.08 : -0.08);
-                if (lantern(cx + (int) Math.round(Math.cos(a) * rr), cz + (int) Math.round(Math.sin(a) * rr))) {
+                if (great(cx + (int) Math.round(Math.cos(a) * rr), cz + (int) Math.round(Math.sin(a) * rr))) {
                     lanterns++;
                     break;
                 }
@@ -410,30 +412,14 @@ final class KRoyal {
         }
     }
 
-    /** A copper lantern five blocks wide on a chain from the roof, if the air around it is free. */
-    private boolean lantern(int x, int z) {
+    /** A great crystal that hangs far down over the streets, if the air around it is free. */
+    private boolean great(int x, int z) {
         int top = g.m.ceilY(x, z);
         if (top == Integer.MAX_VALUE) return false;
-        int y = Math.min(F + g.G2 + 2, top - 14);
+        int y = Math.max(Math.min(F + g.G2 + 2, top - 14), top - 30);
         if (y < F + 20) return false;
-        for (int u = -3; u <= 3; u++) for (int v = -3; v <= 3; v++) for (int h = -2; h <= 7; h++) if (c.solid(x + u, y + h, z + v)) return false;
-        for (int h = y + 7; h < top; h++) if (c.solid(x, h, z)) return false;
-        for (int u = -2; u <= 2; u++) for (int v = -2; v <= 2; v++) {
-            int m = Math.max(Math.abs(u), Math.abs(v)), s = Math.abs(u) + Math.abs(v);
-            if (m <= 1) c.set(x + u, y, z + v, "waxed_cut_copper");
-            for (int h = 1; h <= 3; h++) {
-                if (m <= 1) c.set(x + u, y + h, z + v, "ochre_froglight[axis=y]");
-                else if (s == 4) c.set(x + u, y + h, z + v, "waxed_weathered_cut_copper");
-                else if (h == 2 || s == 2) c.set(x + u, y + h, z + v, "orange_stained_glass");
-            }
-            c.set(x + u, y + 4, z + v, s == 4 ? "waxed_weathered_cut_copper_slab[type=bottom]" : "waxed_weathered_cut_copper");
-            if (m <= 1) c.set(x + u, y + 5, z + v, "waxed_cut_copper");
-        }
-        c.set(x, y - 1, z, P.lantern(true));
-        for (int h = y + 6; h < top; h++) {
-            if (h == top - 1) c.up(x, h, z, P.chain('y'));
-            else c.set(x, h, z, P.chain('y'));
-        }
+        for (int u = -2; u <= 2; u++) for (int v = -2; v <= 2; v++) for (int h = y - 2; h < top - 9; h++) if (c.solid(x + u, h, z + v)) return false;
+        crystals(x, z, top - 1 - y, 8);
         return true;
     }
 
@@ -462,6 +448,6 @@ final class KRoyal {
     }
 
     String summary() {
-        return "throne hall " + (hallEnd > 0 ? "to " + hallEnd : "none") + ", " + lanterns + " great lanterns, " + watch + " city guards, " + c.mobs.size() + " people and guards";
+        return "throne hall " + (hallEnd > 0 ? "to " + hallEnd : "none") + ", " + lanterns + " great crystals, " + watch + " city guards, " + c.mobs.size() + " people and guards";
     }
 }

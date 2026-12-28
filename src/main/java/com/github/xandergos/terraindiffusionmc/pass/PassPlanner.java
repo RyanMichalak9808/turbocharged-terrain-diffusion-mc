@@ -3,7 +3,9 @@ package com.github.xandergos.terraindiffusionmc.pass;
 import com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig;
 import com.github.xandergos.terraindiffusionmc.ocean.harbor.HarborPlanner;
 import com.github.xandergos.terraindiffusionmc.ocean.harbor.HarborPlanner.Ground;
+import com.github.xandergos.terraindiffusionmc.overboost.OverboostSites;
 import com.github.xandergos.terraindiffusionmc.pipeline.LocalTerrainProvider;
+import net.minecraft.world.level.ChunkPos;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Map;
@@ -38,8 +40,16 @@ public final class PassPlanner {
     /** Distance along the route at which the ground must already be lower. */
     static final int SPAN = 64;
 
-    /** routeAlongX: the route (and gate passage) runs along X, the wall along Z. */
-    public record Site(int x, int y, int z, boolean routeAlongX, int halfWidth) {
+    /** Two gatehouses are never closer to each other than this. */
+    static final int SPACING = 320;
+    /** No gatehouse is closer than this to the middle of an Overboost compound (fortress, temple or bridge). */
+    static final int COMPOUND_SPACING = 240;
+
+    /**
+     * routeAlongX: the route (and gate passage) runs along X, the wall along Z. The wall reaches {@code left} blocks toward
+     * the lower and {@code right} blocks toward the higher coordinate, to where both ends lie inside the rock.
+     */
+    public record Site(int x, int y, int z, boolean routeAlongX, int left, int right, float score) {
     }
 
     private static final Map<Long, Object> CACHE = new ConcurrentHashMap<>();
@@ -67,13 +77,63 @@ public final class PassPlanner {
                 CACHE.put(key, NONE);
                 return null;
             }
-            s = HarborPlanner.exact(() -> find(HarborPlanner.terrain(), bx, bz));
+            s = HarborPlanner.exact(() -> spaced(seed, chunkX, chunkZ));
         } else {
-            s = find(HarborPlanner.terrain(), bx, bz);
+            s = spaced(seed, chunkX, chunkZ);
         }
         if (CACHE.size() > 2048) CACHE.clear();
         CACHE.put(key, s == null ? NONE : s);
         return s;
+    }
+
+    private static final Map<Long, Object> FOUND = new ConcurrentHashMap<>();
+    private static volatile long foundSeed;
+
+    /** {@link #find} for a start chunk, remembered: a site is also asked for by the sites around it. */
+    private static @Nullable Site found(long seed, int chunkX, int chunkZ) {
+        if (seed != foundSeed || FOUND.size() > 4096) {
+            FOUND.clear();
+            foundSeed = seed;
+        }
+        long key = ((long) chunkX << 32) ^ (chunkZ & 0xFFFFFFFFL);
+        Object c = FOUND.get(key);
+        if (c == null) {
+            Site s = find(HarborPlanner.terrain(), chunkX * 16 + 8, chunkZ * 16 + 8);
+            FOUND.put(key, c = s == null ? NONE : s);
+        }
+        return c == NONE ? null : (Site) c;
+    }
+
+    /**
+     * The site of a start chunk, unless a better pass lies within {@link #SPACING} blocks or an Overboost compound is near.
+     * Most cells have no pass, so their neighbours are never looked at.
+     */
+    static @Nullable Site spaced(long seed, int chunkX, int chunkZ) {
+        Site s = found(seed, chunkX, chunkZ);
+        if (s == null || nearCompound(seed, s.x(), s.z())) return null;
+        int size = CELL_CHUNKS * 16, cellX = Math.floorDiv(chunkX, CELL_CHUNKS), cellZ = Math.floorDiv(chunkZ, CELL_CHUNKS), reach = SPACING / size + 1;
+        for (int dx = -reach; dx <= reach; dx++) {
+            for (int dz = -reach; dz <= reach; dz++) {
+                if (dx == 0 && dz == 0) continue;
+                int x0 = (cellX + dx) * size, z0 = (cellZ + dz) * size;
+                int nx = Math.max(0, Math.max(x0 - s.x(), s.x() - x0 - size + 1)), nz = Math.max(0, Math.max(z0 - s.z(), s.z() - z0 - size + 1));
+                if (nx * nx + nz * nz >= SPACING * SPACING) continue;
+                ChunkPos c = PassSites.startIn(cellX + dx, cellZ + dz);
+                if (c == null || !PassSites.eligible(c.x(), c.z())) continue;
+                Site o = found(seed, c.x(), c.z());
+                if (o != null && Math.hypot(o.x() - s.x(), o.z() - s.z()) < SPACING && outranks(o, s) && !nearCompound(seed, o.x(), o.z())) return null;
+            }
+        }
+        return s;
+    }
+
+    private static boolean outranks(Site a, Site b) {
+        if (a.score() != b.score()) return a.score() > b.score();
+        return a.x() != b.x() ? a.x() > b.x() : a.z() > b.z();
+    }
+
+    private static boolean nearCompound(long seed, int x, int z) {
+        return OverboostSites.compoundNear(seed, x, z, COMPOUND_SPACING - OverboostSites.HALF);
     }
 
     /** Coarse prescreen: mountains (well above the pass altitude) must be in the window. */
@@ -104,7 +164,8 @@ public final class PassPlanner {
                     s -= 0.15f * (float) Math.hypot(ox, oz);
                     if (s > bestScore) {
                         bestScore = s;
-                        best = new Site(x, h, z, alongX, width(g, x, z, h, alongX));
+                        int rx = cz(alongX), rz = cx(alongX);
+                        best = new Site(x, h, z, alongX, end(g, x, z, h, -rx, -rz), end(g, x, z, h, rx, rz), s);
                     }
                 }
             }
@@ -156,7 +217,7 @@ public final class PassPlanner {
                 return Float.NEGATIVE_INFINITY;
             }
         }
-        if (width(g, x, z, h, alongX) > MAX_HALF_WIDTH) return Float.NEGATIVE_INFINITY;
+        if (end(g, x, z, h, rx, rz) > MAX_HALF_WIDTH || end(g, x, z, h, -rx, -rz) > MAX_HALF_WIDTH) return Float.NEGATIVE_INFINITY;
         int scale = Math.min(4, hs());
         int needRise = 12 + 5 * scale, needDrop = 5 + 3 * scale;
         int rise = Math.min(extreme(g, x, z, rx, rz, 1), extreme(g, x, z, -rx, -rz, 1)) - h;
@@ -168,23 +229,28 @@ public final class PassPlanner {
         return drop + rise;
     }
 
-    /** How much higher than the pass the ground must be to count as the end of the notch: the wall is 7 high and must run into rock. */
-    static final int WALL_RISE = 8;
+    /** The ground must be this much higher than the pass where the wall ends: the wall is 7 high, so its end is inside the rock. */
+    static final int WALL_RISE = 9;
+    /** Behind its end the mountain has to climb on: this much more within {@link #FLANK} blocks. */
+    static final int FLANK_RISE = 9, FLANK = 24;
+    /** The wall is 5 thick, and its last blocks are all under the ground. */
+    static final int BURIED = 4;
 
-    /** Half width of the notch: distance along the ridge to ground {@link #WALL_RISE} higher than the pass, on the wider side (+2); beyond MAX when none. */
-    static int width(Ground g, int x, int z, int h, boolean alongX) {
-        int rx = cz(alongX), rz = cx(alongX);
-        int w = 0;
-        for (int s = -1; s <= 1; s += 2) {
-            int found = MAX_HALF_WIDTH + 1;
-            for (int k = 4; k <= MAX_HALF_WIDTH; k += 4) {
-                if (g.surface(x + s * k * rx, z + s * k * rz) >= h + WALL_RISE) {
-                    found = k;
-                    break;
-                }
-            }
-            w = Math.max(w, found);
+    /**
+     * How far the wall has to go from the pass in one direction along the ridge until it is inside the mountain over its whole
+     * thickness; beyond {@link #MAX_HALF_WIDTH} when it never is, or when it would only end in a hump one can walk around.
+     */
+    static int end(Ground g, int x, int z, int h, int rx, int rz) {
+        for (int k = 8; k + BURIED <= MAX_HALF_WIDTH; k += 2) {
+            if (!inRock(g, x + k * rx, z + k * rz, h, rx, rz) || !inRock(g, x + (k + BURIED) * rx, z + (k + BURIED) * rz, h, rx, rz)) continue;
+            int far = k + BURIED + FLANK;
+            return g.surface(x + far * rx, z + far * rz) >= h + WALL_RISE + FLANK_RISE ? Math.max(12, k + BURIED) : MAX_HALF_WIDTH + 1;
         }
-        return Math.max(12, w + 2);
+        return MAX_HALF_WIDTH + 1;
+    }
+
+    private static boolean inRock(Ground g, int x, int z, int h, int rx, int rz) {
+        for (int w = -2; w <= 2; w += 2) if (g.surface(x + w * rz, z + w * rx) < h + WALL_RISE) return false;
+        return true;
     }
 }

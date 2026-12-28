@@ -71,7 +71,13 @@ public final class PassSites {
         return ((long) cx << 32) ^ (cz & 0xFFFFFFFFL);
     }
 
-    private static boolean eligible(int chunkX, int chunkZ) {
+    /** The start chunk of a cell of the structure set's grid. */
+    static @Nullable ChunkPos startIn(int cellX, int cellZ) {
+        RandomSpreadStructurePlacement p = placement;
+        return p == null ? null : p.getPotentialStructureChunk(seed, cellX * p.spacing(), cellZ * p.spacing());
+    }
+
+    static boolean eligible(int chunkX, int chunkZ) {
         if (!TerrainDiffusionConfig.passesEnabled()) return false;
         long bx = chunkX * 16L + 8, bz = chunkZ * 16L + 8;
         long min = TerrainDiffusionConfig.passMinDistance();
@@ -89,7 +95,7 @@ public final class PassSites {
             if (f.isDone()) return;
             try {
                 f.complete(LocalTerrainProvider.lowPriority(
-                        () -> new Entry(PassPlanner.find(HarborPlanner.terrain(), chunkX * 16 + 8, chunkZ * 16 + 8))));
+                        () -> new Entry(PassPlanner.spaced(s, chunkX, chunkZ))));
             } catch (Throwable t) {
                 LOG.warn("Pass index failed at chunk {},{}: {}", chunkX, chunkZ, t.toString());
                 f.complete(NONE);

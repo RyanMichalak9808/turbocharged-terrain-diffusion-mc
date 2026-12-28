@@ -1,6 +1,9 @@
 package com.github.xandergos.terraindiffusionmc.compat.structures;
 
 import com.github.xandergos.terraindiffusionmc.TerrainDiffusionMc;
+import com.github.xandergos.terraindiffusionmc.overboost.OverboostSites;
+import net.minecraft.tags.StructureTags;
+import net.minecraft.world.level.levelgen.GenerationStep;
 import com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig;
 import com.github.xandergos.terraindiffusionmc.underkingdom.KSites;
 import com.github.xandergos.terraindiffusionmc.world.ScaledAltitude;
@@ -18,7 +21,8 @@ import java.util.IdentityHashMap;
 import java.util.Set;
 
 /**
- * Placement rules for other mods' structures on TTD terrain (Towns and Towers, ChoiceTheorem's
+ * Placement rules for the game's and other mods' structures on TTD terrain. None may crowd an Overboost compound, and no
+ * village stands at the edge of a cliff or canyon. The rest is for other mods' structures (Towns and Towers, ChoiceTheorem's
  * Overhauled Village, Structory, Repurposed Structures and the like).
  *
  * <p>Those mods pick places by biome and assume vanilla's gentle ground. TTD has the same biomes on real
@@ -38,6 +42,12 @@ public final class GuestStructures {
     /** Trial chambers, which lie just above the roof of an Underkingdom and reach down into it. */
     private static volatile Structure trialChambers;
     private static final int CITY_REACH = 120;
+    /** Villages of the game and of other mods, and everything else those put on the surface. */
+    private static volatile Set<Structure> villages = Set.of(), onSurface = Set.of();
+    /** Blocks between the start of a village and the square of a fortress, temple or bridge; and for any other building. */
+    private static final int VILLAGE_GAP = 72, GAP = 24;
+    /** The land under a village is looked over this far out in steps of 8 blocks; one step may not be higher than {@link #CLIFF}. */
+    private static final int VILLAGE_REACH = 64, CLIFF = 11;
 
     private GuestStructures() {
     }
@@ -51,6 +61,15 @@ public final class GuestStructures {
             if (id != null && isGuest(id.getNamespace())) found.add(s);
         }
         guests = found;
+        Set<Structure> towns = Collections.newSetFromMap(new IdentityHashMap<>()), others = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (Structure s : registry) {
+            Identifier id = registry.getKey(s);
+            if (id == null || !id.getNamespace().equals("minecraft") && !isGuest(id.getNamespace())) continue;
+            if (registry.wrapAsHolder(s).is(StructureTags.VILLAGE)) towns.add(s);
+            else if (s.step() == GenerationStep.Decoration.SURFACE_STRUCTURES) others.add(s);
+        }
+        villages = towns;
+        onSurface = others;
         ancientCity = registry.getValue(Identifier.withDefaultNamespace("ancient_city"));
         trialChambers = registry.getValue(Identifier.withDefaultNamespace("trial_chambers"));
     }
@@ -65,6 +84,11 @@ public final class GuestStructures {
         if ((structure == ancientCity || structure == trialChambers) && context.biomeSource() instanceof TerrainDiffusionBiomeSource) {
             // one that ran into a kingdom was cut open at the kingdom's edge or roof
             return !KSites.kingdomNear(context.seed(), start.getX(), start.getZ(), CITY_REACH, context.heightAccessor().getMinY());
+        }
+        if (context.biomeSource() instanceof TerrainDiffusionBiomeSource) {
+            boolean village = villages.contains(structure);
+            if ((village || onSurface.contains(structure)) && OverboostSites.compoundNear(context.seed(), start.getX(), start.getZ(), village ? VILLAGE_GAP : GAP)) return false;
+            if (village && cliffNear(start.getX(), start.getZ())) return false;
         }
         if (!guests.contains(structure) || !(context.biomeSource() instanceof TerrainDiffusionBiomeSource)) return true;
         double share = TerrainDiffusionConfig.guestStructureShare();
@@ -85,6 +109,24 @@ public final class GuestStructures {
             }
         }
         return true;
+    }
+
+    /** Whether a cliff or the edge of a canyon runs through the ground a village would stand on. */
+    static boolean cliffNear(int x, int z) {
+        TerrainColumns.Cursor ground = new TerrainColumns.Cursor();
+        int n = 2 * VILLAGE_REACH / 8 + 1;
+        int[] above = new int[n];
+        for (int i = 0; i < n; i++) {
+            int left = 0;
+            for (int j = 0; j < n; j++) {
+                int dx = j * 8 - VILLAGE_REACH, dz = i * 8 - VILLAGE_REACH;
+                int y = Math.max(ScaledAltitude.SEA_LEVEL, ground.surfaceY(x + dx, z + dz));
+                boolean step = j > 0 && Math.abs(y - left) > CLIFF || i > 0 && Math.abs(y - above[j]) > CLIFF;
+                if (step && dx * dx + dz * dz <= (VILLAGE_REACH + 8) * (VILLAGE_REACH + 8)) return true;
+                left = above[j] = y;
+            }
+        }
+        return false;
     }
 
     /** 0-1, fixed per chunk and seed, so every check of the same place answers the same. */

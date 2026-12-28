@@ -133,7 +133,7 @@ public final class UnderlandsDecorator {
      * level's own StructureManager is no answer either: it blocks the worker until the neighbours
      * exist (the 3.16.4 to 3.16.7 deadlock).</p>
      */
-    private static boolean referencedNear(WorldGenLevel level, ChunkAccess chunk, int radius,
+    public static boolean referencedNear(WorldGenLevel level, ChunkAccess chunk, int radius,
                                           java.util.function.Predicate<net.minecraft.world.level.levelgen.structure.Structure> wanted) {
         var cp = chunk.getPos();
         for (int dx = -radius; dx <= radius; dx++) {
