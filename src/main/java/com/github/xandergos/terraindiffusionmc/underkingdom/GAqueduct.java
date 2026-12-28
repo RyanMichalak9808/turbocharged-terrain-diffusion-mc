@@ -14,7 +14,7 @@ final class GAqueduct {
 
     static void layout(GPlan p) {
         // it starts at a tower on the far bank of the moat, where the cavern's wall comes down
-        double out = p.Rw + 28;
+        double out = p.Rw + GPlan.MOAT_OUT + 6;
         int u0 = start(p), spring = (int) Math.round(Math.sqrt(out * out - SIDE * SIDE)), last = spring - 6;
         for (int u = u0; u <= last; u += BUILD) {
             int a = u, b = Math.min(last, u + BUILD - 1);

@@ -393,14 +393,38 @@ final class GDungeon {
     /** From the guard post of the lowest level to the bottom of the quarry: along the plan's back axis, then toward the pit. */
     private static void tunnel(GPlan p) {
         int fu = p.u(p.cx - GPlan.FORGE_WEST, p.cz), fv = p.v(p.cx - GPlan.FORGE_WEST, p.cz);
-        int from = p.dungeonFloor(p.levels - 1), to = p.quarryFloor, start = fv - HALF, bend = GPlan.QUARRY_V, end = GPlan.QUARRY_U + 14;
+        int from = p.dungeonFloor(p.levels - 1), to = p.quarryFloor, start = fv - HALF, bend = GPlan.QUARRY_V, end = mouth(p);
         p.add(GPart.local(p, "tunnel", fu, start, 2, -4, -8, 4, start - bend + 4, false, c -> {
             int len = start - bend;
             for (int v = -8; v <= len + 3; v++) bore(c, v, step(from, to, v - 6), v < 1 ? 1 : v > len + 1 ? 2 : 0, v > len - 3);
         }));
         p.add(GPart.local(p, "tunnel", fu, bend, 3, -4, 2, 4, fu - end, false, c -> {
             for (int v = 2; v <= fu - end; v++) bore(c, v, to, 0, false);
+            // a barred gate just inside the mouth, so that nobody leaves the dungeon this way
+            int at = fu - end - GATE_IN;
+            for (int u = -2; u <= 2; u++) for (int y = 1; y <= 4; y++) if (Math.abs(u) < 2 || y < 4) c.b(u, to + y, at, u == 0 && y == 2 ? "lodestone" : "iron_bars");
+            for (int s = -1; s <= 1; s += 2) c.b(3 * s, to + 3, at + 2, "shroomlight");
+            c.sign(2, to + 2, at + 1, 0, "DUNGEON TUNNEL|keep locked|key: camp chest");
         }));
+    }
+
+    /** How far inside the mouth of the tunnel its gate stands. */
+    private static final int GATE_IN = 3;
+
+    /** The u at which the tunnel comes out of the wall of the pit. */
+    private static int mouth(GPlan p) {
+        for (int u = GPlan.QUARRY_U + 14; u < GPlan.QUARRY_U + GPlan.QUARRY_R; u++) {
+            boolean rock = true;
+            for (int o = -4; o <= 4 && rock; o++) rock = p.ground(p.x(u, GPlan.QUARRY_V + o), p.z(u, GPlan.QUARRY_V + o)) > p.F + p.quarryFloor + 6;
+            if (rock) return u;
+        }
+        return GPlan.QUARRY_U + 14;
+    }
+
+    static void lock(GPlan p, java.util.List<KLocks.Lock> all) {
+        GCanvas c = new GCanvas(p).at(p.x(0, GPlan.QUARRY_V), p.F, p.z(0, GPlan.QUARRY_V), p.gate + 3);
+        int at = -mouth(p) - GATE_IN;
+        all.add(KLocks.lock(c, "quarry", -2, p.quarryFloor + 1, at, 2, p.quarryFloor + 4, at, p.F, -1));
     }
 
     private static int step(int from, int to, int v) {

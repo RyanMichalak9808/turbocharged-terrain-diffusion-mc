@@ -245,6 +245,8 @@ public final class GPreview {
     /** Fills every spot a walker can get to from the avenue without breaking or placing blocks, then lists goals (chests, doors, people) out of its reach. */
     private static void walk(GPlan p, KGen gen, List<Object[]> goals) {
         byte[] kind = walkKinds();
+        // whoever has the keys
+        for (KLocks.Lock l : p.locks()) for (int x = l.x0(); x <= l.x1(); x++) for (int y = l.y0(); y <= l.y1(); y++) for (int z = l.z0(); z <= l.z1(); z++) ids[at(x, y, z)] = 0;
         java.util.BitSet seen = new java.util.BitSet(ids.length);
         int[] q = new int[1 << 20];
         int head = 0, tail = 0, start = at(p.x(0, p.Rw - 40), p.F + 1, p.z(0, p.Rw - 40)), up = W * D;

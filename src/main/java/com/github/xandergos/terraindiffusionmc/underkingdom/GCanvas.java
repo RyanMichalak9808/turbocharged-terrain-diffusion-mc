@@ -53,6 +53,11 @@ final class GCanvas extends KCanvas {
         return P.DIRS[rot + local & 3];
     }
 
+    /** Entity yaw that looks in a local direction. */
+    int yaw(int local) {
+        return ((rot + local & 3) + 2 & 3) * 90;
+    }
+
     /** World axis letter of 'u' or 'v' ('y' stays). */
     char axis(char a) {
         return a == 'y' ? 'y' : a == 'u' == ((rot & 1) == 0) ? 'x' : 'z';
@@ -221,6 +226,27 @@ final class GCanvas extends KCanvas {
 
     void chest(int u, int y, int v, int faces, String loot) {
         b(u, y, v, "chest[facing=" + dir(faces) + ",type=single]#loot/" + loot);
+    }
+
+    /** A double chest from (u, v) on to the right as seen from inside it, {@code faces} its front. */
+    void chest2(int u, int y, int v, int faces, String loot) {
+        int to = faces + 1 & 3;
+        b(u, y, v, "chest[facing=" + dir(faces) + ",type=left]#loot/" + loot);
+        b(u + (to == 1 ? 1 : to == 3 ? -1 : 0), y, v + (to == 0 ? 1 : to == 2 ? -1 : 0), "chest[facing=" + dir(faces) + ",type=right]#loot/" + loot);
+    }
+
+    /** Two beds one above the other, feet at (u, v) and heads toward {@code to}. */
+    void bunk(int u, int y, int v, int to, String colour) {
+        int hu = u + (to == 1 ? 1 : to == 3 ? -1 : 0), hv = v + (to == 0 ? 1 : to == 2 ? -1 : 0);
+        bed(u, y, v, to, colour);
+        b(u, y + 1, v, "dark_oak_slab[type=top]");
+        b(hu, y + 1, hv, "dark_oak_slab[type=top]");
+        bed(u, y + 2, v, to, colour);
+    }
+
+    /** A sign on the wall behind it, with up to four lines parted by |. */
+    void sign(int u, int y, int v, int faces, String text) {
+        b(u, y, v, "dark_oak_wall_sign[facing=" + dir(faces) + ",waterlogged=false]#sign:" + text);
     }
 
     void barrel(int u, int y, int v, String loot) {

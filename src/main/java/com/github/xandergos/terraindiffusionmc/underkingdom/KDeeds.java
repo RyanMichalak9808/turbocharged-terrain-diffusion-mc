@@ -65,7 +65,7 @@ public final class KDeeds {
         });
     }
 
-    private static GPlan planAt(ServerLevel level, BlockPos pos) {
+    static GPlan planAt(ServerLevel level, BlockPos pos) {
         Structure s = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getValue(Identifier.fromNamespaceAndPath(TerrainDiffusionMc.MOD_ID, "underkingdom_grounds"));
         if (s == null) return null;
         StructureStart start = McCompat.structureWithPieceAt(level.structureManager(), pos, s);
@@ -186,6 +186,15 @@ public final class KDeeds {
         GPlan p = planAt(level, bell);
         if (p == null) return InteractionResult.PASS;
         for (int[] l : p.lifts) {
+            // the bells on the posts beside the gates of the upper stop take their ringer down from there
+            if (bell.getY() == p.F + l[2] + 2 && Math.abs(bell.getX() - l[0]) <= 9 && Math.abs(bell.getZ() - l[1]) <= 9) {
+                level.playSound(null, bell, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 1.5f, 0.7f);
+                player.getRootVehicle().teleportTo(level, l[0] + 0.5, p.F + l[3] + 1, l[1] + 0.5, Set.of(), player.getYRot(), player.getXRot(), false);
+                level.playSound(null, player.blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 1.5f, 0.6f);
+                player.sendOverlayMessage(Component.literal("Cargo lift: the great forge"));
+                if (award(player, "lift")) titles(player);
+                return InteractionResult.SUCCESS;
+            }
             if (Math.abs(bell.getX() - l[0]) > l[4] || Math.abs(bell.getZ() - l[1]) > l[4]) continue;
             boolean down = bell.getY() == p.F + l[2] + 1;
             if (!down && bell.getY() != p.F + l[3] + 1) continue;
@@ -256,6 +265,9 @@ public final class KDeeds {
                 shade = Math.floorMod((int) (Math.toDegrees(Math.atan2(u, v)) + 360), 10) < 3 ? 2 : 0;
             } else if (r < p.Rc + 2) {
                 c = r > p.Rc - 9 ? MapColor.DEEPSLATE : r < 25 ? MapColor.COLOR_ORANGE : MapColor.TERRACOTTA_WHITE;
+            } else if (in > 0 && p.moat(x, z)) {
+                c = MapColor.FIRE;
+                shade = 1 + grain % 2;
             } else if (in > 0) {
                 int pit = u < 0 && v < 0 ? p.pit(u, v) : 0;
                 if (pit > 0) {
