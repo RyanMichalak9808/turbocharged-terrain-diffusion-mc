@@ -182,7 +182,7 @@ final class GPlan {
         road(0, GHalls.CRAFT_V, GHalls.CRAFT_U - 44, GHalls.CRAFT_V, 4);
         road(0, GHalls.CRAFT_V, -20, GHalls.CRAFT_V, 4);
         road(GHalls.CRAFT_U + 44, GHalls.CRAFT_V, 216, -366, 3);
-        pad(BASE_U, BASE_V, 142, 0);
+        pad(BASE_U, BASE_V, 152, 0);
         pad(NEAR_U, NEAR_V, 56, 0);
         pad(FAR_U, FAR_V, 56, 0);
         pad(QUARRY_U, QUARRY_V, GQuarry.RING + 6, 0);
@@ -194,6 +194,8 @@ final class GPlan {
         pad(-110, GATE_LANE, 60, 0);
         pad(90, GATE_LANE, 40, 0);
         pad(130, GATE_LANE, 44, 0);
+        pad(60, GATE_LANE + 34, 34, 0);
+        pad(62, GATE_LANE - 17, 20, 0);
         pad(GAqueduct.start(this) - 10, GAqueduct.SIDE, 20, 0);
         pad(GAqueduct.start(this) - 10, GAqueduct.SIDE + 30, 14, 0);
         pad(GGardens.U, GGardens.V, GGardens.R + 4, 0);
@@ -250,7 +252,7 @@ final class GPlan {
     // ---- the rock round the quarry ----
 
     /** How far the rock round the quarry is solid beyond its rim and below its floor; past that it ends unevenly in the natural caves. */
-    static final int MASSIF = 48, MASSIF_DEEP = 26;
+    static final int MASSIF = 64, MASSIF_DEEP = 26;
 
     /** Whether the quarry's massif fills a point of the natural caves (y above the plaza). */
     boolean massif(int x, int y, int z) {
@@ -264,9 +266,9 @@ final class GPlan {
 
     /** What the massif is made of where a cave was: deepslate with lenses of other stone and veins of ore worth digging for. */
     String vein(int x, int y, int z) {
-        if (GGround.n3(x / 3.0, y / 2.6, z / 3.0, this, 195) > 0.76) {
+        if (GGround.n3(x / 3.0, y / 2.6, z / 3.0, this, 195) > 0.785) {
             float t = h(Math.floorDiv(x, 10), Math.floorDiv(y, 8), Math.floorDiv(z, 10), 196);
-            String ore = t < 0.27 ? "iron" : t < 0.45 ? "copper" : t < 0.54 ? "coal" : t < 0.64 ? "gold" : t < 0.78 ? "redstone" : t < 0.86 ? "lapis" : t < 0.90 ? "diamond" : null;
+            String ore = t < 0.27 ? "iron" : t < 0.45 ? "copper" : t < 0.54 ? "coal" : t < 0.64 ? "gold" : t < 0.78 ? "redstone" : t < 0.86 ? "lapis" : t < 0.885 ? "diamond" : null;
             if (ore != null) return "deepslate_" + ore + "_ore";
         }
         float n = GGround.n3(x / 14.0, y / 8.0, z / 14.0, this, 197);
@@ -382,7 +384,8 @@ final class GPlan {
         flat = Math.max(flat, ease((12 - road(u, v)) / 12));
         for (double[] p : pads) flat = Math.max(flat, ease((p[2] + 14 - Math.hypot(u - p[0], v - p[1])) / 14));
         if (u > 0 && v < 0) flat = Math.max(flat, ease((26 - Math.abs(r - GTowns.slum(this))) / 10) * slum(u, v));
-        if (v > 0 && Math.abs(u) < 60 && r > Rw) flat = Math.max(flat, ease((60 - Math.abs(u)) / 20.0));
+        // the avenue with its kings
+        if (v > 0 && Math.abs(u) < 60) flat = Math.max(flat, ease((60 - Math.abs(u)) / 20.0));
         double g = hill * (1 - flat);
         // the moat in front of the wall, with lava in it
         double m = r - Rw;
