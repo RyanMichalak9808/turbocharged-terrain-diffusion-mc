@@ -559,7 +559,6 @@ final class GPlan {
         return a < 0.76 ? bed : a < 0.88 ? "cobbled_deepslate" : a < 0.95 ? "deepslate" : "tuff";
     }
 
-    /** Whether loose scenery may stand here: off the roads and away from every building. */
     /** Whether a home fits here; {@code all} also keeps clear of the shacks. */
     boolean open(int u, int v, double margin, boolean all) {
         double r = Math.hypot(u, v);
@@ -569,6 +568,19 @@ final class GPlan {
         return true;
     }
 
+    /** Bare ground: like {@link #wild}, but also the ring round the city wall and the yards that are kept clear of scenery. */
+    boolean bare(int u, int v) {
+        double r = Math.hypot(u, v);
+        if (r < Rc + 8 || Math.abs(r - Rw) < 28 || v > 0 && Math.abs(u) < 14 || r < Rc + 30 && (Math.abs(u) < 9 || Math.abs(v) < 9)) return false;
+        if (road(u, v) < 5 || Math.hypot(u - QUARRY_U, v - QUARRY_V) < GQuarry.RING + 6) return false;
+        for (GPart p : parts) {
+            boolean stands = p.ground || p.name.equals("wilds") || p.name.equals("inner gate") || p.name.equals("quarry camp") || p.name.equals("village streets");
+            if (stands && p.near(x(u, v), z(u, v), 2)) return false;
+        }
+        return true;
+    }
+
+    /** Whether loose scenery may stand here: off the roads and away from every building. */
     boolean wild(int u, int v, double margin) {
         double r = Math.hypot(u, v);
         if (r < Rc + 24 + margin || Math.abs(r - Rw) < 26 + margin) return false;

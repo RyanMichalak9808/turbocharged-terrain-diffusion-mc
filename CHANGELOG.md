@@ -20,7 +20,7 @@ Fixes from play. New worlds, or parts of a world nobody has visited yet. Players
 ### Light in the kingdom
 - **The cave roof over the keep glows with crystals.** The copper lamps up there are gone. Clusters of glowing violet, blue and white crystal hang from the rock instead, growing out of a calcite and basalt crust, and light the whole hollow evenly. It is brighter than before, so you see anyone who comes down from above.
 - **Street lamps.** Lamp posts stand along every road and lane, in turn on the left and the right, with an arm over the lane and one over the land behind. On the great avenue lit copper bulbs are set into the pavement. In a measured kingdom only 1 in 8 lane blocks is still dim; before, it was 3 in 4.
-- **Small glowing crystals** grow on the open ground between houses and fields.
+- **Small glowing crystals** grow on the open ground between houses, in the yards and around the wall of the inner city.
 ### Above ground
 - **No lava on fortress walls.** Minecraft opens lava springs in any rock face. On real hillsides those faces lie in the open, so lava ran down meadows, and beside a building down its walls. Lava springs now only open in caves, and lava pools no longer lie on the surface of cold country or next to a building. Volcanic regions keep their own lava.
 - **Pass walls end in the rock.** Each side of the wall runs until it is well inside the mountain, with a level top, and the slope has to climb on behind it. A pass where that does not work gets no wall.

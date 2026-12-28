@@ -22,7 +22,7 @@ final class GWilds {
         int m = 12, q = p.Rw / m + 1;
         for (int gu = -q; gu <= q; gu++) for (int gv = -q; gv <= q; gv++) {
             int u = gu * m + (int) (p.h(gu, 3, gv, 101) * 7) - 3, v = gv * m + (int) (p.h(gu, 4, gv, 101) * 7) - 3;
-            if (Math.hypot(u, v) < p.Rw && p.wild(u, v, 2)) p.add(GPart.local(p, "sprout", u, v, 0, 1, 1, false, GWilds::sprout));
+            if (Math.hypot(u, v) < p.Rw && p.bare(u, v)) p.add(GPart.local(p, "sprout", u, v, 0, 1, 1, false, GWilds::sprout));
         }
         List<int[]> lamps = new ArrayList<>();
         p.lamps((u, v, to) -> lamps.add(new int[]{u, v, to}));
@@ -47,7 +47,7 @@ final class GWilds {
     /** A knee-high glowing crystal with a splinter or two beside it. */
     private static void sprout(GCanvas c) {
         int g = c.ground(0, 0), kind = (int) (c.rnd(0, 0, 0, 107) * 2.999);
-        if (c.full(0, g + 1, 0)) return;
+        if (!c.full(0, g, 0) || c.full(0, g + 1, 0) || c.full(0, g + 3, 0)) return;
         String glass = kind == 0 ? "light_blue_stained_glass" : kind == 1 ? "purple_stained_glass" : "white_stained_glass";
         c.b(0, g, 0, "calcite");
         c.b(0, g + 1, 0, kind == 1 ? "pearlescent_froglight[axis=y]" : "sea_lantern");
