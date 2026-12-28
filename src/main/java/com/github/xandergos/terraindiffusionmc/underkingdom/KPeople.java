@@ -26,6 +26,10 @@ final class KPeople {
     }
 
     static void spawn(WorldGenLevel level, BlockPos pos, String kind, float yaw) {
+        if (kind.startsWith("stand:")) {
+            KStands.place(level, pos, kind.substring(6));
+            return;
+        }
         Mob mob;
         if (kind.startsWith("villager:")) {
             Villager v = EntityTypes.VILLAGER.create(level.getLevel(), EntitySpawnReason.STRUCTURE);

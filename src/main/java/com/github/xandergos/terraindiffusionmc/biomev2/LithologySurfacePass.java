@@ -131,6 +131,8 @@ public final class LithologySurfacePass {
             MAP.put(Zone.MONTANE_SAVANNA, pal(1, Blocks.DIRT, Blocks.COARSE_DIRT, 20, Blocks.STONE, 6, Blocks.TERRACOTTA, 4));
             MAP.put(Zone.MONSOON_DECIDUOUS, pal(1, Blocks.DIRT, Blocks.ROOTED_DIRT, 25, Blocks.PODZOL, 15, Blocks.COARSE_DIRT, 15));
             MAP.put(Zone.DESERT_PAVEMENT, pal(3, Blocks.SANDSTONE, Blocks.GRAVEL, 40, Blocks.SMOOTH_SANDSTONE, 25, Blocks.TUFF, 10, Blocks.TERRACOTTA, 12));
+            MAP.put(Zone.COLD_STEPPE, pal(1, Blocks.DIRT, Blocks.COARSE_DIRT, 28, Blocks.GRAVEL, 14));
+            MAP.put(Zone.HIGH_DESERT, pal(2, Blocks.DIRT, Blocks.GRAVEL, 45, Blocks.COARSE_DIRT, 14, Blocks.STONE, 8));
             MAP.put(Zone.CUSHION_SCREE, pal(1, Blocks.DIRT, Blocks.MOSS_BLOCK, 45));
         }
     }

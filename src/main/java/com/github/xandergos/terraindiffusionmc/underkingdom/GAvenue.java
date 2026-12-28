@@ -25,9 +25,9 @@ final class GAvenue {
         // two armoured guardians outside the gate
         for (int s = -1; s <= 1; s += 2) {
             int weapon = s < 0 ? GStatue.SPEAR : GStatue.AXE;
-            p.add(GPart.local(p, "guardian", s * 28, p.Rw + 52, 0, 17, 11, true, c -> GStatue.king(c, weapon, 1, true)));
+            p.add(GPart.local(p, "guardian", s * 28, p.Rw + 88, 0, 17, 11, true, c -> GStatue.king(c, weapon, 1, true)));
         }
-        for (int k = 0; k < 2; k++) for (int s = -1; s <= 1; s += 2) brazier(p, s * 14, p.Rw + 72 + k * 24);
+        for (int k = 0; k < 2; k++) for (int s = -1; s <= 1; s += 2) brazier(p, s * 14, p.Rw + 104 + k * 22);
         // the back road
         for (int k = 0; k < 3; k++) {
             if (k != 1) continue;

@@ -154,6 +154,23 @@ final class GPlan {
     /** Cargo lifts: {x, z of the cab's middle, floor of the upper cab, floor of the lower cab, half width}. */
     final List<int[]> lifts = new ArrayList<>();
 
+    /** The gates that need a key: of the storehouses and of the dungeon's tunnel. */
+    List<KLocks.Lock> locks() {
+        List<KLocks.Lock> all = new ArrayList<>();
+        GStores.lock(this, all);
+        if (lower()) GDungeon.lock(this, all);
+        return all;
+    }
+
+    /** Level ground under single homes, {u, v, radius}: too many to look through for every column, so they are also kept by cell. */
+    final List<double[]> homes = new ArrayList<>();
+    private static final int CELL = 32;
+    private final Map<Long, List<double[]>> homeGrid = new java.util.HashMap<>();
+
+    private static long cell(int u, int v) {
+        return (long) Math.floorDiv(u, CELL) << 32 ^ Math.floorDiv(v, CELL) & 0xffffffffL;
+    }
+
     private void pad(double u, double v, double r, double level) {
         pads.add(new double[]{u, v, r, level});
     }
@@ -164,7 +181,7 @@ final class GPlan {
 
     private void layout() {
         int in = Rc + 8;
-        road(0, in, 0, Rw + 110, 10);
+        road(0, in, 0, Rw + 150, 10);
         road(in, 0, 128, 0, 5);
         road(0, -in, 0, -392, 5);
         road(-in, 0, -106, 0, 5);
@@ -178,10 +195,38 @@ final class GPlan {
         road(0, QUARRY_V, QUARRY_U + QUARRY_R + 6, QUARRY_V, 5);
         road(0, FAR_V, FAR_U - 58, FAR_V, 4);
         road(FAR_U + 58, FAR_V, GHalls.MAGE_U, FAR_V, 3);
-        road(GHalls.MAGE_U, FAR_V, GHalls.MAGE_U, GHalls.MAGE_V - 16, 3);
+        road(GHalls.MAGE_U, FAR_V, GHalls.MAGE_U, GHalls.MAGE_V - 24, 3);
         road(0, GHalls.CRAFT_V, GHalls.CRAFT_U - 44, GHalls.CRAFT_V, 4);
         road(0, GHalls.CRAFT_V, -20, GHalls.CRAFT_V, 4);
         road(GHalls.CRAFT_U + 44, GHalls.CRAFT_V, 216, -366, 3);
+        // paths between the quarters, so that nobody has to go back to the plaza to get anywhere
+        road(128, 0, GHalls.MAGE_U - 24, -72, 3);
+        road(GHalls.MAGE_U, GHalls.MAGE_V + 24, 318, 40, 3);
+        road(318, 40, 288, 190, 3);
+        road(BASE_U + 40, BASE_V + 96, 168, GATE_LANE - 8, 3);
+        road(NEAR_U, NEAR_V + 56, -120, 306, 3);
+        road(-120, 306, -40, GATE_LANE - 4, 3);
+        road(NEAR_U + 6, NEAR_V - 56, -132, 50, 3);
+        road(GStores.FOOD_U, NEAR_V, -250, 330, 3);
+        road(-250, 330, -166, 372, 3);
+        road(GStores.FOOD_U - 2, GStores.FOOD_V - 40, -352, -60, 3);
+        road(-352, -60, QUARRY_U - 78, QUARRY_V + 82, 3);
+        road(FAR_U, FAR_V - 56, GHalls.CRAFT_U + 44, GHalls.CRAFT_V + 8, 3);
+        road(FAR_U + 40, FAR_V + 44, GHalls.MAGE_U - 22, GHalls.MAGE_V - 12, 3);
+        road(QUARRY_U + QUARRY_R + 40, QUARRY_V - 30, -100, GHalls.CRAFT_V + 22, 3);
+        // a crooked lane through the slums, and the street round the people's hall
+        road(GHalls.MAGE_U + 18, GHalls.MAGE_V - 18, 352, -178, 2.5);
+        road(352, -178, 306, -240, 2.5);
+        road(306, -240, 318, -292, 2.5);
+        road(318, -292, 246, -318, 2.5);
+        road(246, -318, 216, -366, 2.5);
+        for (int s = -1; s <= 1; s += 2) road(-8, GHalls.CRAFT_V + 23 * s, -94, GHalls.CRAFT_V + 23 * s, 3);
+        road(-94, GHalls.CRAFT_V - 23, -94, GHalls.CRAFT_V + 23, 3);
+        // the patrol's round behind the outer wall
+        for (int k = 0; k < 36; k++) {
+            double a = k * Math.PI / 18, b = (k + 1) * Math.PI / 18, r = Rw - 24;
+            if (k != 0 && k != 35) road(Math.sin(a) * r, Math.cos(a) * r, Math.sin(b) * r, Math.cos(b) * r, 2.5);
+        }
         pad(BASE_U, BASE_V, 152, 0);
         pad(NEAR_U, NEAR_V, 56, 0);
         pad(FAR_U, FAR_V, 56, 0);
@@ -202,8 +247,8 @@ final class GPlan {
         pad(0, GHalls.MARKET_V, 36, 0);
         pad(GHalls.BANK_U, GHalls.MARKET_V, 26, 0);
         pad(GHalls.CRAFT_U, GHalls.CRAFT_V, 60, 0);
-        pad(-54, GHalls.CRAFT_V, 42, 0);
-        pad(GHalls.MAGE_U, GHalls.MAGE_V, 22, 0);
+        pad(-54, GHalls.CRAFT_V, 66, 0);
+        pad(GHalls.MAGE_U, GHalls.MAGE_V, 30, 0);
         if (river != null) {
             pad(river.side * GRiver.PORT_U, GRiver.PORT_V, GRiver.PORT_R + 12, 0);
             road(0, GRiver.PORT_V - 4, river.side * (GRiver.PORT_U - 28), GRiver.PORT_V - 4, 4);
@@ -225,6 +270,13 @@ final class GPlan {
         GHalls.layout(this);
         GGardens.layout(this);
         if (river != null) river.layout(this);
+        GHomes.layout(this);
+        for (double[] h : homes) {
+            int k = (int) h[2] + 14;
+            for (int a = Math.floorDiv((int) h[0] - k, CELL); a <= Math.floorDiv((int) h[0] + k, CELL); a++) for (int b = Math.floorDiv((int) h[1] - k, CELL); b <= Math.floorDiv((int) h[1] + k, CELL); b++) {
+                homeGrid.computeIfAbsent(cell(a * CELL, b * CELL), z -> new ArrayList<>()).add(h);
+            }
+        }
         GWilds.layout(this);
     }
 
@@ -295,13 +347,13 @@ final class GPlan {
     double inside(int x, int z) {
         double dx = x - cx, dz = z - cz, r = Math.sqrt(dx * dx + dz * dz);
         double rough = 14 * (n2(x / 26.0, z / 26.0, 11) - 0.5) + 6 * (n2(x / 9.0, z / 9.0, 12) - 0.5);
-        double e = Rw + 34 + rough - r;
         int u = u(x, z), v = v(x, z);
+        double e = Rw + MOAT_OUT + 16 + bulge(u, v) + rough - r;
         if (v > 0) {
-            e = Math.max(e, 48 + rough - Math.hypot(u, v - (Rw + 62)));
-            if (v < Rw + 180) e = Math.max(e, 10 + rough * 0.35 - Math.abs(u));
+            e = Math.max(e, 46 + rough - Math.hypot(u, v - (Rw + 96)));
+            if (v < Rw + 214) e = Math.max(e, 10 + rough * 0.35 - Math.abs(u));
             if (river != null && v > Rw - 10) e = Math.max(e, Math.max(GRiver.PORT_R + rough - Math.hypot(u - river.side * GRiver.PORT_U, v - GRiver.PORT_V),
-                    15 + rough * 0.4 - segment(u, v, new double[]{0, Rw + 70, river.side * GRiver.PORT_U, GRiver.PORT_V})));
+                    15 + rough * 0.4 - segment(u, v, new double[]{0, Rw + 100, river.side * GRiver.PORT_U, GRiver.PORT_V})));
         }
         return e;
     }
@@ -380,26 +432,32 @@ final class GPlan {
         double hill = 13 * (n2(x / 62.0, z / 62.0, 1) - 0.42) + 4 * (n2(x / 19.0, z / 19.0, 2) - 0.5);
         double flat = ease((Rc + 44 - r) / 24);
         // level on both banks of the moat, or its lava would run out over the lower side
-        flat = Math.max(flat, ease(((r > Rw ? 42 : 26) - Math.abs(r - Rw)) / 14));
+        flat = Math.max(flat, ease(((r > Rw ? MOAT_OUT + 24 + bulge(u, v) : 26) - Math.abs(r - Rw)) / 14));
         flat = Math.max(flat, ease((12 - road(u, v)) / 12));
         for (double[] p : pads) flat = Math.max(flat, ease((p[2] + 14 - Math.hypot(u - p[0], v - p[1])) / 14));
-        if (u > 0 && v < 0) flat = Math.max(flat, ease((26 - Math.abs(r - GTowns.slum(this))) / 10) * slum(u, v));
+        List<double[]> near = homeGrid.get(cell(u, v));
+        if (near != null) for (double[] p : near) flat = Math.max(flat, ease((p[2] + 14 - Math.hypot(u - p[0], v - p[1])) / 14));
         // the avenue with its kings
         if (v > 0 && Math.abs(u) < 60) flat = Math.max(flat, ease((60 - Math.abs(u)) / 20.0));
         double g = hill * (1 - flat);
         // the moat in front of the wall, with lava in it
-        double m = r - Rw;
-        if (m > 9 && m < 24) g -= 9 * ease(Math.min(m - 9, 24 - m) / 4);
+        double m = r - Rw - bulge(u, v);
+        if (m > MOAT_IN && m < MOAT_OUT) g -= 9 * ease(Math.min(m - MOAT_IN, MOAT_OUT - m) / 4);
         return Math.max(minY + 6, F + (int) Math.round(g));
     }
 
-    /** Lava level of the moat above the plaza, and its bed's distances from the middle of the wall. */
-    static final int LAVA = -5;
+    /** Lava level of the moat above the plaza, and its two edges as distances from the middle of the wall. */
+    static final int LAVA = -5, MOAT_IN = 9, MOAT_OUT = 46;
+
+    /** How much farther out the moat runs in front of the great gate, so that it goes round the gate's towers and not under them. */
+    static double bulge(int u, int v) {
+        return v > 0 ? 16 * ease((76 - Math.abs(u)) / 24.0) : 0;
+    }
 
     /** Whether a point is in the moat, so that everything open below {@link #LAVA} there is lava. */
     boolean moat(int x, int z) {
-        double m = Math.hypot(x - cx, z - cz) - Rw;
-        return m > 9 && m < 24 && ground(x, z) < F + LAVA;
+        double m = Math.hypot(x - cx, z - cz) - Rw - bulge(u(x, z), v(x, z));
+        return m > MOAT_IN && m < MOAT_OUT && ground(x, z) < F + LAVA;
     }
 
     /** Lowest surface around a point of a 16 block grid, minus the rock that has to stay over the cavern. */
@@ -435,19 +493,14 @@ final class GPlan {
         double y = Math.min(F + KDome.raise(cx, cz, gate, x, z, up), lim);
         double e = inside(x, z);
         int g = ground(x, z);
-        if (e < 34) {
-            double k = Math.max(0, e) / 34;
+        // the rock comes down steeply at the very edge: what hung in the view of the wall's towers has been cut away
+        if (e < 14) {
+            double k = Math.max(0, e) / 14;
             y = g + (y - g) * Math.sqrt(1 - (1 - k) * (1 - k));
         }
         int v = v(x, z);
-        if (v > Rw + 96 && Math.abs(u(x, z)) < 40) y = Math.min(y, F + 16 + 5 * n2(x / 7.0, z / 7.0, 6));
+        if (v > Rw + 136 && Math.abs(u(x, z)) < 40) y = Math.min(y, F + 16 + 5 * n2(x / 7.0, z / 7.0, 6));
         return (int) Math.floor(y);
-    }
-
-    /** 1 in the sector of the slums, fading to 0 at its two ends. */
-    private static double slum(int u, int v) {
-        double a = Math.toDegrees(Math.atan2(u, v));
-        return ease((Math.min(a - GTowns.SLUM_FROM, GTowns.SLUM_TO - a) + 10) / 7);
     }
 
     /** Ground cover of the outer cavern. */
@@ -455,8 +508,8 @@ final class GPlan {
         int u = u(x, z), v = v(x, z);
         double rd = road(u, v);
         float a = h(x, 0, z, 21);
-        double m = Math.hypot(u, v) - Rw;
-        if (m > 9.5 && m < 23.5) return a < 0.3 ? "blackstone" : a < 0.55 ? "smooth_basalt" : a < 0.8 ? "cobbled_deepslate" : a < 0.9 || !moat(x, z) ? "deepslate" : "magma_block";
+        double m = Math.hypot(u, v) - Rw - bulge(u, v);
+        if (m > MOAT_IN + 0.5 && m < MOAT_OUT - 0.5) return a < 0.3 ? "blackstone" : a < 0.55 ? "smooth_basalt" : a < 0.8 ? "cobbled_deepslate" : a < 0.9 || !moat(x, z) ? "deepslate" : "magma_block";
         int pit = u < 0 && v < 0 ? pit(u, v) : 0;
         if (pit > 0) return pit == -quarryFloor ? (a < 0.4 ? "gravel" : a < 0.7 ? "cobbled_deepslate" : "tuff") : a < 0.2 ? "gravel" : bed(x, F - pit, z);
         if (rd <= 0) {
@@ -482,6 +535,15 @@ final class GPlan {
     }
 
     /** Whether loose scenery may stand here: off the roads and away from every building. */
+    /** Whether a home fits here; {@code all} also keeps clear of the shacks. */
+    boolean open(int u, int v, double margin, boolean all) {
+        double r = Math.hypot(u, v);
+        if (r < Rc + 24 + margin || Math.abs(r - Rw) < 26 + margin && all || v > 0 && Math.abs(u) < 44 + margin) return false;
+        for (double[] p : pads) if (Math.hypot(u - p[0], v - p[1]) < p[2] + margin * 0.6) return false;
+        for (GPart p : parts) if (p.ground && (all || !p.name.equals("shack")) && p.near(x(u, v), z(u, v), margin)) return false;
+        return true;
+    }
+
     boolean wild(int u, int v, double margin) {
         double r = Math.hypot(u, v);
         if (r < Rc + 24 + margin || Math.abs(r - Rw) < 26 + margin) return false;

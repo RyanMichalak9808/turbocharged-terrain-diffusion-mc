@@ -146,8 +146,9 @@ final class KPalace {
                             else c.air(x, y, z);
                         } else c.set(x, y, z, hl >= S - 4 ? "polished_tuff" : g.masonry(base + hl, x, z));
                     } else if (Math.abs(Math.abs(u) - Math.abs(v)) == 0 && rho > well + 4) {
-                        // wing partitions along the diagonals, with a doorway
-                        boolean door = rho > well + 5.5 && rho < well + 8.5 && hl >= 1 && hl <= 4;
+                        // the wings meet under a high arch as wide as the hall, so nothing stands in the way
+                        double edge = Math.min(rho - (well + 3.6), a - 4.6 - rho);
+                        boolean door = hl >= 1 && hl <= S - 6 + Math.min(3, (int) edge);
                         if (door) c.air(x, y, z);
                         else c.set(x, y, z, "deepslate_bricks");
                     } else {
@@ -159,7 +160,8 @@ final class KPalace {
                     c.set(x, F + base + S - 2, z, P.lantern(true));
                 }
                 // 3.16.4: treasury chests along the hall ring (palette string without "waterlogged" marks palace loot)
-                if (d >= 6 && rho > well + 4 && ((u + 40) % 6 == 3) && ((v + 40) % 6 == 3) && g.h3(x, base, z, 77) < 0.5f) {
+                // (against the outer wall, away from the passages: in the middle of a narrow hall they were in the way)
+                if (d == 5 && Math.abs(u) > 5 && Math.abs(v) > 5 && Math.abs(Math.abs(u) - Math.abs(v)) > 2 && g.h3(x, base, z, 77) < (s == 0 ? 0.05f : 0.09f)) {
                     c.set(x, F + base + 1, z, "chest[facing=" + P.DIRS[(int) (g.h3(x, base, z, 78) * 4) & 3] + ",type=single]");
                 }
             }

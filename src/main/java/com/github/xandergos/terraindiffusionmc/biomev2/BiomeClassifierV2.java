@@ -30,8 +30,17 @@ public final class BiomeClassifierV2 {
         worldEnabled = on;
     }
 
-    /** The zone of one column, 0 when none applies. */
+    /**
+     * The zone of one column. Land zones must fit the column's climate ({@link ClimateFit}); one that does
+     * not is replaced by the plain biome of that climate. Temperature falls steadily with altitude, so a zone can never
+     * lie next to one from a far warmer or colder belt.
+     */
     public static int zoneOf(TerrainContext c, int i) {
+        int z = route(c, i);
+        return c.depth[i] > 0f || ClimateFit.fits(z, c, i) ? z : BaselineClassifier.byClimate(c, i);
+    }
+
+    private static int route(TerrainContext c, int i) {
         if (c.depth[i] > 0f) {
             int o = OceanCoastClassifier.ocean(c, i);
             if (o != 0) return o;
@@ -41,17 +50,17 @@ public final class BiomeClassifierV2 {
         int z = OceanCoastClassifier.coast(c, i);
         if (z != 0) return z;
         float h = c.h[i], s = c.slope[i];
-        if (c.tpi64[i] < -6 && s < 5) {
+        if (c.formTpi[i] < -3 && c.formSlope[i] < 12) {
             z = AridVolcanicClassifier.depression(c, i);
             if (z != 0) return z;
             z = LowlandTropicalClassifier.bog(c, i);
             if (z != 0) return z;
         }
-        if (h > 0.42f || (c.tpi64[i] > 16 && s > 42)) {
+        if (h > 0.42f || h >= 0.15f && c.treeMargin[i] < 0f || (c.tpi64[i] > 16 && s > 42)) {
             z = MontaneAlpineClassifier.peaks(c, i);
             if (z != 0) return z;
         }
-        if (h >= 0.22f) {
+        if (h >= 0.18f) {
             z = AridVolcanicClassifier.volcanicFlank(c, i);
             if (z != 0) return z;
             z = MontaneAlpineClassifier.montane(c, i);

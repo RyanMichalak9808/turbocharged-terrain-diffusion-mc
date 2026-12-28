@@ -35,6 +35,8 @@ public final class GuestStructures {
     private static volatile Set<Structure> guests = Set.of();
     /** Vanilla's ancient city: up to {@link #CITY_REACH} blocks to every side of its start, at the depth of the Underkingdoms. */
     private static volatile Structure ancientCity;
+    /** Trial chambers, which lie just above the roof of an Underkingdom and reach down into it. */
+    private static volatile Structure trialChambers;
     private static final int CITY_REACH = 120;
 
     private GuestStructures() {
@@ -50,6 +52,7 @@ public final class GuestStructures {
         }
         guests = found;
         ancientCity = registry.getValue(Identifier.withDefaultNamespace("ancient_city"));
+        trialChambers = registry.getValue(Identifier.withDefaultNamespace("trial_chambers"));
     }
 
     /** Vanilla's and TTD's own structures, and those of its companion mods, know their ground already. */
@@ -59,8 +62,8 @@ public final class GuestStructures {
 
     /** Whether a structure that found a place at {@code start} may keep it. */
     public static boolean allowed(Structure structure, Structure.GenerationContext context, BlockPos start) {
-        if (structure == ancientCity && context.biomeSource() instanceof TerrainDiffusionBiomeSource) {
-            // an ancient city that ran into a kingdom was cut in half at the kingdom's edge
+        if ((structure == ancientCity || structure == trialChambers) && context.biomeSource() instanceof TerrainDiffusionBiomeSource) {
+            // one that ran into a kingdom was cut open at the kingdom's edge or roof
             return !KSites.kingdomNear(context.seed(), start.getX(), start.getZ(), CITY_REACH, context.heightAccessor().getMinY());
         }
         if (!guests.contains(structure) || !(context.biomeSource() instanceof TerrainDiffusionBiomeSource)) return true;

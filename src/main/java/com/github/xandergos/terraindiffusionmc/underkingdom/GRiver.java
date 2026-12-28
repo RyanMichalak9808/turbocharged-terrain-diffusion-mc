@@ -12,8 +12,8 @@ import java.util.List;
  * edge would let the water of one level fill up the next.</p>
  */
 final class GRiver {
-    static final int PORT_U = 95, PORT_V = 560, PORT_R = 44;
-    private static final int MOUTH_U = 116, LINE_V = 572, HALF = 40, CENTRE_U = 200;
+    static final int PORT_U = 95, PORT_V = 594, PORT_R = 44;
+    private static final int MOUTH_U = 116, LINE_V = 606, HALF = 40, CENTRE_U = 200;
     /** Level stretch at both ends of a run, half width of the water, width of the stair, and how far the last run goes on at sea level. */
     private static final int REST = 16, HALF_WATER = 3, WALK = 3, CAVE = 34;
 

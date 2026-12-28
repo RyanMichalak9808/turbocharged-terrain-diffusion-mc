@@ -182,7 +182,7 @@ final class GGround {
             double e = p.inside(x, z);
             if (e > 0 || e < -4) continue;
             // where the moat runs along the edge, its outer bank is solid whatever cave lies behind it
-            boolean bank = r > p.Rw + 5 && r < p.Rw + 30;
+            boolean bank = r > p.Rw + 5 && r < p.Rw + GPlan.MOAT_OUT + 40;
             for (int y = p.F - 14; y <= Math.min(hi, p.F + 40); y++) {
                 if (bank && y <= p.F + GPlan.LAVA + 1 && !KPiece.rock(level.getBlockState(q.set(x, y, z)))) level.setBlock(q, rock, 2);
                 if (!level.getBlockState(q.set(x, y, z)).getFluidState().isEmpty()) level.setBlock(q, rock, 2);

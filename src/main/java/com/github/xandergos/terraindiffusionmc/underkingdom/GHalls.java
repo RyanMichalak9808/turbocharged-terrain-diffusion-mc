@@ -16,7 +16,7 @@ final class GHalls {
         p.add(GPart.local(p, "night market", 0, MARKET_V, 0, 34, 34, true, GHalls::market));
         p.add(GPart.local(p, "royal bank", BANK_U, MARKET_V, 3, 17, 24, true, GHalls::bank));
         p.add(GPart.local(p, "people's hall", -54, CRAFT_V, 1, 17, 28, true, GHalls::people));
-        p.add(GPart.local(p, "mage tower", MAGE_U, MAGE_V, 2, 15, 15, true, GHalls::mage));
+        p.add(GPart.local(p, "mage tower", MAGE_U, MAGE_V, 2, 23, 23, true, GHalls::mage));
         for (int k = 0; k < 10; k++) {
             int n = k, s = k < 5 ? 1 : -1, u = CRAFT_U - 34 + k % 5 * 17;
             p.add(GPart.local(p, "workshop", u, CRAFT_V + 15 * s, s > 0 ? 2 : 0, 8, 12, true, c -> workshop(c, n)));
@@ -28,9 +28,13 @@ final class GHalls {
         // lamps down the middle of both lanes
         for (int k = 0; k < 4; k++) lamp(p, CRAFT_U - 25 + k * 17, CRAFT_V + (k % 2 == 0 ? 2 : -2));
         for (int k = 0; k < 6; k++) lamp(p, 47 + k * 23, GPlan.GATE_LANE + (k % 2 == 0 ? 1 : -1));
-        for (int k = 0; k < 8; k++) {
-            int n = k, u = k < 5 ? 58 + k * 23 : 98 + (k - 5) * 25, v = k < 5 ? GPlan.GATE_LANE - 17 : GPlan.GATE_LANE + 17;
-            p.add(GPart.local(p, "tavern", u, v, k < 5 ? 0 : 2, 11, 15, true, c -> tavern(c, n)));
+        for (int s = -1; s <= 1; s += 2) for (int k = 0; k < 5; k++) lamp(p, -84 + k * 17, CRAFT_V + 23 * s);
+        for (int k = -1; k <= 1; k++) lamp(p, -94, CRAFT_V + 12 * k);
+        GTaverns.layout(p);
+        // homes and shops fill the row between the taverns
+        for (int[] a : new int[][]{{88, -17, 0}, {106, -17, 0}, {150, -17, 0}, {125, 17, 2}, {76, 17, 2}}) {
+            int id = 760 + a[0];
+            if (a[0] != 76) p.add(GPart.local(p, "row house", a[0], GPlan.GATE_LANE + a[1], a[2], 7, 9, true, c -> GHouse.dwelling(c, 5, 7, 2, GHouse.VILLAGE[id % 3], id, "house", null)));
         }
     }
 
@@ -216,7 +220,9 @@ final class GHalls {
                 c.b(8 * s, 4, v, "polished_blackstone_brick_wall");
             }
             for (int v = -12; v <= 12; v += 6) c.b(12 * s, 1, v, v % 12 == 0 ? "barrel[facing=up,open=false]#loot/barrel" : "potted_torchflower");
-            c.soulFire(7 * s, 2, -19);
+            c.b(7 * s, 2, -19, "chiseled_polished_blackstone");
+            c.b(7 * s, 3, -19, "polished_blackstone_brick_wall");
+            c.lamp(7 * s, 4, -19, true, false);
         }
         for (int v = -16; v <= 16; v++) c.b(0, 1, v, v > -13 ? "red_carpet" : v == -13 ? "polished_blackstone_brick_stairs[facing=" + c.dir(2) + ",half=bottom]" : "polished_blackstone_bricks");
         // the bell that calls them, in an arch over the door
@@ -271,134 +277,146 @@ final class GHalls {
         c.b(-4, 5, 10, k[2]);
     }
 
-    // ---- tavern row ----
-
-    private static void tavern(GCanvas c, int n) {
-        String tint = CLOTH[(n * 3 + 1) % 8];
-        GHouse.shell(c, 8, 10, 2, 5, n % 3 == 0 ? GHouse.TIMBER : n % 3 == 1 ? GHouse.BRICK : GHouse.STONE, true);
-        GHouse.stair(c, 8, 10, 0, 5, "dark_oak_planks");
-        // the bar with its kegs
-        for (int v = -7; v <= 1; v++) c.b(4, 1, v, v % 4 == 0 ? "barrel[facing=up,open=false]#plain" : "dark_oak_slab[type=top]");
-        for (int v = -7; v <= 1; v++) for (int y = 1; y <= 2; y++) c.b(7, y, v, v == -3 && y == 1 ? "barrel[facing=up,open=false]#loot/inn" : "barrel[facing=" + c.dir(3) + ",open=false]#plain");
-        c.b(4, 2, -5, "candle[candles=3,lit=true]");
-        c.being(6, 1, -2, "villager:butcher");
-        // tables
-        for (int[] t : new int[][]{{-3, 1}, {0, -3}, {-3, 6}, {4, 6}}) {
-            c.b(t[0], 1, t[1], "dark_oak_fence");
-            c.b(t[0], 2, t[1], tint + "_carpet");
-            c.stair(t[0] - 1, 1, t[1], "spruce_planks", 3, false);
-            c.stair(t[0] + 1, 1, t[1], "spruce_planks", 1, false);
-        }
-        // hearth and a corner that makes each house its own
-        for (int u = -2; u <= 2; u++) for (int y = 1; y <= 4; y++) c.b(u, y, -9, Math.abs(u) <= 1 && y == 1 ? "campfire[lit=true,signal_fire=false,facing=" + c.dir(0) + "]" : Math.abs(u) <= 1 && y == 2 ? "minecraft:air" : "bricks");
-        String[] own = {"jukebox[has_record=false]", "note_block", "cauldron", "brewing_stand", "target", "bell[attachment=floor,facing=north,powered=false]", "decorated_pot[facing=north]", "chiseled_bookshelf[facing=" + c.dir(3) + "]"};
-        c.b(7, 1, 8, own[n]);
-        c.b(6, 1, 8, "bookshelf");
-        for (int v = -6; v <= 6; v += 4) c.lamp(0, 4, v, false, true);
-        // rooms above
-        for (int v = -2; v <= 6; v += 4) {
-            c.bed(6, 6, v, 1, tint);
-            for (int u = 2; u <= 7; u++) for (int y = 6; y <= 8; y++) c.b(u, y, v + 2, "spruce_planks");
-            c.lamp(5, 6, v + 1, false, false);
-        }
-        c.chest(7, 6, 7, 3, "inn");
-        c.lamp(-3, 9, 3, false, true);
-        c.b(-3, 10, 3, "stripped_dark_oak_log[axis=" + c.axis('u') + "]");
-        // outside: benches, coloured cloth over the door, lanterns, a sign on an arm
-        for (int u = -8; u <= 8; u++) for (int v = 11; v <= 14; v++) {
-            c.leg(u, 0, v, "cobbled_deepslate");
-            c.b(u, 0, v, "@floor");
-        }
-        for (int u = -7; u <= 7; u++) if (Math.abs(u) > 2) for (int v = 11; v <= 13; v++) c.b(u, v == 11 ? 5 : 4, v, ((u & 1) == 0 ? tint : "white") + "_wool");
-        for (int s = -1; s <= 1; s += 2) {
-            c.beam(7 * s, 1, 13, 7 * s, 3, 13, "stripped_dark_oak_log");
-            c.b(5 * s, 1, 12, "dark_oak_slab[type=top]");
-            c.b(5 * s, 2, 12, "candle[candles=2,lit=true]");
-            c.stair(4 * s, 1, 12, "spruce_planks", s > 0 ? 3 : 1, false);
-            c.stair(6 * s, 1, 12, "spruce_planks", s > 0 ? 1 : 3, false);
-            c.lamp(4 * s, 3, 13, false, true);
-        }
-        c.beam(0, 8, 11, 0, 8, 14, "stripped_dark_oak_log");
-        c.b(0, 7, 13, "iron_chain[axis=y]");
-        c.b(0, 6, 13, new String[]{"waxed_copper_block", "melon", "red_wool", "gold_block", "target", "amethyst_block", "pumpkin", "honeycomb_block"}[n]);
-    }
-
     // ---- the mage's tower ----
 
+    /** Outer radius of the tower at a height: slender in the middle, wide at the head. The stair inside stays as narrow as it can be. */
+    private static double girth(int y, int top) {
+        double t = y / (double) top;
+        return 13.4 - 2.2 * Math.sin(Math.min(1, t * 1.25) * Math.PI) + (y > top - 14 ? (y - top + 14) * 0.18 : 0);
+    }
+
+    private static final double WELL = 3.7;
+
     private static void mage(GCanvas c) {
-        int top = Math.min(62, c.roof(0, 0) - 26);
-        for (int u = -14; u <= 14; u++) for (int v = -14; v <= 14; v++) {
+        int top = Math.min(62, c.roof(0, 0) - 32);
+        for (int u = -22; u <= 22; u++) for (int v = -22; v <= 22; v++) {
             double d = Math.hypot(u, v);
-            if (d > 14) continue;
+            if (d > 22) continue;
             c.leg(u, 0, v, "@rough");
-            c.b(u, 0, v, Math.abs(d - 11.5) < 0.6 ? "amethyst_block" : d > 13 ? "polished_blackstone" : (Math.floorMod((int) Math.round(Math.atan2(u, v) * 8 / Math.PI), 2) == 0) == d < 9.5 ? "polished_deepslate" : "smooth_basalt");
+            c.b(u, 0, v, Math.abs(d - 18.5) < 0.6 ? "amethyst_block" : d > 21 ? "polished_blackstone" : (Math.floorMod((int) Math.round(Math.atan2(u, v) * 8 / Math.PI), 2) == 0) == d < 16 ? "polished_deepslate" : "smooth_basalt");
         }
         for (int y = 1; y <= top; y++) {
-            // slender in the middle, wide at the head
-            double t = y / (double) top, r = 7.4 - 1.9 * Math.sin(Math.min(1, t * 1.25) * Math.PI) + (y > top - 14 ? (y - top + 14) * 0.22 : 0);
+            double r = girth(y, top);
             boolean floor = y % 12 == 0 && y < top - 6;
-            for (int u = -10; u <= 10; u++) for (int v = -10; v <= 10; v++) {
+            for (int u = -17; u <= 17; u++) for (int v = -17; v <= 17; v++) {
                 double d = Math.hypot(u, v);
                 if (d > r + 0.4) continue;
                 if (d > r - 1.1) {
                     double wind = Math.atan2(u, v) / (2 * Math.PI) - y / 26.0;
                     wind -= Math.floor(wind);
-                    boolean door = v > 0 && GCanvas.arch(u, y - 1, 1, 2);
-                    c.b(u, y, v, door ? "minecraft:air" : wind < 0.07 ? "amethyst_block" : wind > 0.48 && wind < 0.56 && y % 4 != 0 && y > 5 ? y % 4 == 2 ? "pearlescent_froglight[axis=y]" : "purple_stained_glass" : y % 12 == 0 ? "waxed_weathered_cut_copper" : "@wall");
+                    boolean door = v > 0 && GCanvas.arch(u, y - 1, 1, 3), window = (wind > 0.48 && wind < 0.55 || wind > 0.8 && wind < 0.85) && y % 4 != 0 && y > 5;
+                    c.b(u, y, v, door ? "minecraft:air" : wind < 0.045 ? "amethyst_block" : window ? y % 4 == 2 ? "pearlescent_froglight[axis=y]" : "purple_stained_glass" : y % 12 == 0 ? "waxed_weathered_cut_copper" : "@wall");
                 } else if (d <= 1.1) c.b(u, y, v, "polished_blackstone_bricks");
-                else c.b(u, y, v, floor && d > 3.7 ? "dark_oak_planks" : "minecraft:air");
+                else c.b(u, y, v, floor && d > WELL ? d > r - 2.2 ? "polished_blackstone_bricks" : Math.floorMod((int) Math.round(d), 4) == 0 ? "purple_glazed_terracotta[facing=north]" : "dark_oak_planks" : "minecraft:air");
             }
         }
-        c.spiral(0, 0, 1.1, 3.7, 0, top, 6, 0.25, "polished_blackstone_bricks");
-        c.disc(0, 0, 0, 5, "@floor");
-        // studies on the landings
-        for (int f = 0, y = 0; y < top - 6; f++, y += 12) {
-            for (int k = 0; k < 12; k++) {
-                double a = k * Math.PI / 6 + 0.3;
-                int u = (int) Math.round(Math.sin(a) * 4.6), v = (int) Math.round(Math.cos(a) * 4.6);
-                if (v > 2 && Math.abs(u) < 3 && f == 0 || c.full(u, y + 1, v) || !c.full(u, y, v)) continue;
-                String s = switch ((f * 5 + k) % 6) {
-                    case 0, 1 -> "bookshelf";
-                    case 2 -> f % 2 == 0 ? "enchanting_table" : "brewing_stand";
-                    case 3 -> "candle[candles=4,lit=true]";
-                    case 4 -> null;
-                    default -> "amethyst_cluster[facing=up]";
-                };
-                if (s != null) c.b(u, y + 1, v, s);
-            }
-            for (int k = 0; k < 4; k++) c.b((int) Math.round(Math.cos(k * 1.57 + 0.78) * 4.4), y + 6, (int) Math.round(Math.sin(k * 1.57 + 0.78) * 4.4), "end_rod[facing=down]");
-        }
+        c.spiral(0, 0, 1.1, WELL, 0, top, 6, 0.25, "polished_blackstone_bricks");
+        c.disc(0, 0, 0, 12, "@floor");
+        for (int f = 0, y = 0; y < top - 6; f++, y += 12) study(c, f, y, girth(y + 1, top) - 1.9);
         // the observatory: a floor, open arches, a lens on a brass ring, the roof
-        for (int u = -11; u <= 11; u++) for (int v = -11; v <= 11; v++) {
+        for (int u = -17; u <= 17; u++) for (int v = -17; v <= 17; v++) {
             double d = Math.hypot(u, v);
-            if (d > 10.4) continue;
-            if (d > 3.7) c.b(u, top, v, d > 9 ? "waxed_weathered_cut_copper" : "polished_blackstone_bricks");
+            if (d > 16.4) continue;
+            if (d > WELL) c.b(u, top, v, d > 14.5 ? "waxed_weathered_cut_copper" : Math.abs(d - 9) < 0.6 ? "amethyst_block" : "polished_blackstone_bricks");
             for (int y = 1; y <= 8; y++) {
-                boolean post = d > 8.6 && d <= 9.8 && Math.abs(Math.floorMod((int) Math.round(Math.toDegrees(Math.atan2(u, v))), 45) - 22) > 15;
-                c.b(u, top + y, v, post ? "polished_basalt[axis=y]" : y == 1 && d > 8.8 && d <= 9.8 ? "polished_blackstone_brick_wall" : y == 8 && d > 8 ? "waxed_weathered_cut_copper" : "minecraft:air");
+                boolean post = d > 14.4 && d <= 15.8 && Math.abs(Math.floorMod((int) Math.round(Math.toDegrees(Math.atan2(u, v))), 45) - 22) > 17;
+                c.b(u, top + y, v, post ? "polished_basalt[axis=y]" : y == 1 && d > 14.8 && d <= 15.8 ? "polished_blackstone_brick_wall" : y == 8 && d > 14 ? "waxed_weathered_cut_copper" : "minecraft:air");
             }
-            for (int y = 0; y <= 15; y++) if (Math.abs(d - 10.4 * Math.pow(1 - y / 16.0, 1.3)) < 1.1) c.b(u, top + 9 + y, v, y % 5 == 4 ? "amethyst_block" : "waxed_oxidized_cut_copper");
+            for (int y = 0; y <= 20; y++) if (Math.abs(d - 16.4 * Math.pow(1 - y / 21.0, 1.25)) < 1.2) c.b(u, top + 9 + y, v, y % 6 == 5 ? "amethyst_block" : "waxed_oxidized_cut_copper");
         }
-        c.b(0, top + 24, 0, "lightning_rod[facing=up]");
-        for (int k = 0; k < 8; k++) c.b((int) Math.round(Math.cos(k * Math.PI / 4) * 7.4), top + 8, (int) Math.round(Math.sin(k * Math.PI / 4) * 7.4), "pearlescent_froglight[axis=y]");
-        c.b(0, top + 8, 0, "pearlescent_froglight[axis=y]");
-        c.chest(6, top + 1, -4, 3, "library");
-        c.b(5, top + 1, -5, "lectern[facing=" + c.dir(0) + ",has_book=true]#history:mage");
-        c.b(-5, top + 1, -5, "enchanting_table");
-        c.b(-6, top + 1, -3, "brewing_stand");
-        for (int k = 0; k < 24; k++) {
-            int u = (int) Math.round(Math.cos(k * Math.PI / 12) * 2.6), y = (int) Math.round(Math.sin(k * Math.PI / 12) * 2.6);
-            c.b(u, top + 5 + y, -6, "waxed_cut_copper");
+        c.b(0, top + 30, 0, "lightning_rod[facing=up]");
+        for (int k = 0; k < 8; k++) {
+            int u = (int) Math.round(Math.cos(k * Math.PI / 4) * 11.6), v = (int) Math.round(Math.sin(k * Math.PI / 4) * 11.6);
+            c.b(u, top + 10, v, "pearlescent_froglight[axis=y]");
+            c.b(u, top + 11, v, "waxed_oxidized_cut_copper");
         }
-        c.box(-1, top + 4, -6, 1, top + 6, -6, "light_blue_stained_glass");
+        c.chest2(10, top + 1, 2, 3, "library");
+        c.b(8, top + 1, -7, "lectern[facing=" + c.dir(0) + ",has_book=true]#history:mage");
+        c.b(-8, top + 1, -7, "enchanting_table");
+        for (int k = 0; k < 3; k++) c.b(-11, top + 1, -2 + 2 * k, k == 1 ? "cauldron" : "brewing_stand");
+        for (int u = 7; u <= 11; u++) c.b(u, top + 1, 7, u % 2 == 1 ? "cartography_table" : "bookshelf");
+        for (int k = 0; k < 40; k++) {
+            int u = (int) Math.round(Math.cos(k * Math.PI / 20) * 4.4), y = (int) Math.round(Math.sin(k * Math.PI / 20) * 4.4);
+            if (y > -5) c.b(u, top + 6 + y, -10, "waxed_cut_copper");
+        }
+        for (int u = -3; u <= 3; u++) for (int y = 3; y <= 9; y++) if (Math.hypot(u, y - 6) < 3.2) c.b(u, top + y, -10, Math.hypot(u, y - 6) < 1.2 ? "sea_lantern" : "light_blue_stained_glass");
         // crystals that hang in the air round the tower
-        for (int k = 0; k < 6; k++) {
-            double a = k * Math.PI / 3 + 0.4;
-            int u = (int) Math.round(Math.cos(a) * 12.4), v = (int) Math.round(Math.sin(a) * 12.4), y = 10 + (k * 17) % Math.max(20, top - 18);
-            c.ball(u, y, v, 1.2, 2.4, 1.2, "amethyst_block");
+        for (int k = 0; k < 8; k++) {
+            double a = k * Math.PI / 4 + 0.4;
+            int u = (int) Math.round(Math.cos(a) * 19.4), v = (int) Math.round(Math.sin(a) * 19.4), y = 10 + (k * 17) % Math.max(20, top - 18);
+            c.ball(u, y, v, 1.4, 3, 1.4, "amethyst_block");
             c.b(u, y, v, "pearlescent_froglight[axis=y]");
         }
-        for (int s = -1; s <= 1; s += 2) c.lamp(3 * s, 1, 9, true, false);
-        c.being(0, 1, 11, "villager:librarian");
+        for (int s = -1; s <= 1; s += 2) c.lamp(3 * s, 1, 16, true, false);
+        c.being(0, 1, 18, "villager:librarian");
+    }
+
+    /** One storey of the tower: a wide round room, with its furniture along the wall and in the middle of the floor. */
+    private static void study(GCanvas c, int f, int y, double wall) {
+        // {bookcases, bench, thing on the bench, thing between}
+        String[][] kit = {{"bookshelf", "dark_oak_slab[type=top]", "candle[candles=3,lit=true]", "potted_blue_orchid"}, {"barrel[facing=up,open=false]#plain", "polished_blackstone_slab[type=top]", "brewing_stand", "water_cauldron[level=3]"},
+                {"bookshelf", "bookshelf", "candle[candles=4,lit=true]", "chiseled_bookshelf[facing=north]"}, {"bookshelf", "cartography_table", "lantern[hanging=false]", "amethyst_block"}, {"bookshelf", "dark_oak_planks", "decorated_pot[facing=north]", "potted_wither_rose"}};
+        String[] m = kit[f % 5];
+        for (int k = 0; k < 28; k++) {
+            double a = k * Math.PI / 14;
+            int u = (int) Math.round(Math.sin(a) * wall), v = (int) Math.round(Math.cos(a) * wall);
+            if (f == 0 && v > 5 && Math.abs(u) < 4 || c.full(u, y + 1, v)) continue;
+            int s = k % 7;
+            if (s < 3) for (int h = 1; h <= (f == 1 ? 2 : 4); h++) c.b(u, y + h, v, h == 4 ? "dark_oak_slab[type=bottom]" : m[0]);
+            else if (s < 6) {
+                c.b(u, y + 1, v, m[1]);
+                if (s == 4 || f == 1) c.b(u, y + 2, v, m[2]);
+            } else c.b(u, y + 1, v, m[3]);
+        }
+        // lamps under the ceiling and a carpet ring
+        for (int k = 0; k < 8; k++) {
+            int u = (int) Math.round(Math.cos(k * Math.PI / 4 + 0.4) * 7), v = (int) Math.round(Math.sin(k * Math.PI / 4 + 0.4) * 7);
+            c.b(u, y + 11, v, "pearlescent_froglight[axis=y]");
+            c.b(u, y + 10, v, "end_rod[facing=down]");
+        }
+        switch (f % 5) {
+            case 0 -> {
+                // where visitors wait: a desk, chairs, a star in a cage of copper
+                for (int v = -3; v <= 3; v++) c.b(-7, y + 1, v, "dark_oak_slab[type=top]");
+                c.b(-7, y + 2, 0, "candle[candles=4,lit=true]");
+                c.b(-7, y + 2, 2, "lectern[facing=" + c.dir(1) + ",has_book=false]");
+                for (int v = -2; v <= 2; v += 2) c.stair(7, y + 1, v, "dark_oak_planks", 1, false);
+            }
+            case 1 -> {
+                // the laboratory: a table with a still on it
+                for (int u = 6; u <= 7; u++) for (int v = -3; v <= 3; v++) c.b(u, y + 1, v, "polished_blackstone_slab[type=top]");
+                for (int v = -3; v <= 3; v += 2) c.b(6 + (v & 2) / 2, y + 2, v, v == 1 ? "candle[candles=2,lit=true]" : "brewing_stand");
+                c.ball(-7, y + 2, 0, 1.6, 1.8, 1.6, "waxed_copper_block");
+                c.b(-7, y + 4, 0, "lightning_rod[facing=up]");
+                c.barrel(-6, y + 1, 4, "library");
+            }
+            case 2 -> {
+                // the enchanting table inside its ring of books
+                c.b(0, y + 1, -7, "enchanting_table");
+                for (int u = -2; u <= 2; u++) for (int v = -9; v <= -5; v++) if (Math.max(Math.abs(u), Math.abs(v + 7)) == 2 && !(v == -5 && Math.abs(u) < 2)) for (int h = 1; h <= 2; h++) c.b(u, y + h, v, "bookshelf");
+                c.b(6, y + 1, 5, "lectern[facing=" + c.dir(2) + ",has_book=false]");
+                c.chest(-7, y + 1, 4, 1, "library");
+            }
+            case 3 -> {
+                // a globe of the world, and charts on the floor
+                c.ball(0, y + 4, -7, 2.4, 2.4, 2.4, "blue_concrete");
+                for (int k = 0; k < 14; k++) {
+                    double a = k * 2.4, h = -1 + k / 7.0;
+                    c.b((int) Math.round(Math.cos(a) * 2 * Math.sqrt(1 - h * h * 0.9)), y + 4 + (int) Math.round(h * 2), -7 + (int) Math.round(Math.sin(a) * 2 * Math.sqrt(1 - h * h * 0.9)), k % 3 == 0 ? "calcite" : "green_concrete");
+                }
+                c.b(0, y + 1, -7, "waxed_copper_block");
+                for (int u = -9; u <= -6; u++) for (int v = -2; v <= 2; v++) c.b(u, y + 1, v, (u + v & 1) == 0 ? "white_carpet" : "light_blue_carpet");
+                c.rack(0, y + 3, 0, 0, "spyglass,compass,clock");
+            }
+            default -> {
+                // the mage's own room
+                c.bed(6, y + 1, -4, 1, "purple");
+                c.bed(6, y + 1, -3, 1, "purple");
+                for (int u = 4; u <= 8; u++) for (int v = 0; v <= 4; v++) c.b(u, y + 1, v, (u + v & 1) == 0 ? "purple_carpet" : "magenta_carpet");
+                c.chest(-7, y + 1, 0, 1, "library");
+                c.stair(-6, y + 1, 4, "dark_oak_planks", 1, false);
+                c.b(-7, y + 1, -3, "ender_chest[facing=" + c.dir(1) + "]");
+            }
+        }
     }
 }

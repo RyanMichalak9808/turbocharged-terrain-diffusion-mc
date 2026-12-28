@@ -18,8 +18,8 @@ final class GStores {
         p.add(GPart.local(p, "depot", DEPOT_U, DEPOT_V, 0, 43, 31, true, GStores::depot));
         GMason.compound(p, "depot", DEPOT_U, DEPOT_V, 0, 44, 32, 10, 2);
         if (deep <= -16) {
-            p.add(GPart.local(p, "storehouses", DEPOT_U, DEPOT_V, 0, -40, -28, 40, 29, false, c -> storehouses(c, deep)));
-            GDeep.hide(p, DEPOT_U, DEPOT_V, 0, -38, -26, 38, 20, deep - 2, deep + 10);
+            p.add(GPart.local(p, "storehouses", DEPOT_U, DEPOT_V, 2, -44, STAIR + deep - STORE - 4, 44, STAIR + 5, false, c -> storehouses(c, deep)));
+            GDeep.hide(p, DEPOT_U, DEPOT_V, 2, -42, STAIR + deep - STORE - 3, 42, STAIR, deep - 2, deep + 10);
         }
         // food
         p.add(GPart.local(p, "food yard", FOOD_U, FOOD_V, 0, 35, 35, true, GStores::food));
@@ -62,6 +62,8 @@ final class GStores {
             k.b(-4, 6, -3, "bookshelf");
             k.b(-3, 6, -3, "bookshelf");
             k.chest(-1, 6, -3, 0, "base");
+            // the clerk's strongbox: the key to the store below
+            k.b(1, 6, -3, "chest[facing=" + k.dir(0) + ",type=single]#key:store");
             k.lamp(0, 4, 0, false, true);
             k.lamp(0, 9, 0, false, true);
         });
@@ -70,11 +72,11 @@ final class GStores {
             GMason.shed(k, 13, "deepslate_tiles", null);
             for (int u = -11; u <= 9; u += 5) GMason.goods(k, u, 1, -3, u + 11);
         });
-        for (int u = -4; u <= 12; u += 8) for (int v = 6; v <= 24; v += 9) if (u != -4 || v != 6) GMason.goods(c, u, 1, v, u + v);
+        for (int u = -4; u <= 12; u += 8) for (int v = 6; v <= 24; v += 9) if (u > 4) GMason.goods(c, u, 1, v, u + v);
         for (int u = -4; u <= 12; u += 8) GMason.goods(c, u, 1, -8, u / 2 + 5);
         // handcarts
         for (int k = 0; k < 3; k++) {
-            int u = 4 + k * 8, v = 4 - 4 * (k % 2);
+            int u = 8 + k * 8, v = 4 - 4 * (k % 2);
             c.box(u, 1, v - 5, u + 2, 1, v - 5, "spruce_planks");
             c.b(u + 1, 2, v - 5, "barrel[facing=up,open=false]#plain");
         }
@@ -83,21 +85,46 @@ final class GStores {
         c.being(-14, 1, 0, "villager:toolsmith");
     }
 
+    /** Where the stair to the storehouses starts in the depot, drawn from the back toward the wall, and how far the store reaches. */
+    private static final int STAIR = -12, STORE = 64;
+
+    /** The way down opens toward the middle of the yard; from its foot a barred gate leads into the kingdom's reserve. */
     private static void storehouses(GCanvas c, int floor) {
-        int m = 20;
-        GMason.mouth(c, 0, m);
-        GMason.cellar(c, -36, -24, 36, m + floor - 1, floor, 8, "@wall");
-        GMason.wayDown(c, 0, m, floor, m + floor - 1, "@wall");
-        int v1 = m + floor - 1;
-        // bays between the pillars, each for one kind of goods
+        int v1 = STAIR + floor - 1, v0 = v1 - STORE;
+        GMason.mouth(c, 0, STAIR);
+        GMason.cellar(c, -40, v0, 40, v1, floor, 8, "@wall");
+        GMason.wayDown(c, 0, STAIR, floor, v1, "@wall");
+        // the gate, with its lock in the middle
+        for (int u = -2; u <= 2; u++) for (int y = 1; y <= 4; y++) c.b(u, floor + y, v1 + 1, u == 0 && y == 2 ? "lodestone" : "iron_bars");
+        // provisions fill the near half, stuffs of every kind the far one: long aisles between rows, a lane through the middle
         int n = 0;
-        for (int u = -34; u <= 30; u += 8) for (int v = -22; v <= v1 - 5; v += 8, n++) {
-            if (Math.abs(u) <= 3 || u == -2) continue;
-            GMason.goods(c, u, floor + 1, v, n);
-            GMason.goods(c, u, floor + 1, v + 2, n);
-            if (n % 5 == 0) c.chest(u + 4, floor + 1, v + 1, 1, "base");
+        for (int u = -38; u <= 34; u += 8) for (int v = v0 + 2; v <= v1 - 5; v += 8, n++) {
+            boolean food = v > v1 - STORE / 2;
+            int kind = food ? new int[]{3, 0, 8, 0}[Math.floorMod(u / 8 + v / 8, 4)] : new int[]{1, 4, 2, 6, 5, 7}[Math.floorMod(u / 8 + v / 8, 6)];
+            GMason.goods(c, u, floor + 1, v, kind);
+            GMason.goods(c, u, floor + 1, v + 2, kind);
+            if (n % 2 == 0) c.chest2(u + 4, floor + 1, v + 1, 1, food ? "farm" : "reserve");
+            else c.barrel(u + 4, floor + 1, v + 1, food ? "armory_food" : "base");
         }
-        for (int v = -24; v <= v1; v++) c.b(0, floor, v, "waxed_cut_copper");
+        // hams and herbs hang over the provisions
+        for (int u = -32; u <= 32; u += 8) for (int v = v1 - 26; v < v1 - 2; v += 8) {
+            c.b(u, floor + 8, v + 4, "stripped_dark_oak_log[axis=" + c.axis('u') + "]");
+            c.b(u, floor + 7, v + 4, "iron_chain[axis=y]");
+            c.b(u, floor + 6, v + 4, n++ % 2 == 0 ? "dried_kelp_block" : "hay_block[axis=y]");
+        }
+        // the best of it at the far end, on a step under lamps
+        for (int u = -9; u <= 9; u++) for (int v = v0; v <= v0 + 3; v++) c.b(u, floor + 1, v, Math.abs(u) == 9 || v == v0 + 3 ? "polished_blackstone_brick_slab[type=bottom]" : "polished_blackstone_bricks");
+        for (int u = -7; u <= 6; u += 3) c.chest2(u + 1, floor + 2, v0, 0, "reserve");
+        for (int v = v0; v <= v1 + 2; v++) for (int u = -1; u <= 1; u++) c.b(u, floor, v, u == 0 ? "waxed_cut_copper" : "polished_deepslate");
+        c.sign(4, 3, STAIR + 4, 0, "KINGDOM RESERVE|the clerk in the|counting house|has the key");
+    }
+
+    static void lock(GPlan p, java.util.List<KLocks.Lock> all) {
+        int floor = p.dig(24);
+        if (floor > -16) return;
+        GCanvas c = new GCanvas(p).at(p.x(DEPOT_U, DEPOT_V), p.F, p.z(DEPOT_U, DEPOT_V), p.gate + 2);
+        int v = STAIR + floor;
+        all.add(KLocks.lock(c, "store", -2, floor + 1, v, 2, floor + 4, v, p.F, 2));
     }
 
     // ---- food ----
@@ -199,7 +226,7 @@ final class GStores {
             c.b(u, 0, v, Math.abs(v) <= 3 && u > 10 ? "@floor" : (Math.floorDiv(u, 5) + Math.floorDiv(v, 5) & 1) == 0 ? "@floor" : "@yard");
         }
         // the hub: a hall where loads are counted, long sheds, bunkers of coal and ore, ingots by the lift
-        GWall.shifted(c, -8, 0, 27, 2, k -> {
+        GWall.shifted(c, -23, 0, 27, 2, k -> {
             GMason.hall(k, 11, 12, 11, "@wall", "waxed_weathered_cut_copper", "red_stained_glass", false);
             GMason.columns(k, 5, 7, 11, 7);
             for (int u = -2; u <= 2; u++) k.b(u, 1, -7, u % 2 == 0 ? "lectern[facing=" + k.dir(0) + ",has_book=false]" : "polished_blackstone");
@@ -229,9 +256,13 @@ final class GStores {
                 for (int y = 1; y <= h; y++) c.b(u0 + u, y, v0 + v, wall ? "@rough" : b == 0 ? "coal_block" : b == 1 ? "raw_iron_block" : "raw_copper_block");
             }
         }
-        // a stack of finished ingots under a grille by the lift
-        for (int u = 0; u < 4; u++) for (int v = 0; v < 3; v++) for (int y = 1; y <= 2 - (u + v) % 2; y++) c.b(12 + u, y, 12 + v, (u + v) % 3 == 0 ? "iron_block" : "waxed_copper_block");
-        lamps(c, new int[]{aside ? 8 : 32, 5}, new int[]{aside ? 8 : 32, -6}, new int[]{48, 6}, new int[]{48, -6}, new int[]{-16, 6}, new int[]{-16, -12}, new int[]{-44, 12}, new int[]{-38, 30}, new int[]{aside ? 14 : 26, aside ? 28 : 18}, new int[]{50, -34}, new int[]{4, -24}, new int[]{-50, -10});
+        // a clear way from the yard's gate to the lift, edged with copper and lamps
+        if (su > -99) {
+            int lu = su + 4, lv = sv + GDeep.LIFT_U, to = lv - 8;
+            for (int u = lu - 3; u <= 33; u++) for (int v = to - 5; v <= to; v++) c.b(u, 0, v, v == to - 5 || u == lu - 3 ? "waxed_cut_copper" : "polished_blackstone_bricks");
+            for (int v = Math.min(to - 5, 0); v <= Math.max(to, 0); v++) for (int u = 28; u <= 33; u++) c.b(u, 0, v, u == 28 || u == 33 ? "waxed_cut_copper" : "polished_blackstone_bricks");
+        }
+        lamps(c, new int[]{aside ? 8 : 36, 5}, new int[]{aside ? 8 : 36, -6}, new int[]{48, 6}, new int[]{48, -6}, new int[]{-16, 6}, new int[]{-16, -12}, new int[]{-44, 12}, new int[]{-38, 30}, new int[]{aside ? 14 : 24, aside ? 28 : 26}, new int[]{50, -34}, new int[]{4, -24}, new int[]{-50, -10});
         c.being(aside ? 6 : 30, 1, 2, "villager:armorer");
         c.being(-12, 1, 8, "villager:toolsmith");
     }

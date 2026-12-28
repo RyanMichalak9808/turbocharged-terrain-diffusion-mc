@@ -39,9 +39,10 @@ final class GDeep {
             hide(p, 0, 0, 0, GPlan.QUARRY_U + GPlan.QUARRY_R, GPlan.QUARRY_V - 4, fu + 4, GPlan.QUARRY_V + 4, to - 2, to + 6);
             // lift and its passage
             GForge.part(p, "forge lift", LIFT_U - 8, liftV - 9, LIFT_U + 8, liftV + 12, true, c -> lift(c, D, liftV));
-            GForge.part(p, "lift passage", LIFT_U - 5, 36, LIFT_U + 5, liftV - 5, false, c -> passage(c, liftV));
+            GForge.part(p, "lift passage", LIFT_U - 10, 36, LIFT_U + 10, liftV - 5, false, c -> passage(c, liftV));
             hideForge(p, LIFT_U - 7, liftV - 7, LIFT_U + 7, liftV + 7, -2, D - 5);
             hideForge(p, LIFT_U - 5, 50, LIFT_U + 5, liftV, -2, 9);
+            hideForge(p, LIFT_U - 10, liftV - HALL - 3, LIFT_U + 10, liftV - 5, -2, 13);
             int fr = p.west(), lu = fu + GPlan.DX[0] + GMason.r(fr, LIFT_U, liftV)[0], lv = fv + GMason.r(fr, LIFT_U, liftV)[1];
             p.lifts.add(new int[]{p.x(lu, lv), p.z(lu, lv), 0, p.forgeFloor, 3});
             tombs(p, low);
@@ -83,7 +84,10 @@ final class GDeep {
         }
         for (int[] e : new int[][]{{0, 6}, {D, 7}}) cab(c, e[0], e[1]);
         // the way out at the bottom, toward the hall
-        for (int v = -9; v <= -5; v++) for (int u = -3; u <= 3; u++) for (int y = 1; y <= 6; y++) if (GCanvas.arch(u, y - 1, 3, 3)) c.e(u, y, v);
+        for (int v = -9; v <= -5; v++) for (int u = -4; u <= 4; u++) for (int y = 1; y <= 9; y++) {
+            if (y < 9 && Math.abs(u) < 4) c.e(u, y, v);
+            else c.b(u, y, v, y == 9 ? "waxed_cut_copper" : y == 5 ? "shroomlight" : "polished_basalt[axis=y]");
+        }
         // headframe: a roof of copper over the winding wheel
         for (int u = -6; u <= 6; u++) for (int v = -6; v <= 6; v++) {
             int m = Math.max(Math.abs(u), Math.abs(v));
@@ -95,16 +99,28 @@ final class GDeep {
             c.b(u, D + 12 + y, 0, "waxed_oxidized_cut_copper");
         }
         c.beam(0, D + 12, -5, 0, D + 12, 5, "stripped_dark_oak_log");
-        // a grille round the top, its gate toward the stair house
+        // a grille round the top, open toward the stair house and toward the middle of the yard
         for (int u = -7; u <= 7; u++) for (int v = -7; v <= 7; v++) {
             int m = Math.max(Math.abs(u), Math.abs(v));
-            if (m != 7 || u < 0 && Math.abs(v) <= 2) continue;
+            if (m != 7 || u < 0 && Math.abs(v) <= 2 || v < 0 && Math.abs(u) <= 2) continue;
             boolean post = (u + v) % 4 == 0 && (Math.abs(u) == 7 && Math.abs(v) == 7 || u % 4 == 3 || v % 4 == 3);
             for (int y = 1; y <= 3; y++) c.b(u, D + y, v, post ? "polished_blackstone_bricks" : "iron_bars");
             if (post) c.lamp(u, D + 4, v, false, false);
         }
-        for (int v = -3; v <= 3; v += 6) for (int y = 1; y <= 5; y++) c.b(-7, D + y, v, y == 5 ? "waxed_cut_copper" : "polished_blackstone");
-        for (int v = -3; v <= 3; v++) c.b(-7, D + 6, v, "polished_blackstone_bricks");
+        for (int o = -3; o <= 3; o++) for (int y = 1; y <= 6; y++) if (Math.abs(o) == 3 || y == 6) {
+            String m = y == 6 ? "polished_blackstone_bricks" : y == 5 ? "waxed_cut_copper" : "polished_blackstone";
+            c.b(-7, D + y, o, m);
+            c.b(o, D + y, -7, m);
+        }
+        // a bell on a post beside each gate calls the cab for whoever stands there
+        for (int k = 0; k < 2; k++) {
+            int u = k == 0 ? -8 : -4, v = k == 0 ? -4 : -8;
+            c.b(u, D, v, "polished_blackstone");
+            c.b(u, D + 1, v, "chiseled_polished_blackstone");
+            c.b(u, D + 2, v, "bell[attachment=floor,facing=" + c.dir(k == 0 ? 3 : 2) + ",powered=false]");
+        }
+        c.sign(-8, D + 3, 3, 3, "CARGO LIFT|to the great forge|ring the bell");
+        c.sign(3, D + 3, -8, 2, "CARGO LIFT|to the great forge|ring the bell");
     }
 
     private static void cab(GCanvas c, int y, int h) {
@@ -124,20 +140,35 @@ final class GDeep {
         c.b(-2, y + 2, 2, "barrel[facing=up,open=false]#plain");
     }
 
-    /** From the lift to the forge: a vaulted way for ore carts. */
+    /** Length of the loading hall before the lower cab. */
+    private static final int HALL = 20;
+
+    /** From the lift to the forge: a wide loading hall before the cab, then a vaulted way for ore carts that opens into the forge. */
     private static void passage(GCanvas c, int liftV) {
-        for (int v = 36; v <= liftV - 5; v++) for (int o = -5; o <= 5; o++) for (int y = -2; y <= 8; y++) {
-            int u = LIFT_U + o;
-            boolean hall = Math.hypot(u, v) <= GPlan.FORGE_R, in = y > 0 && GCanvas.arch(o, y - 1, 3, 3);
-            if (hall) continue;
+        int end = liftV - 5, from = end - HALL;
+        for (int v = 36; v <= end; v++) for (int o = -10; o <= 10; o++) for (int y = -2; y <= 12; y++) {
+            int u = LIFT_U + o, ao = Math.abs(o);
+            if (Math.hypot(u, v) <= GPlan.FORGE_R) continue;
+            boolean room = v >= from && v < end - 2, mouth = v < GPlan.FORGE_R - 2;
+            int half = room ? 8 : 4, high = room ? 10 : 7;
+            // the shaft keeps its own wall
+            if (v >= end - 2 && ao <= 7) continue;
+            boolean in = y > 0 && ao <= half && y <= high - Math.max(0, ao - half + 2);
             if (in) c.e(u, y, v);
-            else c.b(u, y, v, y == 0 && Math.abs(o) <= 3 ? Math.abs(o) == 3 ? "waxed_cut_copper" : "polished_blackstone_bricks" : Math.abs(o) == 4 && y == 3 && v % 8 == 0 ? "shroomlight" : "@black");
+            else if (v >= from - 2 || ao <= 6 && y <= 9) {
+                boolean lamp = y == 4 && ao == half + 1 && v % 6 == 0;
+                c.b(u, y, v, y == 0 && ao <= half ? ao == half ? "waxed_cut_copper" : "polished_blackstone_bricks" : lamp ? "shroomlight" : mouth ? "polished_blackstone" : "@black");
+            }
         }
-        for (int v = GPlan.FORGE_R; v <= liftV - 8; v++) {
+        for (int v = GPlan.FORGE_R; v < end - 4; v++) {
             c.b(LIFT_U - 1, 0, v, "gravel");
             c.b(LIFT_U - 1, 1, v, "rail[shape=" + (c.axis('v') == 'z' ? "north_south" : "east_west") + "]");
         }
-        for (int v = 62; v <= liftV - 14; v += 18) GMason.goods(c, LIFT_U + 1, 1, v, v % 4 == 0 ? 1 : 2);
+        for (int s = -1; s <= 1; s += 2) for (int v = from + 3; v <= end - 6; v += 5) GMason.goods(c, LIFT_U + (s > 0 ? 6 : -8), 1, v, v % 2 == 0 ? 1 : 7);
+        for (int v = from + 5; v < end - 3; v += 8) for (int s = -1; s <= 1; s += 2) {
+            c.chain(LIFT_U + 4 * s, 9, 10, v);
+            c.lamp(LIFT_U + 4 * s, 8, v, false, true);
+        }
     }
 
     // ---- the tombs of the kings ----
