@@ -146,6 +146,11 @@ public class KPiece extends StructurePiece {
             box.setItem(12, KVault.doorKey(KVault.KEYS));
             box.setItem(14, KVault.key(KVault.KEYS));
         }
+        else if (tag.startsWith("key:") && be instanceof net.minecraft.world.Container box) {
+            box.setItem(13, KLocks.key(tag.substring(4), 4));
+            box.setItem(11, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 6));
+            box.setItem(15, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TORCH, 24));
+        }
         else if (tag.equals("royal") && be instanceof net.minecraft.world.level.block.entity.vault.VaultBlockEntity vault) KVault.configure(vault);
         else if (tag.startsWith("spawner:") && be instanceof net.minecraft.world.level.block.entity.SpawnerBlockEntity spawner) {
             spawner.setEntityId(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(net.minecraft.resources.Identifier.withDefaultNamespace(tag.substring(8))), rnd);
@@ -154,6 +159,7 @@ public class KPiece extends StructurePiece {
             for (int i = 0; i < items.length && i < shelf.getContainerSize(); i++) shelf.setItem(i, new net.minecraft.world.item.ItemStack(
                     net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.withDefaultNamespace(items[i]))));
         } else if (tag.startsWith("history:")) KHistory.fill(be, tag.substring(8));
+        else if (tag.startsWith("sign:") && be != null) KSigns.write(be, level.registryAccess(), tag.substring(5));
         else if (tag.startsWith("ledger:") && be instanceof net.minecraft.world.level.block.entity.LecternBlockEntity lectern) lectern.setBook(KVault.ledger(tag.substring(7)));
     }
 

@@ -368,18 +368,30 @@ final class GQuarry {
             c.b(6, f, v, "gravel");
             c.b(6, f + 1, v, "rail[shape=" + (c.axis('v') == 'z' ? "north_south" : "east_west") + "]");
         }
-        for (int[] t : new int[][]{{-6, -8}, {-18, 2}, {-4, 10}}) {
-            if (c.ground(t[0] - 4, t[1]) != f || c.ground(t[0] + 4, t[1]) != f) continue;
+        // rows of tents round their fires, wherever the floor of the pit is wide enough
+        int n = 0;
+        for (int[] t : new int[][]{{-6, -8}, {-18, 2}, {-4, 10}, {-16, -10}, {-28, -8}, {-28, 4}, {-14, 13}, {-6, -22}, {-18, -22}, {-30, -20}, {-40, -14}, {-16, -34}, {-28, -32}, {14, -8}, {14, 4}, {-40, 0}}) {
+            boolean level = true;
+            for (int u = -4; u <= 4 && level; u += 2) for (int v = -4; v <= 7 && level; v++) level = c.ground(t[0] + u, t[1] + v) == f;
+            if (!level) continue;
+            String[] cloth = n % 3 == 0 ? new String[]{"white_wool", "light_gray_wool"} : n % 3 == 1 ? new String[]{"brown_wool", "white_wool"} : new String[]{"gray_wool", "light_gray_wool"};
+            for (int v = -4; v <= 7; v++) for (int u = -4; u <= 4; u++) for (int y = 1; y <= 4; y++) c.e(t[0] + u, f + y, t[1] + v);
             for (int v = 0; v <= 6; v++) for (int u = -3; u <= 3; u++) {
                 int h = 4 - Math.abs(u);
-                c.b(t[0] + u, f + h, t[1] + v, (v & 1) == 0 ? "white_wool" : "light_gray_wool");
-                for (int y = 1; y < h; y++) c.e(t[0] + u, f + y, t[1] + v);
+                c.b(t[0] + u, f + h, t[1] + v, v == 6 && h > 1 || (v & 1) == 0 ? cloth[0] : cloth[1]);
+                for (int y = 1; y < h; y++) if (v == 6) c.b(t[0] + u, f + y, t[1] + v, cloth[0]);
                 c.b(t[0] + u, f, t[1] + v, "packed_mud");
             }
-            c.bed(t[0] - 1, f + 1, t[1] + 4, 0, "gray");
-            c.barrel(t[0] + 1, f + 1, t[1] + 5, "quarry");
-            c.b(t[0], f + 1, t[1] - 3, "campfire[lit=true,signal_fire=false,facing=" + c.dir(0) + "]");
+            for (int s = -1; s <= 1; s += 2) c.bed(t[0] + s, f + 1, t[1] + 4, 0, n % 2 == 0 ? "gray" : "brown");
+            c.lamp(t[0], f + 3, t[1] + 3, false, true);
+            if (n % 2 == 0) c.barrel(t[0] + 1, f + 1, t[1] + 2, "quarry");
+            else c.b(t[0] - 1, f + 1, t[1] + 2, n % 4 == 1 ? "crafting_table" : "stonecutter[facing=" + c.dir(1) + "]");
+            c.b(t[0], f + 1, t[1] - 3, n % 2 == 0 ? "campfire[lit=true,signal_fire=false,facing=" + c.dir(0) + "]" : "stripped_spruce_log[axis=" + c.axis('u') + "]");
+            n++;
         }
+        // the foreman's chest with the key to the tunnel's gate
+        c.b(0, f + 1, -14, "chest[facing=" + c.dir(0) + ",type=single]#key:quarry");
+        c.b(-1, f + 1, -14, "crafting_table");
         c.chest(-2, f + 1, -14, 0, "quarry");
         c.being(2, f + 1, -10, "villager:mason");
         c.being(-14, f + 1, 0, "villager:toolsmith");

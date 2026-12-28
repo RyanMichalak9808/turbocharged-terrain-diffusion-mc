@@ -35,8 +35,8 @@ final class GWall {
             int tu = (int) Math.round(Math.sin(a) * R), tv = (int) Math.round(Math.cos(a) * R), n = k;
             p.add(GPart.local(p, great ? "great watchtower" : "wall tower", tu, tv, 0, 24, 24, false, c -> tower(c, tu, tv, great, n)));
         }
-        p.add(GPart.local(p, "great gate", 0, R, 0, -GATE_U - 6, -30, GATE_U + 6, 44, false, GWall::gate));
-        p.add(GPart.local(p, "inner gate", 0, R, 0, -36, -INNER - 12, 36, -14, false, GWall::inner));
+        p.add(GPart.local(p, "great gate", 0, R, 0, -GATE_U - 6, -30, GATE_U + 6, 72, false, GGate::gate));
+        p.add(GPart.local(p, "inner gate", 0, R, 0, -36, -GGate.INNER - 16, 36, -14, false, GGate::inner));
         // lone watchtowers on the open ground
         int[][] posts = {{326, 96}, {-352, 214}, {356, -170}, {-70, -404}, {-372, -96}, {300, 300}};
         for (int[] t : posts) p.add(GPart.local(p, "watchtower", t[0], t[1], 0, 12, 12, true, c -> outpost(c)));
@@ -62,6 +62,9 @@ final class GWall {
         }
     }
 
+    /** Half the thickness of the reinforced heart of the wall that no pick gets through: three blocks in all. */
+    static final double CORE = 1.5;
+
     /** Bays per full circle; each bay is a buttress and a recessed blind arch. */
     static final int BAYS = 288;
 
@@ -75,7 +78,7 @@ final class GWall {
         int g = c.ground(u, v);
         int id = (int) Math.floor(d);
         double foot = d > 0 ? 1.0 : 0.6;
-        for (int y = g - 2; y <= W; y++) {
+        for (int y = g - 6; y <= W; y++) {
             double batter = foot * 4 * Math.max(0, 1 - Math.max(0, y) / 16.0);
             double out = OUT + batter + (pier ? 2 : 0), in = IN - batter - (pier ? 1.5 : 0);
             if (d > out || d < in) continue;
@@ -87,6 +90,7 @@ final class GWall {
             boolean slit = !pier && Math.abs(off) < 1.1 && y > 18 && y < 25 && (d > OUT - 1.9 && d <= OUT - 0.8 || d < IN + 1.9 && d >= IN + 0.8);
             if (slit) m = d > 0 ? y == 18 || y == 24 ? "polished_blackstone" : "sea_lantern" : "shroomlight";
             if (pier && Math.abs(t - 1.5) < 0.6 && (y == 9 || y == 10) && (d > out - 1.1 || d < in + 1.1)) m = d > 0 ? "sea_lantern" : "shroomlight";
+            if (Math.abs(d) <= CORE && y < W - 1) m = "reinforced_deepslate";
             c.b(u, y, v, m);
         }
         // walkway and parapets on corbels
@@ -126,9 +130,31 @@ final class GWall {
         return 6.5 * t * t;
     }
 
-    /** The floor of the room a height is in: every eight blocks, with the walkway and the fighting deck among them. */
-    private static int storey(int y) {
-        return y >= W ? W + (y - W) / 8 * 8 : Math.min(24, Math.floorDiv(y, 8) * 8);
+    /** The floor of the room a height is in: the ground floor is ten blocks high, all others eight, with the walkway and the fighting deck among them. */
+    static int storey(int y) {
+        return y < 10 ? 0 : 10 + (y - 10) / 8 * 8;
+    }
+
+    /** The stair of a tower from the ground to {@code last}: one full turn to every floor, so that it is level with each of them on the same side. */
+    static void stairwell(GCanvas c, int cu, double core, int last, double turn) {
+        c.spiral(cu, 0, 1.1, core, 0, 10, 10, turn, "polished_tuff");
+        c.spiral(cu, 0, 1.1, core, 10, last, 8, turn, "polished_tuff");
+        // a lantern under the middle step of every turn, high over the flight below
+        int u = cu + (int) Math.round(-2.4 * Math.cos(turn * 2 * Math.PI)), v = (int) Math.round(-2.4 * Math.sin(turn * 2 * Math.PI));
+        for (int y = 0; y < last; y = y == 0 ? 10 : y + 8) {
+            int step = y + (y == 0 ? 5 : 4) + 1;
+            for (int k = 0; k <= 1; k++) if (c.full(u, step - k, v)) {
+                c.b(u, step - k, v, "polished_tuff_slab[type=double]");
+                c.lamp(u, step - k - 1, v, false, true);
+                break;
+            }
+        }
+    }
+
+    /** Whether a point of the wall round a stair is in the doorway on the side where the stair is level with the floors. */
+    static boolean landing(int u, int v, double turn) {
+        double cos = Math.cos(turn * 2 * Math.PI), sin = Math.sin(turn * 2 * Math.PI);
+        return u * cos + v * sin > 0 && Math.abs(-u * sin + v * cos) <= 1.3;
     }
 
     /**
@@ -138,7 +164,7 @@ final class GWall {
      */
     static void tower(GCanvas c, int tu, int tv, boolean great, int n) {
         double R = great ? GR : TR, core = great ? 5.4 : 3.9;
-        double back = Math.atan2(-tv, -tu);
+        double back = Math.atan2(-tv, -tu), turn = Math.atan2(-tu, tv) / (2 * Math.PI);
         int g = c.ground(0, 0), ri = (int) Math.floor(R + 7), low = 400;
         for (int u = -ri; u <= ri; u++) for (int v = -ri; v <= ri; v++) if (Math.hypot(u, v) <= R + 1) low = Math.min(low, c.roof(u, v));
         int top = Math.max(DECK + 5, low - 6);
@@ -163,8 +189,8 @@ final class GWall {
                         continue;
                     }
                     if (wallCore) {
-                        // doors from the stair to every room, one on each side
-                        boolean way = storey >= 1 && storey <= 3 && Math.min(Math.abs(u), Math.abs(v)) <= 1 && storey(y) < top - 5;
+                        // a door from the stair to every room, where the stair is level with the floor
+                        boolean way = storey >= 1 && storey <= 3 && landing(u, v, turn) && storey(y) < top - 5;
                         if (way) c.e(u, y, v);
                         else c.b(u, y, v, storey == 0 ? "polished_tuff" : "@wall");
                         continue;
@@ -181,6 +207,7 @@ final class GWall {
                 boolean window = y > 6 && y < Math.min(top - 2, roof - 4) && storey >= 3 && storey <= 6 && Math.abs(slit - Math.rint(slit)) < (great ? 0.07 : 0.09) && along > 0.4;
                 if (y <= top && (door || pass || deck)) c.e(u, y, v);
                 else if (window) c.b(u, y, v, d > R - 1.6 ? (rel < 1.2 ? "orange_stained_glass" : "light_blue_stained_glass") : rel < 1.2 ? "shroomlight" : "sea_lantern");
+                else if (y <= DECK && d > R - 1.7 && d <= R - 0.8) c.b(u, y, v, "reinforced_deepslate");
                 else c.b(u, y, v, y <= 0 ? "@floor" : y > top + 1 && d > R - 1 + rough ? "@wild" : y % 24 == 0 ? "polished_tuff" : y % 24 == 23 ? "chiseled_tuff_bricks" : y < 5 ? "@rough" : y > top - 5 ? "@rough" : "@wall");
             }
             // into the rock itself, however far above the measured roof it is
@@ -189,32 +216,19 @@ final class GWall {
         // the stair winds from the ground through the walkway level and the deck to the lookout
         double ri2 = core;
         c.ring(0, 1, top - 1, 0, -1, 1.1, "polished_blackstone_bricks");
-        double turn = Math.atan2(-tu, tv) / (2 * Math.PI);
-        // one full turn is a whole number of blocks and the walkway level is reached exactly at the passage
-        c.spiral(0, 0, 1.1, ri2, 0, W, W / 4.0, turn, "polished_tuff");
+        int last = DECK + (top - 6 - DECK) / 8 * 8;
+        stairwell(c, 0, ri2, last, turn);
         landing(c, 0, 0, ri2, W, turn);
         passage(c, R, core, back);
-        double in2 = core;
-        c.spiral(0, 0, 1.1, in2, W, DECK, 8, turn, "polished_tuff");
         landing(c, 0, 0, ri2, DECK, turn);
-        int last = DECK + (top - 6 - DECK) / 8 * 8;
-        if (last > DECK) {
-            c.spiral(0, 0, 1.1, in2, DECK, last, 8, turn, "polished_tuff");
-            landing(c, 0, 0, ri2, last, turn);
-        }
-        for (int y = 0, k = 0; y < top - 5; y = y == 24 ? W : y + 8, k++) {
+        if (last > DECK) landing(c, 0, 0, ri2, last, turn);
+        for (int y = 0, k = 0; y < top - 5; y = storey(y + 10), k++) {
             int level = y;
-            quarters(c, y, core + 1.3, R - 2.6, y == 0 || y == W ? GUARD : k + n, Math.min(y == 24 ? W - 24 : 8, top + 1 - y), n, (u, v) -> {
+            quarters(c, y, core + 1.3, R - 2.6, y == 0 || y == W ? GUARD : k + n, Math.min(y == 0 ? 10 : 8, top + 1 - y), n, (u, v) -> {
                 // the ways through: to the city, along the wall, out to the deck
                 double in = u * Math.cos(back) + v * Math.sin(back), side = Math.abs(-u * Math.sin(back) + v * Math.cos(back));
                 return level == 0 ? in < 0 || side > 3 : level == W ? Math.abs(in) > 3 : level != DECK || side > 3;
             });
-        }
-        for (int y = 5; y < last - 2; y += 6) {
-            int k = y / 6 & 3;
-            if (y + 4 == W || y + 3 == W || y + 4 == DECK || y + 3 == DECK) continue;
-            c.lamp(new int[]{1, 0, -1, 0}[k] * 2, y + 3, new int[]{0, 1, 0, -1}[k] * 2, true, true);
-            c.b(new int[]{1, 0, -1, 0}[k] * 2, y + 4, new int[]{0, 1, 0, -1}[k] * 2, "polished_blackstone_brick_slab[type=top]");
         }
         fighting(c, R, DECK, great ? 12 : 8);
         // a guard's chest on the walkway landing
@@ -238,14 +252,14 @@ final class GWall {
     }
 
     /** The room where the watch stands, on the ground floor and at the walkway; the other kinds of rooms are numbered from 0. */
-    private static final int GUARD = 100, ROOMS = 8;
+    static final int GUARD = 100, ROOMS = 8;
     private static final String[] COLOURS = {"red", "blue", "green", "gray", "purple", "cyan"};
 
     /**
      * One floor of a tower, {@code h} blocks high, in a ring round the stair: everything stands along the outer wall, so that
      * there is always a way round. {@code free} says where the floor is not needed for a way through.
      */
-    private static void quarters(GCanvas c, int y, double in, double out, int kind, int h, int tower, java.util.function.BiPredicate<Integer, Integer> free) {
+    static void quarters(GCanvas c, int y, double in, double out, int kind, int h, int tower, java.util.function.BiPredicate<Integer, Integer> free) {
         int r = (int) Math.ceil(out), room = kind == GUARD ? GUARD : Math.floorMod(kind, ROOMS);
         String colour = COLOURS[Math.floorMod(tower, COLOURS.length)];
         java.util.List<int[]> wall = new java.util.ArrayList<>();
@@ -350,12 +364,12 @@ final class GWall {
         }
     }
 
-    private static String rack(GCanvas c, int faces, String items) {
+    static String rack(GCanvas c, int faces, String items) {
         return "dark_oak_shelf[facing=" + c.dir(faces) + "]#rack:" + items;
     }
 
     /** The lowest roof over a spot and the blocks round it. */
-    private static int roofOver(GCanvas c, int u, int v) {
+    static int roofOver(GCanvas c, int u, int v) {
         int low = 400;
         for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) low = Math.min(low, c.roof(u + a, v + b));
         return low;
@@ -430,7 +444,7 @@ final class GWall {
         sector(c, cu, cv, 1.1, r, y, turn, 0.56);
     }
 
-    private static void sector(GCanvas c, int cu, int cv, double in, double out, int y, double turn, double part) {
+    static void sector(GCanvas c, int cu, int cv, double in, double out, int y, double turn, double part) {
         int k = (int) Math.ceil(out);
         for (int u = -k; u <= k; u++) for (int v = -k; v <= k; v++) {
             double d = Math.hypot(u, v), a = Math.atan2(v, u) / (2 * Math.PI) - turn;
@@ -501,278 +515,6 @@ final class GWall {
         }
     }
 
-    // ---- the great gate ----
-
-    /** Local frame: origin in the middle of the gate passage, forward is out of the kingdom. */
-    static void gate(GCanvas c) {
-        int H = 58;
-        // ground and moat walls under the bridge
-        for (int u = -GATE_U; u <= GATE_U; u++) for (int v = -13; v <= 13; v++) {
-            for (int y = -3; y <= 0; y++) c.b(u, y, v, y == 0 ? "@floor" : "@rough");
-        }
-        // curtain between the ring wall and the twin towers, with the walkway passing through
-        for (int s = -1; s <= 1; s += 2) for (int u = 42; u <= GATE_U; u++) for (int v = -9; v <= 9; v++) {
-            double d = Math.hypot(u, c.p.Rw + v) - c.p.Rw;
-            for (int y = 1; y <= W; y++) if (d >= IN - 1 && d <= OUT + 1) c.b(s * u, y, v, y == 16 || y == 31 ? "polished_tuff" : "@wall");
-            if (d >= IN - 2 && d <= OUT + 3) {
-                c.b(s * u, W, v, "polished_deepslate");
-                for (int y = W + 1; y <= W + 5; y++) c.e(s * u, y, v);
-                if (d > OUT + 1.5) {
-                    c.b(s * u, W + 1, v, "deepslate_bricks");
-                    if (u % 5 < 3) c.b(s * u, W + 2, v, "deepslate_bricks");
-                } else if (d < IN - 0.9) c.b(s * u, W + 1, v, "deepslate_brick_wall");
-            }
-        }
-        body(c, H);
-        for (int s = -1; s <= 1; s += 2) gateTower(c, s * TOWER_U, s);
-        bridge(c);
-        relief(c, H);
-        // standards on the towers, outside and inside
-        for (int s = -1; s <= 1; s += 2) {
-            for (int o = -1; o <= 1; o += 2) standard(c, s * TOWER_U + o * 6, 46, 19, 1, s * o < 0);
-        }
-    }
-
-    /** The block between the towers: passage, portcullis, guard hall at walkway level, fighting roof. */
-    private static void body(GCanvas c, int H) {
-        for (int u = -13; u <= 13; u++) for (int v = -11; v <= 11; v++) for (int y = 1; y <= H - 8; y++) {
-            boolean passage = GCanvas.arch(u, y - 1, 7, 14);
-            boolean frame = !passage && GCanvas.arch(u, y - 1, 9, 14);
-            if (passage) {
-                c.e(u, y, v);
-                continue;
-            }
-            // stepped recess around the arch on both faces
-            if (Math.abs(v) == 11 && frame) {
-                c.e(u, y, v);
-                continue;
-            }
-            if (y > W && y < H - 10 && Math.abs(v) <= 8 && Math.abs(u) <= 13) {
-                c.e(u, y, v);
-                continue;
-            }
-            boolean win = y > W + 2 && y < W + 9 && Math.abs(v) >= 9 && Math.abs(u) % 5 == 2 && Math.abs(u) < 11;
-            String m = frame && Math.abs(v) >= 9 ? (Math.floorMod(y + Math.abs(u), 4) == 0 ? "gilded_blackstone" : "polished_blackstone_bricks")
-                    : win ? "light_blue_stained_glass" : y == W ? "@floor" : y == 31 || y == H - 9 ? "polished_tuff" : "@wall";
-            c.b(u, y, v, m);
-        }
-        // raised portcullises at both ends and the great leaves, folded back
-        for (int v : new int[]{-8, 8}) for (int u = -7; u <= 7; u++) for (int y = 16; y <= 28; y++) {
-            if (!GCanvas.arch(u, y - 1, 7, 14)) continue;
-            boolean bar = u % 2 == 0 || y % 3 == 0;
-            if (y == 16 ? u % 2 == 0 : bar) c.b(u, y, v, y == 16 ? "lightning_rod[facing=down]" : "waxed_oxidized_copper_grate");
-        }
-        for (int s = -1; s <= 1; s += 2) for (int v = -18; v <= -12; v++) for (int y = 1; y <= 21 - (v + 18) / 3; y++) {
-            c.b(s * 8, y, v, y % 5 == 0 || v == -12 || v == -18 ? "waxed_oxidized_cut_copper" : "dark_oak_planks");
-        }
-        // passage light and murder holes
-        for (int v = -5; v <= 5; v += 5) {
-            c.chain(0, 21, 25, v);
-            for (int[] o : new int[][]{{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}}) c.b(o[0], 20, v + o[1], o[0] == 0 && o[1] == 0 ? "waxed_oxidized_cut_copper" : "dark_oak_fence");
-            for (int[] o : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) c.lamp(o[0], 19, v + o[1], true, true);
-        }
-        // guard hall: tables, racks, the windlass of the portcullis
-        for (int s = -1; s <= 1; s += 2) {
-            c.rack(s * 6, W + 2, -8, 0, "iron_sword,iron_spear,iron_axe");
-            c.rack(s * 8, W + 2, -8, 0, "crossbow,iron_sword,bow");
-            c.box(s * 4, W + 1, 5, s * 7, W + 1, 6, "dark_oak_slab[type=top]");
-            c.b(s * 5, W + 2, 5, "candle[candles=3,lit=true]");
-            c.beam(s * 2, W + 3, 7, s * 6, W + 3, 7, "stripped_dark_oak_log");
-            c.chain(s * 3, W + 1, W + 2, 7);
-            c.chain(s * 6, W + 1, W + 2, 7);
-            c.lamp(s * 6, H - 11, 0, true, true);
-            c.lamp(s * 2, H - 11, 0, true, true);
-        }
-        c.chest(0, W + 1, -7, 0, "watch");
-        c.being(3, W + 1, 0, "city_guard");
-        // roof deck, reached from the tower stairs
-        int t = H - 8;
-        for (int u = -13; u <= 13; u++) for (int v = -13; v <= 13; v++) {
-            c.b(u, t, v, "@floor");
-            if (Math.abs(v) >= 12) {
-                if (Math.abs(v) == 13) c.b(u, t - 1, v, P.slab("deepslate_bricks", true));
-                else c.b(u, t - 1, v, "deepslate_bricks");
-            }
-            for (int y = t + 1; y <= t + 4; y++) c.e(u, y, v);
-            if (Math.abs(v) == 13) {
-                c.b(u, t + 1, v, "deepslate_bricks");
-                if (Math.floorMod(u, 4) < 2) {
-                    c.b(u, t + 2, v, "deepslate_bricks");
-                    c.b(u, t + 3, v, "polished_blackstone_brick_slab[type=bottom]");
-                }
-            }
-        }
-        bowl(c, 0, t + 3, 0, 5.4, 8);
-        c.ring(0, t + 1, t + 1, 0, -1, 3, "@black");
-    }
-
-    /** Middle line of the twin towers, and the distance of the inner gate behind the great one. */
-    static final int TOWER_U = 27, INNER = 58;
-
-    /**
-     * One of the twin towers: 35 blocks across, bastion below and pillar of the cavern above, with a guard room, an armory, a
-     * mess, bunks and arrow slits over the road on floors of their own round the stair.
-     */
-    private static void gateTower(GCanvas c, int cu, int s) {
-        double R = 17, core = 5.4;
-        int low = 400;
-        for (int u = -17; u <= 17; u++) for (int v = -17; v <= 17; v++) if (Math.hypot(u, v) <= 17) low = Math.min(low, c.roof(cu + u, v));
-        int top = Math.max(DECK + 5, low - 6);
-        for (int u = -25; u <= 25; u++) for (int v = -25; v <= 25; v++) {
-            double d = Math.hypot(u, v), a = Math.atan2(v, u);
-            if (d > 24.5) continue;
-            int roof = c.roof(cu + u, v);
-            boolean reached = false;
-            double f = a * 8 / Math.PI, rib = Math.abs(f - Math.rint(f)) * d;
-            for (int y = -2; y <= Math.max(roof, top + 1); y++) {
-                double out = R + 4 * Math.max(0, 1 - Math.max(0, y) / 18.0) + (rib < 1.4 && y < DECK - 4 ? 1.3 : 0) + (y > DECK + 6 ? flare(roof - y) + 1.6 * (c.p.n2((c.x(cu + u, v) + y) / 4.0, (c.z(cu + u, v) - y) / 4.0, 151) - 0.5) : 0);
-                if (d > out) continue;
-                if (Math.abs(cu + u) <= 9 && y >= 1 && y < 30 || Math.abs(cu + u) <= 7) continue;  // never into the passage or its frame
-                reached = y >= roof - 1;
-                int storey = Math.floorMod(y, 12);
-                boolean shell = d > R - 3, wallCore = d > core && d <= core + 1.3;
-                if (!shell && y > 0 && y <= top) {
-                    boolean way = storey >= 1 && storey <= 3 && Math.min(Math.abs(u), Math.abs(v)) <= 1 && y < top - 3;
-                    if (wallCore && !way) c.b(cu + u, y, v, storey == 0 ? "polished_tuff" : "@wall");
-                    else if (d > core && storey == 0 && y < top - 4 && y != W) c.b(cu + u, y, v, "@floor");
-                    else c.e(cu + u, y, v);
-                    continue;
-                }
-                boolean door = v < 0 && y >= 1 && GCanvas.arch(u, y - 1, 1.6, 3);
-                boolean pass = y > W && y < W + 7 && GCanvas.arch(v, y - W - 1, 1.4, 2);
-                boolean rear = v < 0 && y > W && y < W + 7 && GCanvas.arch(u, y - W - 1, 1.4, 2);
-                boolean deck = y > DECK && y < DECK + 6 && GCanvas.arch(u, y - DECK - 1, 1.1, 2);
-                double slit = a * 6 / Math.PI + 0.5;
-                boolean window = y > 8 && y < Math.min(top - 2, roof - 4) && storey >= 3 && storey <= 8 && Math.abs(slit - Math.rint(slit)) < 0.06;
-                if (y <= top && (door || pass || rear || deck)) c.e(cu + u, y, v);
-                else if (window) {
-                    c.b(cu + u, y, v, d > R - 1.6 ? (v < 0 ? "orange_stained_glass" : "light_blue_stained_glass") : v < 0 ? "shroomlight" : "sea_lantern");
-                } else c.b(cu + u, y, v, y <= 0 ? "@floor" : y > top + 1 && d > R - 1 ? "@wild" : rib < 1.4 && y < DECK - 4 && d > R - 1 ? "polished_blackstone_bricks" : y % 24 == 23 ? "polished_tuff" : y % 24 == 22 ? "chiseled_deepslate" : "@wall");
-            }
-            if (reached) c.up(c.x(cu + u, v), c.y(Math.max(roof, top + 1)), c.z(cu + u, v), "deepslate");
-        }
-        double turn = s > 0 ? 0 : 0.5;
-        int last = DECK + (top - 6 - DECK) / 8 * 8;
-        c.ring(cu, 1, top - 1, 0, -1, 1.1, "polished_blackstone_bricks");
-        c.spiral(cu, 0, 1.1, core, 0, W, W / 4.0, turn, "polished_tuff");
-        landing(c, cu, 0, core, W, turn);
-        // the walkway level is one open floor round the stair: here the ways from the wall, the guard hall and the inner yard meet
-        c.ring(cu, W, W, 0, core, R - 3, "@floor");
-        c.ring(cu, W - 1, W - 1, 0, core + 1.3, R - 3, "deepslate_bricks");
-        c.ring(cu, W + 1, W + 2, 0, core, R - 3, "minecraft:air");
-        c.ring(cu, W + 3, W + 5, 0, core + 1.3, R - 3, "minecraft:air");
-        for (int k = 0; k < 4; k++) for (int o = -1; o <= 1; o++) for (int r = 5; r <= 7; r++) c.e(cu + GPlan.DX[k] * r + GPlan.DZ[k] * o, W + 3, GPlan.DZ[k] * r + GPlan.DX[k] * o);
-        c.spiral(cu, 0, 1.1, core, W, DECK, 8, turn, "polished_tuff");
-        landing(c, cu, 0, core, DECK, turn);
-        if (last > DECK) {
-            c.spiral(cu, 0, 1.1, core, DECK, last, 8, turn, "polished_tuff");
-            landing(c, cu, 0, core, last, turn);
-        }
-        shifted(c, cu, 0, k -> {
-            for (int y = 0; y < Math.min(DECK, top - 14); y += 12) if (y != 24 && y != 36) quarters(k, y, core + 1.3, R - 3, y / 12 + (s > 0 ? 0 : 1), 12, s + 1, (u, v) -> Math.min(Math.abs(u), Math.abs(v)) > 2);
-            fighting(k, R, DECK, 14);
-        });
-        for (int y = 8; y < last - 2; y += 8) if (Math.abs(y - W) > 2 && Math.abs(y + 1 - DECK) > 1) {
-            c.b(cu, y + 1, 2, "polished_blackstone_brick_slab[type=top]");
-            c.lamp(cu, y, 2, true, true);
-        }
-    }
-
-    // ---- the second gate ----
-
-    /**
-     * The inner gate and the yard before it: whoever forces the great gate stands between walls as high as the ring wall, under
-     * walkways on both sides, before a second passage. The leaves stand open. Same origin as the great gate.
-     */
-    private static void inner(GCanvas c) {
-        for (int s = -1; s <= 1; s += 2) for (int v = -INNER; v <= -14; v++) for (int o = -3; o <= 3; o++) {
-            int u = s * (27 + o), k = Math.floorMod(v, 8);
-            if (Math.hypot(27 + o - TOWER_U, v) < 17) continue;
-            boolean pier = k < 2;
-            c.leg(u, 0, v, "@rough");
-            for (int y = 0; y <= W; y++) {
-                boolean slit = !pier && k == 5 && (o == -3 || o == 3) && (y > 7 && y < 12 || y > 19 && y < 24);
-                boolean niche = !pier && o == -3 && y > 3 && y < 28 && GCanvas.arch(k - 4.5, y - 4, 2.6, 18);
-                if (niche && !slit) continue;
-                c.b(u, y, v, slit ? o < 0 ? "polished_blackstone" : "shroomlight" : y == W ? "@floor" : y == 16 || y == 31 ? "polished_tuff" : y < 4 ? "@rough" : "@wall");
-            }
-            for (int y = 1; y <= 4; y++) c.e(u, W + y, v);
-            if (Math.abs(o) == 3) {
-                c.b(u, W + 1, v, "deepslate_bricks");
-                if (o == -3 && k % 4 < 2) c.b(u, W + 2, v, "deepslate_bricks");
-                if (k == 0) c.lamp(u, W + (o == -3 ? 3 : 2), v, true, false);
-            }
-        }
-        // paving of the yard
-        for (int v = -INNER + 6; v <= -14; v++) for (int u = -23; u <= 23; u++) {
-            if (Math.abs(u) > 10) c.b(u, 0, v, (Math.floorDiv(u, 4) + Math.floorDiv(v, 4) & 1) == 0 ? "polished_deepslate" : "@floor");
-        }
-        int H = 52;
-        for (int u = -31; u <= 31; u++) for (int v = -INNER - 8; v <= -INNER + 6; v++) {
-            int w = v + INNER + 1, au = Math.abs(u);
-            double d = Math.hypot(au - 20, w);
-            boolean tower = d <= 9.4, body = au <= 20 && Math.abs(w) <= 6, wing = au > 20 && Math.abs(w) <= 4;
-            if (!tower && !body && !wing) continue;
-            c.leg(u, 0, v, "@rough");
-            int h = tower ? H : wing ? W : 44;
-            for (int y = 0; y <= h; y++) {
-                boolean way = y > 0 && GCanvas.arch(u, y - 1, 7, 12);
-                boolean frame = !way && y > 0 && GCanvas.arch(u, y - 1, 9, 12) && Math.abs(w) == 6;
-                boolean hall = !tower && body && y > W && y < 42 && Math.abs(w) <= 4;
-                boolean inside = tower && d < 6.8 && y > 0 && y < h && y != W && !(au < 11 && y < 26);
-                boolean pass = y > W && y < W + 5 && Math.abs(w) <= 1 && au > 8;
-                if (way || hall || inside || pass) {
-                    c.e(u, y, v);
-                    continue;
-                }
-                boolean slit = tower && y % 12 >= 4 && y % 12 <= 7 && (Math.abs(au - 20) < 1) && d > 7;
-                c.b(u, y, v, y == 0 ? "@floor" : frame ? "polished_blackstone_bricks" : slit ? "light_blue_stained_glass" : y == W ? "@floor" : y == 31 || y == h - 1 ? "polished_tuff" : y % 16 == 14 && tower ? "chiseled_deepslate" : "@wall");
-            }
-            boolean rim = tower ? d > 8.2 : body && Math.abs(w) == 6 || wing && Math.abs(w) == 4;
-            for (int y = h + 1; y <= h + 4; y++) c.e(u, y, v);
-            if (rim) {
-                c.b(u, h + 1, v, "deepslate_bricks");
-                if ((u + v & 3) < 2) c.b(u, h + 2, v, "polished_blackstone_brick_slab[type=bottom]");
-            }
-        }
-        for (int s = -1; s <= 1; s += 2) {
-            int tu = s * 20, tv = -INNER - 1, side = s;
-            double turn = 0.25;
-            for (int y = 1; y <= 4; y++) for (int o = -1; o <= 1; o++) for (int k = 6; k <= 10; k++) c.e(tu + o, y, tv - k);
-            c.ring(tu, 1, H - 1, tv, -1, 1.1, "polished_blackstone_bricks");
-            c.spiral(tu, tv, 1.1, 5, 0, W, W / 4.0, turn, "polished_tuff");
-            c.ring(tu, W, W, tv, 5, 6.8, "@floor");
-            landing(c, tu, tv, 6.8, W, turn);
-            c.spiral(tu, tv, 1.1, 5, W, H, 9, turn, "polished_tuff");
-            sector(c, tu, tv, 1.1, 6.8, H, turn, 0.52);
-            c.ring(tu, H, H, tv, 5, 7, "@floor");
-            for (int y = 9; y < H - 3; y += 9) if (Math.abs(y - W) > 3) {
-                c.b(tu, y + 1, tv + 2, "polished_blackstone_brick_slab[type=top]");
-                c.lamp(tu, y, tv + 2, true, true);
-            }
-            for (int o = 0; o < 4; o++) {
-                int bu = tu + (o < 2 ? 6 : -6), bv = tv + (o % 2 == 0 ? 6 : -6);
-                c.b(bu, H, bv, "polished_blackstone_bricks");
-                c.b(bu, H + 1, bv, "chiseled_polished_blackstone");
-                c.soulFire(bu, H + 2, bv);
-            }
-            standard(c, tu, 44, tv + 10, 1, side > 0);
-            c.b(8 * s, 1, -INNER + 7, "polished_blackstone_brick_wall");
-            c.lamp(8 * s, 2, -INNER + 7, true, false);
-            // open leaves, folded back against the passage
-            for (int v = -INNER - 14 + 6; v <= -INNER - 8; v++) for (int y = 1; y <= 14; y++) c.b(8 * s, y, v, y % 5 == 0 ? "waxed_oxidized_cut_copper" : "dark_oak_planks");
-        }
-        for (int u = -7; u <= 7; u++) for (int y = 14; y <= 22; y++) if (GCanvas.arch(u, y - 1, 7, 12) && (u % 2 == 0 || y % 3 == 0 && y > 14)) c.b(u, y, -INNER - 1, y == 14 ? "lightning_rod[facing=down]" : "waxed_oxidized_copper_grate");
-        // a guard hall over the passage, open to both walkways
-        for (int s = -1; s <= 1; s += 2) {
-            c.rack(s * 5, W + 2, -INNER + 3, 2, "iron_sword,iron_spear,crossbow");
-            c.lamp(s * 4, 41, -INNER - 1, false, true);
-        }
-        c.box(-2, W + 1, -INNER + 1, 2, W + 1, -INNER + 1, "dark_oak_slab[type=top]");
-        c.b(0, W + 2, -INNER + 1, "candle[candles=3,lit=true]");
-        c.chest(0, W + 1, -INNER - 5, 0, "watch");
-    }
-
     /** Runs a builder with the origin moved to (u, v), then moves it back. */
     static void shifted(GCanvas c, int u, int v, java.util.function.Consumer<GCanvas> build) {
         shifted(c, u, 0, v, 0, build);
@@ -782,39 +524,6 @@ final class GWall {
         int[] at = c.frame();
         build.accept(c.shift(u, y, v, turn));
         c.at(at[0], at[1], at[2], at[3]);
-    }
-
-    /** The bridge over the moat of lava, with a bowl of soul fire at each corner. */
-    private static void bridge(GCanvas c) {
-        for (int v = 12; v <= 38; v++) for (int u = -10; u <= 10; u++) {
-            c.b(u, 0, v, Math.abs(u) == 10 ? "polished_blackstone_bricks" : Math.abs(u) == 9 ? "waxed_weathered_cut_copper" : "@floor");
-            double t = (v - 17.5) / 6.0;
-            int under = Math.abs(t) < 1 ? -1 - (int) Math.round(6 * (1 - GCanvas.arc(t))) : -10;
-            for (int y = -1; y >= under; y--) c.b(u, y, v, "@wall");
-            if (Math.abs(t) >= 1) c.leg(u, -1, v, "@wall");
-            else for (int y = under - 1; y > c.ground(u, v); y--) c.b(u, y, v, y <= GPlan.LAVA ? "lava[level=0]" : "minecraft:air");
-            for (int y = 1; y <= 5; y++) c.e(u, y, v);
-            if (Math.abs(u) == 10) c.b(u, 1, v, v % 6 == 0 ? "chiseled_polished_blackstone" : "polished_blackstone_brick_wall");
-        }
-        for (int s = -1; s <= 1; s += 2) for (int v : new int[]{27, 38}) {
-            for (int y = 0; y <= 4; y++) c.ring(s * 15, y, y, v, -1, y == 0 ? 3.4 : 2.2, "@black");
-            for (int u = -3; u <= 3; u++) c.leg(s * 15 + u, -1, v, "@rough");
-            bowl(c, s * 15, 5, v, 3.4, 4);
-        }
-    }
-
-    /** The kingdom's sun over an anvil above the arch, in copper and glowing glass. */
-    private static void relief(GCanvas c, int H) {
-        for (int side = -1; side <= 1; side += 2) {
-            int f = side * 12, cy = 40;
-            for (int u = -9; u <= 9; u++) for (int y = 30; y <= 50; y++) {
-                double du = u, dy = y - cy, r = Math.hypot(du, dy);
-                double ray = Math.abs(Math.sin(Math.atan2(dy, du) * 6));
-                if (y < H - 9 && r > 3.6 && r < 9 - 3.2 * ray && r > 4.4) c.b(u, y, f, "waxed_cut_copper");
-                else if (r <= 4.4 && r > 3.2) c.b(u, y, f, "gold_block");
-                else if (r <= 3.2) c.b(u, y, f, r < 1.6 ? "sea_lantern" : "waxed_copper_block");
-            }
-        }
     }
 
     /** A tall cloth standard on a tower face: a field, a border and the sun. */

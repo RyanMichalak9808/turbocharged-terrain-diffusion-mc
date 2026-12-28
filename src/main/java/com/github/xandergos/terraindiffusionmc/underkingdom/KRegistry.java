@@ -30,5 +30,7 @@ public final class KRegistry {
                 (StructurePieceType.ContextlessType) GPiece::new);
         KVault.register();
         KDeeds.register();
+        KGate.register();
+        KLocks.register();
     }
 }

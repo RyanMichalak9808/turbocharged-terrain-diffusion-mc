@@ -66,9 +66,10 @@ final class GForge {
             for (int t = -1; t <= 1; t += 2) {
                 int end2 = t;
                 part(p, "forge monument", s * 45 - 7, t * 18 - 7, s * 45 + 7, t * 18 + 7, false, c -> monument(c.shift(side * 45, 0, end2 * 18, side > 0 ? 3 : 1), (side + 1) + (end2 + 1) / 2, H));
+                if (s > 0 && t > 0) continue;
                 part(p, "forge workshop", s * 19 - 8, t > 0 ? 40 : -52, s * 19 + 8, t > 0 ? 52 : -40, false, c -> workshop(c.shift(side * 19, 0, end2 * 46, end2 > 0 ? 2 : 0), side * end2));
             }
-            part(p, "giant anvil", s * 19 - 9, 24, s * 19 + 9, 40, false, c -> anvil(c.shift(side * 18, 0, 32, 0), side > 0));
+            part(p, "giant anvil", s * 19 - 9, 20, s * 19 + 9, 37, false, c -> anvil(c.shift(side * 18, 0, 29, 0), side > 0));
             part(p, "smelter", s * 18 - 7, -40, s * 18 + 7, -25, false, c -> smelter(c.shift(side * 18, 0, -33, 0), cap(H, 37)));
         }
     }
@@ -100,6 +101,8 @@ final class GForge {
             double a = (k + 0.5) * Math.PI / 8;
             int pu = (int) Math.round(Math.sin(a) * 46), pv = (int) Math.round(Math.cos(a) * 46);
             if ((pu >= 0 ? 1 : 0) != qa || (pv >= 0 ? 1 : 0) != qb) continue;
+            // none where the way from the lift comes in
+            if (pu > 0 && pv > 0 && k == 1) continue;
             pillar(c, pu, pv, cap(H, 46), k);
         }
         // the stone beasts that pour the lava
