@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.26.0 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.26.1 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,9 +11,19 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer; Terralith, Biomes O' Plenty, Repurposed Structures, Dungeons and Taverns, Incendium, Nullscape (see 3.17.0 and 3.23.0)
 
 ## Downloads
-In `releases/3.26.0/26.2-26.3/` on master, one jar per build (CUDA, CPU, Windows) for both Minecraft versions. The CUDA and CPU jars are split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.26.0-cuda-jar.bat` (NVIDIA) or `get-3.26.0-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.26.0-jars.sh`, then check the jar against `SHA256SUMS-3.26.0.txt`.
+In `releases/3.26.1/26.2-26.3/` on master, one jar per build (CUDA, CPU, Windows) for both Minecraft versions. The CUDA and CPU jars are split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.26.1-cuda-jar.bat` (NVIDIA) or `get-3.26.1-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.26.1-jars.sh`, then check the jar against `SHA256SUMS-3.26.1.txt`.
+
+## 3.26.1 – Solid Ground
+Fixes for the kingdom, from play. New worlds, or parts of a world nobody has visited yet.
+- **The way down to the forge is open.** The yard over the forge was paved across the great stair and the cargo lift, except in kingdoms whose great gate faces east. The gate can face north, east or south; now the stair and the lift come up in the same clear spot of the yard for all three.
+- **A mountain of rock around the quarry.** The pit used to stand in the caves of the second layer with only a thin shell around it. Now at least 60 blocks of solid rock lie behind every wall and about 25 below the floor, with veins of iron, copper, gold, redstone, lapis, coal and a little diamond, so you can dig on in every direction. Beyond that the rock ends unevenly in the natural caves.
+- **No sculk in a kingdom, ever,** also in the deep dark: no patches, veins, sensors or shriekers. This takes back the change in 3.26.0.
+- **No ancient cities inside a kingdom.** One could lie against the foot of the quarry, cut off at the kingdom's edge. They now keep clear of a kingdom's grounds.
+- **The aqueduct ends properly.** Its basin was there, but a natural hill could bury it, and the water fell on bare ground. The ground is level now, with a paved court around the basin, and two lit piers frame the fall. Glow squid no longer spawn in a kingdom's water, so none are left to die on the ground.
+- **The towers of the outer wall are furnished.** Every tower has a room on each floor around its stair: bunks, armories, messes, map rooms, arrow stores, storerooms, shrines and signal rooms. The smaller towers are a little wider to make room for them.
+- **Level ground** under the kings of the avenue, the inn and the taverns, which hills could bury in the same way as the aqueduct's basin.
 
 ## 3.26.0 – Pillars of the Deep
 The Great Kingdom becomes a fortress hewn from the rock: half as wide again, closed off by towers that hold up the cavern, with a way in from the sea, its own railway, and far more below ground. The gates stand open and there are no new guards or monsters in this update. New worlds, or parts of a world nobody has visited yet. Players with a vanilla client see all of it.
