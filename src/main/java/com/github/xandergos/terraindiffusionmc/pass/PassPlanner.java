@@ -32,6 +32,8 @@ public final class PassPlanner {
     /** Grid cell size in chunks (the structure set spacing); a saddle belongs to the cell it lies in, so two start chunks never pick the same pass. */
     static final int CELL_CHUNKS = 8;
     static final int MAX_HALF_WIDTH = 56;
+    /** Highest pass. High ranges have most of the real passes, so this is only a limit against the bare summits. */
+    static final int MAX_Y = 450;
     static final int ROAD = 28;
     /** Distance along the route at which the ground must already be lower. */
     static final int SPAN = 64;
@@ -94,7 +96,7 @@ public final class PassPlanner {
                 int x = bx + ox, z = bz + oz;
                 if (Math.floorDiv(x, CELL_CHUNKS * 16) != cellX || Math.floorDiv(z, CELL_CHUNKS * 16) != cellZ) continue;
                 int h = g.surface(x, z);
-                if (h < SEA + MIN_ALTITUDE || h > 300) continue;
+                if (h < SEA + MIN_ALTITUDE || h > MAX_Y) continue;
                 for (int a = 0; a < 2; a++) {
                     boolean alongX = a == 0;
                     float s = test(g, x, z, h, alongX);
@@ -156,7 +158,7 @@ public final class PassPlanner {
         }
         if (width(g, x, z, h, alongX) > MAX_HALF_WIDTH) return Float.NEGATIVE_INFINITY;
         int scale = Math.min(4, hs());
-        int needRise = 16 + 8 * scale, needDrop = 8 + 4 * scale;
+        int needRise = 12 + 5 * scale, needDrop = 5 + 3 * scale;
         int rise = Math.min(extreme(g, x, z, rx, rz, 1), extreme(g, x, z, -rx, -rz, 1)) - h;
         if (rise < needRise) return Float.NEGATIVE_INFINITY;
         int drop = h - Math.max(extreme(g, x, z, cx, cz, -1), extreme(g, x, z, -cx, -cz, -1));
@@ -167,7 +169,7 @@ public final class PassPlanner {
     }
 
     /** How much higher than the pass the ground must be to count as the end of the notch: the wall is 7 high and must run into rock. */
-    static final int WALL_RISE = 10;
+    static final int WALL_RISE = 8;
 
     /** Half width of the notch: distance along the ridge to ground {@link #WALL_RISE} higher than the pass, on the wider side (+2); beyond MAX when none. */
     static int width(Ground g, int x, int z, int h, boolean alongX) {
