@@ -15,6 +15,17 @@ In `releases/3.26.1/26.2-26.3/` on master, one jar per build (CUDA, CPU, Windows
 - Windows: run `get-3.26.1-cuda-jar.bat` (NVIDIA) or `get-3.26.1-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
 - Linux/macOS: `join-3.26.1-jars.sh`, then check the jar against `SHA256SUMS-3.26.1.txt`.
 
+## 3.26.2 (in progress)
+### Land, biomes and surface structures
+- **Biomes follow altitude and climate.** Every biome now has to fit the temperature and rain of its own place, by the rules of real climate maps: dry or not depends on warmth as well as rain, trees stop where the growing season gets too short, and snow begins where the yearly average drops below freezing. Going up a mountain you pass forest, taiga, meadow or bare gravel, then snow, in that order. Checked against 48 real places from the Sahara to Yakutsk. On the test world the biome changes about 5 times per kilometre instead of 53, and hot desert no longer lies beside snow.
+- **No more strips and specks.** Desert and badlands no longer fill every small gully, so desert temples are gone from snowy foothills. Shaded sides of single ridges no longer switch between snow and grass.
+- **Lava and hot springs** only appear in the middle of a volcanic region, not on any mountainside.
+- **Canyons belong to the high country.** Deep ravines now follow the way water would run off mountains and high plateaus, with a wide floor and layered walls, and run out where the land comes down. New setting `terrain.high_canyons`. Fjords always start at the sea and get shallower inland, so there are no more ravines out of nowhere.
+- **Guarded passes need a real pass.** The land has to rise well above the gate on both sides and fall away in front and behind. A dip in the ground is not enough any more.
+- **Overboost compounds sit on level ground.** The hill is cut back around and above the buildings and sloped up to the natural land with its own grass or snow, so nothing is half buried.
+- **No bare squares around structures.** The ground around camps, walls and villages now gets the same surface as the land next to it.
+- New land types: cold steppe and high cold desert.
+
 ## 3.26.1 – Solid Ground
 Fixes for the kingdom, from play. New worlds, or parts of a world nobody has visited yet.
 - **The way down to the forge is open.** The yard over the forge was paved across the great stair and the cargo lift, except in kingdoms whose great gate faces east. The gate can face north, east or south; now the stair and the lift come up in the same clear spot of the yard for all three.

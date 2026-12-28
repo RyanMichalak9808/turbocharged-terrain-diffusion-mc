@@ -115,7 +115,8 @@ public enum Zone {
     MONSOON_DECIDUOUS(98, "Monsoon Dry Deciduous Woodland", TerrainBiomeCatalog.SPARSE_JUNGLE),
     DESERT_PAVEMENT(99, "Caliche & Desert Pavement Flats", TerrainBiomeCatalog.DESERT),
     COLD_STEPPE(100, "Cold Steppe & Gravel Barrens", TerrainBiomeCatalog.PLAINS),
-    HIGH_DESERT(101, "High Cold Desert", TerrainBiomeCatalog.WINDSWEPT_GRAVELLY_HILLS);
+    HIGH_DESERT(101, "High Cold Desert", TerrainBiomeCatalog.WINDSWEPT_GRAVELLY_HILLS),
+    BASE_DARK_FOREST(102, "Dark Forest", TerrainBiomeCatalog.DARK_FOREST);
 
     public final int id;
     public final String label;

@@ -52,7 +52,7 @@ final class HighCanyons {
 
     /** How far the noise bends a canyon away from the straight line between two nodes, in blocks. */
     private float warpBlocks() {
-        return 55f * horizontal;
+        return 40f * horizontal;
     }
 
     /** Deepest cut in blocks. */

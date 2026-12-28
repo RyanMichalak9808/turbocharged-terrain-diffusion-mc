@@ -25,6 +25,9 @@ final class ClimateFit {
     static final float SNOW_LINE = -0.5f;
     private static final float TREE_SEASON_MEAN = 6.4f, TREE_SEASON_DAYS = 94f, SEASON_BASE = 0.9f;
 
+    /** The driest climate that still carries taiga (Verkhoyansk has about 170 mm a year). */
+    static final float DRIEST_TAIGA_MM = 150f;
+
     private enum Need {
         ANY, SNOW, SNOW_WOODS, GREEN, WOODS, BOREAL, MILD_WOODS, WET, DESERT, BADLANDS, SAVANNA, JUNGLE, SPARSE_JUNGLE, CLOUD, OASIS, MANGROVE
     }
@@ -77,7 +80,7 @@ final class ClimateFit {
         return switch (NEED[zone]) {
             case ANY -> true;
             case SNOW -> t < 0f;
-            case SNOW_WOODS -> t < 0f && trees;
+            case SNOW_WOODS -> t < 0f && trees && mm >= DRIEST_TAIGA_MM;
             case GREEN -> t >= 0f;
             case WOODS -> t >= 0f && trees && dry >= 0.95f;
             case BOREAL -> t >= 0f && t < 11f && trees && dry >= 0.9f;

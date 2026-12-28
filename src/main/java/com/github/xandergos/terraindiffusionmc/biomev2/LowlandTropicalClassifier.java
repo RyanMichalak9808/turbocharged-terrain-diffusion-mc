@@ -56,7 +56,7 @@ final class LowlandTropicalClassifier {
         if (t >= ClimateFit.SNOW_LINE && t <= -0.2f && s < 10 && v >= 0.25f && v <= 0.45f) return Zone.DRUMLIN_FIELD.id;
         if (karst(c, i) && t >= 0f && t <= 0.45f && s < 6 && rain >= 0.30f && rain <= 0.55f) return Zone.ALVAR.id;
         if (t >= ClimateFit.SNOW_LINE && t <= -0.25f) return Zone.BOREAL_TAIGA.id;
-        if (c.moisture[i] >= 1.6f && rain <= 0.72f && t >= -0.25f && t <= 0.45f) return Zone.BROADLEAF_WOODLAND.id;
+        if (c.moisture[i] >= 1.6f && rain <= 0.72f && t >= -0.25f && t <= 0.45f && v >= 0.24f && v <= 0.70f) return Zone.BROADLEAF_WOODLAND.id;
         if (s < 8 && c.moisture[i] >= 0.8f && c.moisture[i] < 1.6f && t >= -0.1f && t <= 0.45f)
             return v > 0.78f ? Zone.WILDFLOWER_MEADOW.id : Zone.LOESS_PLAINS.id;
         return 0;

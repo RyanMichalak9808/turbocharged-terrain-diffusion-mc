@@ -27,7 +27,7 @@ final class BaselineClassifier {
     static int byClimate(TerrainContext c, int i) {
         float t = c.tempC[i], mm = c.rainMm[i], m = c.moisture[i], s = c.formSlope[i], v = c.variant[i];
         boolean trees = c.treeMargin[i] >= 0f;
-        if (t < 0f) return trees && m >= 0.8f ? Zone.BASE_SNOWY_TAIGA.id
+        if (t < 0f) return trees && m >= 0.8f && mm >= ClimateFit.DRIEST_TAIGA_MM ? Zone.BASE_SNOWY_TAIGA.id
                 : c.h[i] >= 0.28f && s > 12f ? Zone.BASE_SNOWY_SLOPES.id : Zone.BASE_SNOWY_PLAINS.id;
         // Dry land just below the snow line is bare: gravel and frost-broken rock, as in the Pamirs or on the Altiplano.
         if (m < 0.8f && t < 4f) return Zone.HIGH_DESERT.id;
@@ -42,6 +42,10 @@ final class BaselineClassifier {
         }
         if (mm > 1100f && t > 8f && c.formTpi[i] < -1f && s < 5f) return Zone.BASE_SWAMP.id;
         if (m < 1.25f) return Zone.BASE_PLAINS.id;
-        return v > 0.85f && t >= 7f ? Zone.BASE_FLOWER_FOREST.id : v < 0.25f && t < 13f ? Zone.BASE_BIRCH.id : Zone.BASE_FOREST.id;
+        // Which trees: broad stands a few hundred blocks across, within what the climate allows.
+        if (v > 0.86f && t >= 7f) return Zone.BASE_FLOWER_FOREST.id;
+        if (v > 0.70f && t >= 6f && m >= 1.6f) return Zone.BASE_DARK_FOREST.id;
+        if (v < 0.24f && t < 16f) return Zone.BASE_BIRCH.id;
+        return Zone.BASE_FOREST.id;
     }
 }
