@@ -162,6 +162,15 @@ final class GPlan {
         return all;
     }
 
+    /** Level ground under single homes, {u, v, radius}: too many to look through for every column, so they are also kept by cell. */
+    final List<double[]> homes = new ArrayList<>();
+    private static final int CELL = 32;
+    private final Map<Long, List<double[]>> homeGrid = new java.util.HashMap<>();
+
+    private static long cell(int u, int v) {
+        return (long) Math.floorDiv(u, CELL) << 32 ^ Math.floorDiv(v, CELL) & 0xffffffffL;
+    }
+
     private void pad(double u, double v, double r, double level) {
         pads.add(new double[]{u, v, r, level});
     }
@@ -186,10 +195,38 @@ final class GPlan {
         road(0, QUARRY_V, QUARRY_U + QUARRY_R + 6, QUARRY_V, 5);
         road(0, FAR_V, FAR_U - 58, FAR_V, 4);
         road(FAR_U + 58, FAR_V, GHalls.MAGE_U, FAR_V, 3);
-        road(GHalls.MAGE_U, FAR_V, GHalls.MAGE_U, GHalls.MAGE_V - 16, 3);
+        road(GHalls.MAGE_U, FAR_V, GHalls.MAGE_U, GHalls.MAGE_V - 24, 3);
         road(0, GHalls.CRAFT_V, GHalls.CRAFT_U - 44, GHalls.CRAFT_V, 4);
         road(0, GHalls.CRAFT_V, -20, GHalls.CRAFT_V, 4);
         road(GHalls.CRAFT_U + 44, GHalls.CRAFT_V, 216, -366, 3);
+        // paths between the quarters, so that nobody has to go back to the plaza to get anywhere
+        road(128, 0, GHalls.MAGE_U - 24, -72, 3);
+        road(GHalls.MAGE_U, GHalls.MAGE_V + 24, 318, 40, 3);
+        road(318, 40, 288, 190, 3);
+        road(BASE_U + 40, BASE_V + 96, 168, GATE_LANE - 8, 3);
+        road(NEAR_U, NEAR_V + 56, -120, 306, 3);
+        road(-120, 306, -40, GATE_LANE - 4, 3);
+        road(NEAR_U + 6, NEAR_V - 56, -132, 50, 3);
+        road(GStores.FOOD_U, NEAR_V, -250, 330, 3);
+        road(-250, 330, -166, 372, 3);
+        road(GStores.FOOD_U - 2, GStores.FOOD_V - 40, -352, -60, 3);
+        road(-352, -60, QUARRY_U - 78, QUARRY_V + 82, 3);
+        road(FAR_U, FAR_V - 56, GHalls.CRAFT_U + 44, GHalls.CRAFT_V + 8, 3);
+        road(FAR_U + 40, FAR_V + 44, GHalls.MAGE_U - 22, GHalls.MAGE_V - 12, 3);
+        road(QUARRY_U + QUARRY_R + 40, QUARRY_V - 30, -100, GHalls.CRAFT_V + 22, 3);
+        // a crooked lane through the slums, and the street round the people's hall
+        road(GHalls.MAGE_U + 18, GHalls.MAGE_V - 18, 352, -178, 2.5);
+        road(352, -178, 306, -240, 2.5);
+        road(306, -240, 318, -292, 2.5);
+        road(318, -292, 246, -318, 2.5);
+        road(246, -318, 216, -366, 2.5);
+        for (int s = -1; s <= 1; s += 2) road(-8, GHalls.CRAFT_V + 23 * s, -94, GHalls.CRAFT_V + 23 * s, 3);
+        road(-94, GHalls.CRAFT_V - 23, -94, GHalls.CRAFT_V + 23, 3);
+        // the patrol's round behind the outer wall
+        for (int k = 0; k < 36; k++) {
+            double a = k * Math.PI / 18, b = (k + 1) * Math.PI / 18, r = Rw - 24;
+            if (k != 0 && k != 35) road(Math.sin(a) * r, Math.cos(a) * r, Math.sin(b) * r, Math.cos(b) * r, 2.5);
+        }
         pad(BASE_U, BASE_V, 152, 0);
         pad(NEAR_U, NEAR_V, 56, 0);
         pad(FAR_U, FAR_V, 56, 0);
@@ -210,8 +247,8 @@ final class GPlan {
         pad(0, GHalls.MARKET_V, 36, 0);
         pad(GHalls.BANK_U, GHalls.MARKET_V, 26, 0);
         pad(GHalls.CRAFT_U, GHalls.CRAFT_V, 60, 0);
-        pad(-54, GHalls.CRAFT_V, 42, 0);
-        pad(GHalls.MAGE_U, GHalls.MAGE_V, 22, 0);
+        pad(-54, GHalls.CRAFT_V, 66, 0);
+        pad(GHalls.MAGE_U, GHalls.MAGE_V, 30, 0);
         if (river != null) {
             pad(river.side * GRiver.PORT_U, GRiver.PORT_V, GRiver.PORT_R + 12, 0);
             road(0, GRiver.PORT_V - 4, river.side * (GRiver.PORT_U - 28), GRiver.PORT_V - 4, 4);
@@ -233,6 +270,13 @@ final class GPlan {
         GHalls.layout(this);
         GGardens.layout(this);
         if (river != null) river.layout(this);
+        GHomes.layout(this);
+        for (double[] h : homes) {
+            int k = (int) h[2] + 14;
+            for (int a = Math.floorDiv((int) h[0] - k, CELL); a <= Math.floorDiv((int) h[0] + k, CELL); a++) for (int b = Math.floorDiv((int) h[1] - k, CELL); b <= Math.floorDiv((int) h[1] + k, CELL); b++) {
+                homeGrid.computeIfAbsent(cell(a * CELL, b * CELL), z -> new ArrayList<>()).add(h);
+            }
+        }
         GWilds.layout(this);
     }
 
@@ -391,7 +435,8 @@ final class GPlan {
         flat = Math.max(flat, ease(((r > Rw ? MOAT_OUT + 24 + bulge(u, v) : 26) - Math.abs(r - Rw)) / 14));
         flat = Math.max(flat, ease((12 - road(u, v)) / 12));
         for (double[] p : pads) flat = Math.max(flat, ease((p[2] + 14 - Math.hypot(u - p[0], v - p[1])) / 14));
-        if (u > 0 && v < 0) flat = Math.max(flat, ease((26 - Math.abs(r - GTowns.slum(this))) / 10) * slum(u, v));
+        List<double[]> near = homeGrid.get(cell(u, v));
+        if (near != null) for (double[] p : near) flat = Math.max(flat, ease((p[2] + 14 - Math.hypot(u - p[0], v - p[1])) / 14));
         // the avenue with its kings
         if (v > 0 && Math.abs(u) < 60) flat = Math.max(flat, ease((60 - Math.abs(u)) / 20.0));
         double g = hill * (1 - flat);
@@ -458,12 +503,6 @@ final class GPlan {
         return (int) Math.floor(y);
     }
 
-    /** 1 in the sector of the slums, fading to 0 at its two ends. */
-    private static double slum(int u, int v) {
-        double a = Math.toDegrees(Math.atan2(u, v));
-        return ease((Math.min(a - GTowns.SLUM_FROM, GTowns.SLUM_TO - a) + 10) / 7);
-    }
-
     /** Ground cover of the outer cavern. */
     String cover(int x, int z) {
         int u = u(x, z), v = v(x, z);
@@ -496,6 +535,15 @@ final class GPlan {
     }
 
     /** Whether loose scenery may stand here: off the roads and away from every building. */
+    /** Whether a home fits here; {@code all} also keeps clear of the shacks. */
+    boolean open(int u, int v, double margin, boolean all) {
+        double r = Math.hypot(u, v);
+        if (r < Rc + 24 + margin || Math.abs(r - Rw) < 26 + margin && all || v > 0 && Math.abs(u) < 44 + margin) return false;
+        for (double[] p : pads) if (Math.hypot(u - p[0], v - p[1]) < p[2] + margin * 0.6) return false;
+        for (GPart p : parts) if (p.ground && (all || !p.name.equals("shack")) && p.near(x(u, v), z(u, v), margin)) return false;
+        return true;
+    }
+
     boolean wild(int u, int v, double margin) {
         double r = Math.hypot(u, v);
         if (r < Rc + 24 + margin || Math.abs(r - Rw) < 26 + margin) return false;
