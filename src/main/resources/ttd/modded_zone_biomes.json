@@ -47,5 +47,7 @@
   "boreal_carr":           ["biomesoplenty:muskeg"],
   "thornbush_flats":       ["terralith:steppe", "biomesoplenty:scrubland", "biomesoplenty:dryland"],
   "montane_savanna":       ["terralith:savanna_slopes"],
-  "monsoon_deciduous":     ["biomesoplenty:jacaranda_glade"]
+  "monsoon_deciduous":     ["biomesoplenty:jacaranda_glade"],
+  "cold_steppe": ["terralith:steppe", "biomesoplenty:cold_desert"],
+  "high_desert": ["terralith:cold_shrubland", "biomesoplenty:cold_desert"]
 }

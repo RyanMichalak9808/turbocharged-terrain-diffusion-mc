@@ -125,10 +125,12 @@ public final class LocalTerrainProvider {
      * ordered by priority, then arrival: tiles for real chunks, searches and the explorer always run
      * before background work such as Distant Horizons LODs (see {@link #lowPriority}).
      */
+    private static volatile Thread inferenceThread;
     private static final ThreadPoolExecutor INFERENCE_EXECUTOR = new ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS,
             new PriorityBlockingQueue<>(), r -> {
         Thread t = new Thread(r, "terrain-diffusion-inference");
         t.setDaemon(true);
+        inferenceThread = t;
         return t;
     });
     private static final AtomicLong INFERENCE_SEQUENCE = new AtomicLong();
@@ -453,7 +455,9 @@ public final class LocalTerrainProvider {
         // Same ocean geography as real tiles (no climate here: warm/cold features are left out).
         float[] shapedElev = approxElev.clone();
         com.github.xandergos.terraindiffusionmc.ocean.OceanBathymetry.apply(shapedElev, approxElev, null, null, null,
-                i1, j1, H, W, instanceSeed, scale, horizontal);
+                i1, j1, H, W, instanceSeed, scale, horizontal, fjordsFor(i1, j1, i2, j2));
+        HighCanyons canyons = canyonsFor(i1, j1, i2, j2);
+        if (canyons != null) canyons.carve(shapedElev, i1, j1, H, W);
         for (int r = 0; r < H; r++)
             for (int c = 0; c < W; c++)
                 heightmap[r][c] = (short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, Math.round(shapedElev[r * W + c])));
@@ -724,10 +728,17 @@ public final class LocalTerrainProvider {
 
         // Ocean geography reshapes the field the classifier sees too (V2's halo included), so biomes
         // and zones follow the new sea floor.
+        var fjords = fjordsFor(i1, j1, i2, j2);
         byte[] oceanTags = new byte[H * W];
         elevPadded = com.github.xandergos.terraindiffusionmc.ocean.OceanBathymetry.reshape(elevFlat, elevPadded, climate, oceanTags,
-                i1, j1, H, W, instanceSeed, 1, 1);
-        if (v2) halo = com.github.xandergos.terraindiffusionmc.ocean.OceanBathymetry.reshapeHalo(halo, P, climate, i1, j1, H, W, instanceSeed, 1, 1);
+                i1, j1, H, W, instanceSeed, 1, 1, fjords);
+        if (v2) halo = com.github.xandergos.terraindiffusionmc.ocean.OceanBathymetry.reshapeHalo(halo, P, climate, i1, j1, H, W, instanceSeed, 1, 1, fjords);
+        HighCanyons canyons = canyonsFor(i1, j1, i2, j2);
+        if (canyons != null) {
+            canyons.carve(elevFlat, i1, j1, H, W);
+            canyons.carve(elevPadded, i1 - 1, j1 - 1, H + 2, W + 2);
+            if (v2) canyons.carve(halo, i1 - P, j1 - P, H + 2 * P, W + 2 * P);
+        }
 
         var tags = new com.github.xandergos.terraindiffusionmc.biomev2.TerrainTags[1];
         BiomeClassifier.V2Input v2in = v2 ? new BiomeClassifier.V2Input(halo, P, rainFor(i1, j1, i2, j2), false) : null;
@@ -812,12 +823,19 @@ public final class LocalTerrainProvider {
 
         // Ocean geography reshapes the smooth field (its padded copy and V2's halo too) before the detail
         // noise and the classifier, so slopes, biomes, zones and the final surface all see the same sea floor.
+        var fjords = fjordsFor(i1, j1, i2, j2);
         byte[] oceanTags = new byte[H * W];
         elevPadded = com.github.xandergos.terraindiffusionmc.ocean.OceanBathymetry.reshape(elevSmooth, elevPadded, climate, oceanTags,
-                i1, j1, H, W, instanceSeed, worldScale, scale);
+                i1, j1, H, W, instanceSeed, worldScale, scale, fjords);
+        HighCanyons canyons = canyonsFor(i1, j1, i2, j2);
+        if (canyons != null) {
+            canyons.carve(elevSmooth, i1, j1, H, W);
+            canyons.carve(elevPadded, i1 - 1, j1 - 1, H + 2, W + 2);
+        }
         if (v2) {
             haloUp = com.github.xandergos.terraindiffusionmc.ocean.OceanBathymetry.reshapeHalo(haloUp, haloP, climate, i1, j1, H, W,
-                    instanceSeed, worldScale, scale);
+                    instanceSeed, worldScale, scale, fjords);
+            if (canyons != null) canyons.carve(haloUp, i1 - haloP, j1 - haloP, H + 2 * haloP, W + 2 * haloP);
             v2in = new BiomeClassifier.V2Input(haloUp, haloP, rainFor(i1, j1, i2, j2), false);
         }
 
@@ -833,6 +851,66 @@ public final class LocalTerrainProvider {
     // =========================================================================
     // Helpers
     // =========================================================================
+
+    /**
+     * Which fjord valleys the sea reaches around a tile and its halo, from the coarse planetary grid. Null when there
+     * are none, or if the coarse map cannot be read. Runs on the inference thread or any other.
+     */
+    private com.github.xandergos.terraindiffusionmc.ocean.@org.jspecify.annotations.Nullable FjordReach fjordsFor(int i1, int j1, int i2, int j2) {
+        if (!com.github.xandergos.terraindiffusionmc.ocean.OceanBathymetry.active() || !com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.oceanFjords()) return null;
+        try {
+            int horizontal = Math.max(1, WorldScaleManager.getHorizontalScale());
+            int halo = com.github.xandergos.terraindiffusionmc.biomev2.BiomeClassifierV2.HALO + 1;
+            int cellBlocks = COARSE_CELL_NATIVE_PX * horizontal;
+            int margin = halo + com.github.xandergos.terraindiffusionmc.ocean.FjordReach.lengthBlocks(horizontal) + 32 * horizontal + cellBlocks;
+            int ci0 = Math.floorDiv(i1 - margin, cellBlocks), cj0 = Math.floorDiv(j1 - margin, cellBlocks);
+            int ci1 = Math.floorDiv(i2 + margin, cellBlocks) + 2, cj1 = Math.floorDiv(j2 + margin, cellBlocks) + 2;
+            int cH = ci1 - ci0, cW = cj1 - cj0;
+            float[] elev = coarseMetres(ci0, cj0, ci1, cj1);
+            return com.github.xandergos.terraindiffusionmc.ocean.FjordReach.of((x, z) -> {
+                float gz = Math.max(0f, Math.min(cH - 1.001f, z / cellBlocks - 0.5f - ci0));
+                float gx = Math.max(0f, Math.min(cW - 1.001f, x / cellBlocks - 0.5f - cj0));
+                int r = (int) gz, c = (int) gx;
+                float tz = gz - r, tx = gx - c;
+                int k = r * cW + c;
+                return (elev[k] * (1 - tx) + elev[k + 1] * tx) * (1 - tz) + (elev[k + cW] * (1 - tx) + elev[k + cW + 1] * tx) * tz;
+            }, instanceSeed, j1 - halo, i1 - halo, j2 + halo, i2 + halo,
+                    Math.max(1, WorldScaleManager.getCurrentScale()), horizontal, NATIVE_RESOLUTION);
+        } catch (Exception e) {
+            LOG.debug("Fjords unavailable for tile ({}, {}): {}", j1, i1, e.toString());
+            return null;
+        }
+    }
+
+    /** Elevation in metres of the coarse planetary grid. Runs on the inference thread or any other. */
+    private float[] coarseMetres(int ci0, int cj0, int ci1, int cj1) throws Exception {
+        FloatTensor slice = Thread.currentThread() == inferenceThread ? pipeline.getCoarseSlice(ci0, cj0, ci1, cj1)
+                : submitToInferenceThread(() -> pipeline.getCoarseSlice(ci0, cj0, ci1, cj1));
+        float[] elev = new float[(ci1 - ci0) * (cj1 - cj0)];
+        for (int idx = 0; idx < elev.length; idx++) {
+            float w = slice.data[6 * elev.length + idx];
+            float raw = w > 1e-6f ? slice.data[idx] / w : 0f;
+            elev[idx] = Math.signum(raw) * raw * raw;
+        }
+        return elev;
+    }
+
+    /** The mountain and plateau canyons that can touch a tile or its halo. Null when there are none. */
+    private @org.jspecify.annotations.Nullable HighCanyons canyonsFor(int i1, int j1, int i2, int j2) {
+        if (!com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.highCanyons()) return null;
+        try {
+            int horizontal = Math.max(1, WorldScaleManager.getHorizontalScale());
+            int halo = com.github.xandergos.terraindiffusionmc.biomev2.BiomeClassifierV2.HALO + 1;
+            int cellBlocks = COARSE_CELL_NATIVE_PX * horizontal;
+            int ci0 = Math.floorDiv(i1 - halo, cellBlocks) - HighCanyons.MARGIN_CELLS, cj0 = Math.floorDiv(j1 - halo, cellBlocks) - HighCanyons.MARGIN_CELLS;
+            int ci1 = Math.floorDiv(i2 + halo, cellBlocks) + 1 + HighCanyons.MARGIN_CELLS, cj1 = Math.floorDiv(j2 + halo, cellBlocks) + 1 + HighCanyons.MARGIN_CELLS;
+            return HighCanyons.of(coarseMetres(ci0, cj0, ci1, cj1), ci0, cj0, ci1 - ci0, cj1 - cj0, cellBlocks, instanceSeed, horizontal,
+                    NATIVE_RESOLUTION / Math.max(1, WorldScaleManager.getCurrentScale()), j1 - halo, i1 - halo, j2 + halo, i2 + halo);
+        } catch (Exception e) {
+            LOG.debug("Canyons unavailable for tile ({}, {}): {}", j1, i1, e.toString());
+            return null;
+        }
+    }
 
     /**
      * V2's rain shadow for a tile, from the coarse planetary grid. Upwind is west and a little north, so the

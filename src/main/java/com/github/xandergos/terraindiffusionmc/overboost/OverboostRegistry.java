@@ -12,6 +12,7 @@ public final class OverboostRegistry {
     public static StructureType<OverboostStructure> STRUCTURE_TYPE;
     public static StructurePieceType MODULE_PIECE;
     public static StructurePieceType DOORWAY_PIECE;
+    public static StructurePieceType GRADE_PIECE;
 
     private OverboostRegistry() {
     }
@@ -22,6 +23,8 @@ public final class OverboostRegistry {
                 (StructurePieceType.StructureTemplateType) OverboostModulePiece::new);
         DOORWAY_PIECE = Registry.register(BuiltInRegistries.STRUCTURE_PIECE, id("overboost_doorway"),
                 (StructurePieceType.ContextlessType) OverboostDoorwayPiece::new);
+        GRADE_PIECE = Registry.register(BuiltInRegistries.STRUCTURE_PIECE, id("overboost_grade"),
+                (StructurePieceType.ContextlessType) OverboostGradePiece::new);
         Registry.register(BuiltInRegistries.STRUCTURE_PROCESSOR, id("foundation"), FoundationProcessor.CODEC);
     }
 

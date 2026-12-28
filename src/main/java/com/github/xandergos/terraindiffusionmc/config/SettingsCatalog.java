@@ -219,7 +219,7 @@ public final class SettingsCatalog {
         bool("oceans.atolls", OCEANS, "Atolls", Applies.NEW_CHUNKS,
                 "Warm water: a reef rim at sea level round a calm lagoon, with one channel to the open sea.");
         bool("oceans.fjords", OCEANS, "Fjords (drowned valleys)", Applies.NEW_CHUNKS,
-                "Cold coasts get steep-walled valleys carved 34-50 blocks below sea level, running inland until the land climbs about 100 blocks above the sea.");
+                "Cold coasts get steep-walled valleys carved 34-50 blocks below sea level. They always start at the sea, get shallower inland and end in a valley head.");
         bool("oceans.sea_stacks", OCEANS, "Sea stack archipelagos", Applies.NEW_CHUNKS,
                 "Clusters of narrow rock pillars in shallow water, some with sea arches and tidal caves.");
         bool("oceans.barrier_islands", OCEANS, "Barrier islands", Applies.NEW_CHUNKS,
@@ -287,6 +287,8 @@ public final class SettingsCatalog {
                         + "falls more than this many blocks. 40 = default, 0 = no limit.");
         doubleSetting("structures.modded_share", WORLD, "Modded structures: share", Applies.NEW_CHUNKS, 0, 1,
                 "Share of other mods' structures to keep. 1 = as often as those mods want, 0.5 = half as many, 0 = none.");
+        bool("terrain.high_canyons", WORLD, "Mountain and plateau canyons", Applies.NEW_CHUNKS,
+                "Deep dry canyons where rivers would drop off mountains and high plateaus (land above about 900 m). They follow the slope of the land.");
         bool("erosion.enabled", WORLD, "3D mountain erosion", Applies.NEW_WORLDS,
                 "Overhangs, couloirs, arches, honeycomb weathering and karst dolines on steep mountains. Flat chunks skip it. "
                         + "Only in worlds that use Biome Classifier V2. Each world remembers its own choice "

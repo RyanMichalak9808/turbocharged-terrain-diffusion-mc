@@ -778,6 +778,10 @@ public final class TerrainDiffusionConfig {
         return readBoolean("oceans.fjords", true);
     }
 
+    public static boolean highCanyons() {
+        return readBoolean("terrain.high_canyons", true);
+    }
+
     public static boolean oceanFjordCliffs() {
         return readBoolean("oceans.fjord_cliffs", true);
     }

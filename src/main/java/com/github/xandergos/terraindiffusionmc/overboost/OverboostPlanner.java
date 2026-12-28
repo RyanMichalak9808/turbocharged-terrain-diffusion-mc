@@ -306,11 +306,17 @@ public final class OverboostPlanner {
         return new Plan(theme, reason, cx, cz, x - PATCH / 2, z - PATCH / 2, y, one, x, y + 1, z, 0, List.of(), true);
     }
 
+    private static int near(int centre, int site) {
+        int most = 136 - PATCH / 2 - OverboostGradePiece.MARGIN;
+        return Math.max(site - most, Math.min(site + most, centre));
+    }
+
     static Plan planSurface(long seed, int cx, int cz) {
         Ground g = terrainGround();
         Choice c = classify(g, cx, cz);
         if (c.theme == null) return none(cx, cz, c.reason);
-        int ox = c.centerX - PATCH / 2, oz = c.centerZ - PATCH / 2;
+        // The game only builds a structure within 8 chunks of its site: keep the whole compound and its slopes inside.
+        int ox = near(c.centerX, cx * 16 + 8) - PATCH / 2, oz = near(c.centerZ, cz * 16 + 8) - PATCH / 2;
         int[] samples = new int[Overboost.SAMPLES * Overboost.SAMPLES];
         for (int i = 0; i < Overboost.SAMPLES; i++) {
             for (int j = 0; j < Overboost.SAMPLES; j++) {

@@ -32,7 +32,7 @@ public enum Zone {
     SALT_PAN(18, "Endorheic Salt Pan", TerrainBiomeCatalog.DESERT),
     SAGEBRUSH_STEPPE(19, "Rain-Shadow Sagebrush Steppe", TerrainBiomeCatalog.SAVANNA),
     HOODOO_BADLANDS(20, "Eroded Hoodoo & Slot Badlands", TerrainBiomeCatalog.ERODED_BADLANDS),
-    BAJADA(21, "Alluvial Fan & Desert Bajada", TerrainBiomeCatalog.BADLANDS),
+    BAJADA(21, "Alluvial Fan & Desert Bajada", TerrainBiomeCatalog.DESERT),
     DRY_SAVANNA(22, "Dry Savanna & Kopje Outcrops", TerrainBiomeCatalog.SAVANNA),
     LOESS_PLAINS(23, "Fertile Loess Plains", TerrainBiomeCatalog.PLAINS),
     WILDFLOWER_MEADOW(24, "Sunflower & Wildflower Meadow", TerrainBiomeCatalog.SUNFLOWER_PLAINS),
@@ -113,7 +113,10 @@ public enum Zone {
     THORNBUSH_FLATS(96, "Semi-Arid Thornbush & Mesquite Flats", TerrainBiomeCatalog.SAVANNA),
     MONTANE_SAVANNA(97, "Tropical Montane Savanna Plateau", TerrainBiomeCatalog.SAVANNA_PLATEAU),
     MONSOON_DECIDUOUS(98, "Monsoon Dry Deciduous Woodland", TerrainBiomeCatalog.SPARSE_JUNGLE),
-    DESERT_PAVEMENT(99, "Caliche & Desert Pavement Flats", TerrainBiomeCatalog.DESERT);
+    DESERT_PAVEMENT(99, "Caliche & Desert Pavement Flats", TerrainBiomeCatalog.DESERT),
+    COLD_STEPPE(100, "Cold Steppe & Gravel Barrens", TerrainBiomeCatalog.PLAINS),
+    HIGH_DESERT(101, "High Cold Desert", TerrainBiomeCatalog.WINDSWEPT_GRAVELLY_HILLS),
+    BASE_DARK_FOREST(102, "Dark Forest", TerrainBiomeCatalog.DARK_FOREST);
 
     public final int id;
     public final String label;
@@ -144,11 +147,15 @@ public enum Zone {
         return null;
     }
 
+    /** The biome this zone maps to before any per-column choice. */
+    short baseBiome() {
+        return biome;
+    }
+
     /** The vanilla base biome (a TerrainBiomeCatalog index) for a column of this zone. */
     public short biome(TerrainContext c, int i) {
-        if (this == JAGGED_SUMMIT) {
-            return c.lith[i] == Lithology.VOLCANIC_BASALT.ordinal() || c.tempEff[i] > 0.35f
-                    ? TerrainBiomeCatalog.STONY_PEAKS : TerrainBiomeCatalog.JAGGED_PEAKS;
+        if (this == JAGGED_SUMMIT || this == RAZORBACK) {
+            return c.tempEff[i] >= ClimateFit.SNOW_LINE ? TerrainBiomeCatalog.STONY_PEAKS : TerrainBiomeCatalog.JAGGED_PEAKS;
         }
         if (this == BASE_OCEAN) {
             float t = c.tempEff[i];
@@ -159,7 +166,8 @@ public enum Zone {
             if (t > -0.45f) return deep ? TerrainBiomeCatalog.DEEP_COLD_OCEAN : TerrainBiomeCatalog.COLD_OCEAN;
             return deep ? TerrainBiomeCatalog.DEEP_FROZEN_OCEAN : TerrainBiomeCatalog.FROZEN_OCEAN;
         }
-        if (this == BASE_BEACH) return c.tempEff[i] < -0.3f ? TerrainBiomeCatalog.SNOWY_BEACH : TerrainBiomeCatalog.BEACH;
+        if (this == BASE_BEACH || this == DUNE_SPIT || this == COASTAL_STRAND || this == SHELTERED_COVE)
+            return c.tempEff[i] < ClimateFit.SNOW_LINE ? TerrainBiomeCatalog.SNOWY_BEACH : TerrainBiomeCatalog.BEACH;
         return biome;
     }
 }

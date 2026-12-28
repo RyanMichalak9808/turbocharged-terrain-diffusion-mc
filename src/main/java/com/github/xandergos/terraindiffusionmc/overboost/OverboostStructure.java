@@ -56,6 +56,8 @@ public class OverboostStructure extends Structure {
         if (plan.theme() != theme || plan.modules().isEmpty()) return Optional.empty();
         BlockPos start = new BlockPos(plan.centerX(), plan.anchorY(), plan.centerZ());
         return Optional.of(new GenerationStub(start, builder -> {
+            // First of all pieces: the hill has to go before the modules stand in it.
+            if (theme.surface) builder.addPiece(new OverboostGradePiece(plan, context.heightAccessor().getMaxY() - 1));
             for (Blueprint.Module m : plan.modules()) {
                 builder.addPiece(new OverboostModulePiece(context.structureTemplateManager(), theme, m.name(),
                         new BlockPos(plan.cellMinX(m), plan.floorY(m), plan.cellMinZ(m)), m.rot()));
