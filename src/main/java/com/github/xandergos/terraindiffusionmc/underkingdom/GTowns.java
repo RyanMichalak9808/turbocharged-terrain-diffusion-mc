@@ -2,22 +2,17 @@ package com.github.xandergos.terraindiffusionmc.underkingdom;
 
 /** Where the common people live between the city and the outer wall: two villages, the slums against the back of the wall, and the travelers' inn by the great gate. */
 final class GTowns {
-    /** Distance of the middle of the slums from the centre, and the angles (degrees clockwise from the gate) they reach over. */
-    static final int SLUM_FROM = 113, SLUM_TO = 162;
+    /** The angles (degrees clockwise from the gate) the slums reach over. */
+    static final int SLUM_FROM = 107, SLUM_TO = 167;
     private static final int[][] SLOTS = {{13, 13}, {13, 31}, {31, 13}, {31, 31}, {13, 48}, {48, 13}};
     private static final String[] TRADES = {"farmer", "shepherd", "fletcher", "leatherworker", "butcher", "fisherman", "mason", "cleric"};
 
     private GTowns() {
     }
 
-    static double slum(GPlan p) {
-        return p.Rw - 44;
-    }
-
     static void layout(GPlan p) {
         village(p, GPlan.NEAR_U, GPlan.NEAR_V, 1);
         village(p, GPlan.FAR_U, GPlan.FAR_V, 2);
-        slums(p);
         int iu = 60, iv = GPlan.GATE_LANE + 34;
         p.add(GPart.local(p, "inn", iu, iv, 1, -14, -20, 10, 27, true, GTowns::inn));
         p.add(GPart.local(p, "inn stable", iu, iv, 1, 11, -20, 26, 12, true, c -> innStable(c.shift(18, 0, -7, 0))));
@@ -192,7 +187,8 @@ final class GTowns {
         GHouse.shell(c, 4, 6, 1, 6, GHouse.STONE, true);
         for (int v = -1; v <= 3; v += 2) for (int s = -1; s <= 1; s += 2) for (int k = 1; k <= 2; k++) c.stair((k + 0) * s, 1, v, "dark_oak_planks", 2, false);
         c.b(0, 1, -4, "chiseled_polished_blackstone");
-        c.soulFire(0, 1, -5);
+        c.b(0, 1, -5, "polished_blackstone");
+        c.lamp(0, 2, -5, true, false);
         for (int s = -1; s <= 1; s += 2) {
             c.b(s, 1, -5, "polished_blackstone");
             c.b(s, 2, -5, "candle[candles=4,lit=true]");
@@ -213,26 +209,8 @@ final class GTowns {
 
     // ---- slums ----
 
-    private static void slums(GPlan p) {
-        double mid = slum(p);
-        int n = 0;
-        for (int ring = 0; ring < 2; ring++) {
-            double r = mid - 8 + ring * 15.5;
-            int count = (int) (Math.toRadians(SLUM_TO - SLUM_FROM) * r / 12.5);
-            for (int k = 0; k < count; k++) {
-                int id = 700 + n++;
-                float a = p.h(id, 0, 0, 93), b = p.h(id, 1, 0, 93), e = p.h(id, 2, 0, 93);
-                double w = Math.toRadians(SLUM_FROM + (SLUM_TO - SLUM_FROM) * (k + 0.3 + 0.35 * a) / count), rr = r + (b - 0.5) * 2;
-                int u = (int) Math.round(Math.sin(w) * rr), v = (int) Math.round(Math.cos(w) * rr);
-                int inward = Math.abs(u) > Math.abs(v) ? 3 : 0;
-                int face = ring == 0 ? inward + 2 & 3 : inward;
-                p.add(GPart.local(p, "shack", u, v, face, 6, 7, true, e < 0.14 ? c -> midden(c, id) : c -> shack(c, id, a, b, e)));
-            }
-        }
-    }
-
     /** A crooked shack of whatever the city threw away, some with a second hut stacked on the first. */
-    private static void shack(GCanvas c, int id, float a, float b, float e) {
+    static void shack(GCanvas c, int id, float a, float b, float e) {
         int w = 2 + (a < 0.4 ? 1 : 0), d = 2 + (int) (b * 2.5), tall = e > 0.6 ? 2 : 1;
         int g = 0;
         for (int f = 0; f < tall; f++) {
@@ -276,9 +254,11 @@ final class GTowns {
     }
 
     /** A yard between the shacks: a fire barrel, rubbish and a hut's worth of planks. */
-    private static void midden(GCanvas c, int id) {
+    static void midden(GCanvas c, int id) {
         for (int u = -4; u <= 4; u++) for (int v = -4; v <= 4; v++) if (Math.hypot(u, v) < 4.6) c.b(u, 0, v, "@yard");
-        c.b(0, 1, 0, "campfire[lit=true,signal_fire=false,facing=" + c.dir(0) + "]");
+        // the fire burns in a drum, out of everybody's way
+        c.b(0, 1, 0, "mud_bricks");
+        c.b(0, 2, 0, "campfire[lit=true,signal_fire=false,facing=" + c.dir(0) + "]");
         for (int s = -1; s <= 1; s += 2) c.b(2 * s, 1, 1, "stripped_spruce_log[axis=" + c.axis('v') + "]");
         c.barrel(3, 1, -2, "barrel");
         c.b(-3, 1, -2, "bone_block[axis=" + c.axis('u') + "]");
@@ -313,10 +293,7 @@ final class GTowns {
                 k.stair(t[0] + 1, 1, t[1], "spruce_planks", 1, false);
             }
             // hearth against the back wall
-            for (int u = -3; u <= 3; u++) for (int y = 1; y <= 4; y++) k.b(u, y, -d + 1, Math.abs(u) <= 1 && y <= 2 ? "minecraft:air" : "@tuff");
-            for (int u = -1; u <= 1; u++) k.b(u, 1, -d + 1, "campfire[lit=true,signal_fire=false,facing=" + k.dir(0) + "]");
-            for (int u = -1; u <= 1; u++) k.b(u, 0, -d + 1, "cobbled_deepslate");
-            for (int y = 1; y <= 4; y++) for (int u = -2; u <= 2; u++) k.b(u, y, -d, "@tuff");
+            GTaverns.hearth(k, 0, -d, 4, "@tuff");
             for (int v = -6; v <= 6; v += 6) {
                 k.lamp(-3, 4, v, false, true);
                 k.lamp(3, 4, v, false, true);

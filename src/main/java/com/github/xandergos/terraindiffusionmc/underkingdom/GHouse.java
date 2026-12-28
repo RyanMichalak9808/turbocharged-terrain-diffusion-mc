@@ -85,7 +85,8 @@ final class GHouse {
             }
             if (f == floors - 1) {
                 c.bed(w - 1, y + 1, -d + 2, 2, seed % 3 == 0 ? "red" : seed % 3 == 1 ? "blue" : "brown");
-                c.chest(w - 1, y + 1, d - 1, 3, loot);
+                if (loot == null) c.barrel(w - 1, y + 1, d - 1, null);
+                else c.chest(w - 1, y + 1, d - 1, 3, loot);
             }
             if (f == 0) {
                 c.b(w - 1, 1, 0, "crafting_table");

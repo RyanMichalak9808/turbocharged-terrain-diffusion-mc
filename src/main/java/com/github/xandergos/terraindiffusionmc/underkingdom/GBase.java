@@ -393,23 +393,23 @@ final class GBase {
         GHouse.stair(c, w, d, 0, fh, "dark_oak_planks");
         for (int f = 0; f < 2; f++) {
             int y = f * fh;
-            // beds along both walls and two double rows between them, heads together
+            String cover = f == 0 ? "red" : "black";
+            // bunk beds along both walls and in two double rows between them, heads together
             for (int v = -d + 2; v <= d - 2; v += 2) for (int s = -1; s <= 1; s += 2) {
                 if (f == 0 && mess && s > 0) continue;
-                String cover = f == 0 ? "red" : "black";
                 boolean stair = s < 0 && v < -d + 8, corner = f == 1 && s > 0 && v == -d + 2;
-                if (!stair && !corner) c.bed(s * (w - 2), y + 1, v, s > 0 ? 1 : 3, cover);
-                c.bed(5 * s, y + 1, v, s > 0 ? 3 : 1, cover);
-                c.bed(2 * s, y + 1, v, s > 0 ? 1 : 3, cover);
+                if (!stair && !corner) c.bunk(s * (w - 2), y + 1, v, s > 0 ? 1 : 3, cover);
+                // the way up to the loft takes the place of the first beds on the left
+                if (f == 0 || !stair) {
+                    c.bunk(5 * s, y + 1, v, s > 0 ? 3 : 1, cover);
+                    c.bunk(2 * s, y + 1, v, s > 0 ? 1 : 3, cover);
+                }
                 if (v == d - 2) continue;
                 if (!stair && !corner) c.b(s * (w - 1), y + 1, v + 1, "barrel[facing=up,open=false]#" + ((v + f) % 6 == 0 ? "loot/barrel" : "plain"));
-                for (int k = 3; k <= 4; k++) c.b(k * s, y + 1, v + 1, "dark_oak_slab[type=top]");
-                if (Math.floorMod(v, 4) == 1) c.b((v & 4) == 0 ? 3 * s : 4 * s, y + 2, v + 1, "candle[candles=2,lit=true]");
+                if (f == 0 || !stair) for (int k = 3; k <= 4; k++) c.b(k * s, y + 1, v + 1, "dark_oak_slab[type=top]");
+                if (Math.floorMod(v, 4) == 1 && (f == 0 || !stair)) c.b((v & 4) == 0 ? 3 * s : 4 * s, y + 2, v + 1, "candle[candles=2,lit=true]");
             }
-            for (int v = -d + 4; v <= d - 3; v += 6) {
-                c.lamp(0, y + fh - 1, v, false, true);
-                if (f == 1) c.beam(-w + 1, y + fh, v, w - 1, y + fh, v, "stripped_dark_oak_log");
-            }
+            for (int v = -d + 4; v <= d - 3; v += 6) c.lamp(0, y + fh - 1, v, false, true);
         }
         if (mess) {
             for (int v = -6; v <= 6; v++) {
@@ -424,6 +424,45 @@ final class GBase {
         c.chest(8, fh + 1, -9, 3, "base");
         c.rack(0, 3, -d + 1, 0, "iron_sword,shield,iron_axe");
         c.rack(3, 3, -d + 1, 0, "crossbow,bow,iron_spear");
+        loft(c, w, d, 2 * fh, mess);
+    }
+
+    /** The officers' loft under the roof: their beds, a war table, and the company's best arms locked away from the men. */
+    private static void loft(GCanvas c, int w, int d, int y, boolean first) {
+        for (int u = -w + 1; u < w; u++) for (int v = -d + 1; v < d; v++) c.b(u, y, v, "dark_oak_planks");
+        // straight up from the storey below, in the third row from the wall where the roof is high enough
+        for (int k = 1; k <= 5; k++) {
+            int v = -d + 1 + k;
+            c.stair(-4, y - 5 + k, v, "dark_oak_planks", 0, false);
+            for (int h = y - 4; h < y - 5 + k; h++) c.b(-4, h, v, "dark_oak_planks");
+            for (int h = 1; h <= 3; h++) c.e(-4, y - 5 + k + h, v);
+        }
+        for (int v = -d + 2; v < -d + 6; v++) for (int s = -1; s <= 1; s += 2) c.b(-4 + s, y + 1, v, "dark_oak_fence");
+        // low walls close off the corners under the eaves
+        for (int v = -d + 1; v < d; v++) for (int s = -1; s <= 1; s += 2) for (int h = 1; h <= 2; h++) c.b(8 * s, y + h, v, h == 1 && v % 3 == 0 ? "barrel[facing=" + c.dir(s > 0 ? 3 : 1) + ",open=false]#plain" : "spruce_planks");
+        for (int v = 5; v <= 9; v += 4) for (int s = -1; s <= 1; s += 2) {
+            c.bed(6 * s, y + 1, v, s > 0 ? 1 : 3, first ? "blue" : "purple");
+            c.b(6 * s, y + 1, v - 1, "bookshelf");
+            c.b(6 * s, y + 2, v - 1, "candle[candles=2,lit=true]");
+        }
+        // the war table: the lands round the kingdom in cloth
+        for (int u = -1; u <= 1; u++) for (int v = -2; v <= 2; v++) {
+            c.b(u, y + 1, v, "stripped_dark_oak_log[axis=" + c.axis('v') + "]");
+            c.b(u, y + 2, v, (u * 3 + v * 5 & 3) == 0 ? "gray_carpet" : (u + v & 1) == 0 ? "green_carpet" : "lime_carpet");
+        }
+        c.b(1, y + 2, -2, "candle[candles=3,lit=true]");
+        for (int v = -1; v <= 1; v += 2) for (int s = -1; s <= 1; s += 2) c.stair(3 * s, y + 1, v, "dark_oak_planks", s > 0 ? 1 : 3, false);
+        // two strongboxes and the officers' armor against the gable
+        c.chest2(3, y + 1, -d + 1, 0, "officer");
+        c.chest(6, y + 1, -d + 1, 0, "armory_bows");
+        for (int k = 0; k < 2; k++) c.being(1 + 4 * k, y + 1, -d + 3, "stand:diamond:" + c.yaw(0));
+        c.rack(1, y + 4, -d + 1, 0, "diamond_sword,shield,crossbow");
+        c.rack(4, y + 4, -d + 1, 0, "golden_helmet,spyglass,bow");
+        for (int v = -5; v <= 7; v += 6) {
+            c.beam(-5, y + 5, v, 5, y + 5, v, "stripped_dark_oak_log");
+            c.lamp(3, y + 4, v, false, true);
+            c.lamp(-3, y + 4, v, false, true);
+        }
     }
 
     /** The command keep: a square tower house with a war room above the armory and a beacon of soul fire on its roof. */
