@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.26.1 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.26.2 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,11 +11,12 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer; Terralith, Biomes O' Plenty, Repurposed Structures, Dungeons and Taverns, Incendium, Nullscape (see 3.17.0 and 3.23.0)
 
 ## Downloads
-In `releases/3.26.1/26.2-26.3/` on master, one jar per build (CUDA, CPU, Windows) for both Minecraft versions. The CUDA and CPU jars are split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.26.1-cuda-jar.bat` (NVIDIA) or `get-3.26.1-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.26.1-jars.sh`, then check the jar against `SHA256SUMS-3.26.1.txt`.
+In `releases/3.26.2/26.2-26.3/` on master, one jar per build (CUDA, CPU, Windows) for both Minecraft versions. The CUDA and CPU jars are split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.26.2-cuda-jar.bat` (NVIDIA) or `get-3.26.2-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.26.2-jars.sh`, then check the jar against `SHA256SUMS-3.26.2.txt`.
 
-## 3.26.2 (in progress)
+## 3.26.2 – Order in the Realm
+Fixes from play, above ground and below. New worlds, or parts of a world nobody has visited yet. Players with a vanilla client see all of it.
 ### Land, biomes and surface structures
 - **Biomes follow altitude and climate.** Every biome now has to fit the temperature and rain of its own place, by the rules of real climate maps: dry or not depends on warmth as well as rain, trees stop where the growing season gets too short, and snow begins where the yearly average drops below freezing. Going up a mountain you pass forest, taiga, meadow or bare gravel, then snow, in that order. Checked against 48 real places from the Sahara to Yakutsk. On the test world the biome changes about 5 times per kilometre instead of 53, and hot desert no longer lies beside snow.
 - **No more strips and specks.** Desert and badlands no longer fill every small gully, so desert temples are gone from snowy foothills. Shaded sides of single ridges no longer switch between snow and grass.
@@ -31,6 +32,21 @@ In `releases/3.26.1/26.2-26.3/` on master, one jar per build (CUDA, CPU, Windows
 - **On the GPU builds** bedrock and deepslate layers no longer make temporary objects for every block, and the plan of a kingdom's grounds is worked out once instead of again for every chunk near it.
 - **The log no longer blames background cleanup for lag.** With ZGC most memory cleanup runs beside the game. The "Garbage collection took 73%" warning counted that as lost time and advised more memory. The summary now shows how long the game really stood still, and only that can trigger the warning.
 - **Harbor chests keep their loot.** In harbor warehouses a chest could replace a loot barrel and came out empty.
+### The kingdom
+- **A working great gate.** From the control room above the passage, levers move the drawbridge, both portcullises, the great door and the portcullis of the rear gate, block by block. Two buttons set off arrow traps: one rains arrows from the vault between the portcullises, the other shoots from the side walls. Everything starts open, and whoever stands in the way is lifted, not crushed.
+- **The gate as a fortress.** Doors and stairs lead up to the battlements of the great gate and the rear gate, tower stairs meet the floors, and there is far more light in the passage and on the side that faces the city. The control room has wide windows over the drawbridge. The garrison has an armory with labelled rows of double chests (enchanted bows, arrows, swords, axes, armor and cooked food) and bunk beds.
+- **A wider moat.** The lava moat is about two and a half times as wide and runs in front of the gate towers. The outer wall has a core of reinforced deepslate, and no cave rock hangs in front of its towers any more.
+- **A grand way to the throne.** From the bridge outside the keep's upper hall, two wide stairs with a red runner climb to a forecourt and the great door of the throne hall. The throne now faces that door, under a sun of glass, between patterned banners with the arms of eight houses.
+- **Clear hallways in the keep.** The wings meet under wide arches instead of narrow doorways, chests stand against the walls, and the miniature kingdom in the map room no longer blocks the way.
+- **Light over the keep.** The hollow in the cavern roof is lit from end to end, so you see whoever comes down from above. Eight royal suits of trimmed, enchanted armor stand in the royal vault.
+- **More people, more roads.** Cottages along every lane, fifteen new roads and lanes, houses around the people's hall, and slums that are crowded and crooked instead of standing in neat arcs.
+- **Four taverns instead of eight,** each different, with a bar, barrels, tables and a furnished upper floor.
+- **A wider mage tower** with the same stair, so its studies have room, and **barracks** with bunk beds on both floors and an officers' loft under the roof with strongboxes and diamond armor.
+- **Storehouses** nearly four times as large, behind a gate that needs the Storehouse Key from the counting house. The stair from the depot down to the food now opens toward the yard.
+- **The quarry camp** has twelve tents instead of three. The tunnel to the dungeon has a locked gate; its key is in a chest in the camp. Both keys last forever.
+- **The forge lift** has a bell on a post at each gate of its upper stop, a paved way to it and an open loading hall below. The great anvils no longer stand in a walkway.
+- **Trial chambers keep away from a kingdom,** so its roof no longer cuts them open.
+- **Fireplaces are safe:** villagers no longer burn in the people's hall, the chapel, the taverns, the inn and the slums.
 
 ## 3.26.1 – Solid Ground
 Fixes for the kingdom, from play. New worlds, or parts of a world nobody has visited yet.

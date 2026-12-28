@@ -69,6 +69,7 @@ Since 3.25 the city is only the middle of a **great kingdom**, and since 3.26 th
 - **Dungeon and royal tombs:** up to three levels below the forge, with 49 rooms each: cells, crypts, spawner dens, a treasury and a dragon skeleton, and the catacombs of the old kings.
 - **Outer wall:** pillar towers that rise to the cavern roof all the way around, a moat of lava, and a great gate with a second gate behind it at the end of an **avenue of kings** lined with colossal armed statues.
 - **Life inside the wall:** a large military base, royal gardens around a giant world tree, a night market, a bank, a mage tower, taverns and craftsmen, two villages, slums, a travelers' inn and an aqueduct.
+- **A working great gate:** levers in its control room move the drawbridge, three portcullises and the great door, and buttons set off arrow traps.
 - **Railway and river:** a two-track railway on pillars from the base to the quarry, a cargo lift down to the forge, and, for kingdoms under the ocean, a river that runs in from a cave on an island.
 - **Advancements and titles** for the sights you find, from Guest to Heir.
 - **Quarry:** a terraced pit about 100 blocks deep with cranes, scaffolding and a stair winding down its side.
