@@ -67,7 +67,7 @@ public final class OceanBathymetry {
 
     private static volatile Noises noises;
 
-    private record Noises(long seed, FastNoiseLite shelf, FastNoiseLite trench, FastNoiseLite trenchMask,
+    record Noises(long seed, FastNoiseLite shelf, FastNoiseLite trench, FastNoiseLite trenchMask,
                           FastNoiseLite ridge, FastNoiseLite ridgeMask, FastNoiseLite chain, FastNoiseLite warp,
                           FastNoiseLite barrier, FastNoiseLite inlet, FastNoiseLite braid, FastNoiseLite braid2,
                           FastNoiseLite marsh, FastNoiseLite gyre, FastNoiseLite volcanic, FastNoiseLite dune,
@@ -178,9 +178,10 @@ public final class OceanBathymetry {
      * @param climate    4*H*W climate (temperature C first, precipitation mm third) or null
      * @param tags       out, H*W, may be null
      * @param worldScale vertical world scale; {@code horizontal} blocks per terrain pixel
+     * @param fjords     which valleys the sea reaches here, or null for none
      */
     public static void apply(float[] elev, float[] model, float[] padded, float[] climate, byte[] tags,
-                             int i1, int j1, int H, int W, long seed, int worldScale, int horizontal) {
+                             int i1, int j1, int H, int W, long seed, int worldScale, int horizontal, FjordReach fjords) {
         if (!active()) return;
         final float res = WorldPipelineModelConfig.nativeResolution() / Math.max(1, worldScale);
         // Quick out: nothing at or below a low coast in this tile.
@@ -230,7 +231,7 @@ public final class OceanBathymetry {
 
                 if (y0 >= SEA) {
                     if (f.fjords && y0 <= SEA + FJORD_REACH) {
-                        float fy = fjord(nz, x, z, mx, mz, y0, temp, y);
+                        float fy = fjord(nz, x, z, mx, mz, y0, temp, y, fjords);
                         if (fy < y) {
                             y = fy;
                             if (tags != null) tags[idx] = (byte) ((y < SEA ? OceanTags.FJORD : OceanTags.COAST) | climateBits);
@@ -356,7 +357,7 @@ public final class OceanBathymetry {
 
                 // 6b. Drowned glacial valleys continue across the shelf.
                 if (f.fjords && d0 <= 24f) {
-                    float fy = fjord(nz, x, z, mx, mz, y0, temp, y);
+                    float fy = fjord(nz, x, z, mx, mz, y0, temp, y, fjords);
                     if (fy < y - 0.75f) {
                         y = fy;
                         feature = OceanTags.FJORD;
@@ -384,10 +385,10 @@ public final class OceanBathymetry {
      * floor. Returns {@code padded} unchanged when ocean geography is off.
      */
     public static float[] reshape(float[] smooth, float[] padded, float[] climate, byte[] tags,
-                                  int i1, int j1, int H, int W, long seed, int worldScale, int horizontal) {
+                                  int i1, int j1, int H, int W, long seed, int worldScale, int horizontal, FjordReach fjords) {
         if (!active()) return padded;
         float[] model = smooth.clone();
-        apply(smooth, model, padded, climate, tags, i1, j1, H, W, seed, worldScale, horizontal);
+        apply(smooth, model, padded, climate, tags, i1, j1, H, W, seed, worldScale, horizontal, fjords);
         if (padded == null) return null;
         float[] out = padded.clone();
         // The border has no climate of its own here: borrow the nearest interior column's.
@@ -402,7 +403,7 @@ public final class OceanBathymetry {
                         padClimate[ch * pplane + r * pW + c] = climate[ch * plane + rr * W + cc];
                     }
         }
-        apply(out, padded, null, padClimate, null, i1 - 1, j1 - 1, H + 2, W + 2, seed, worldScale, horizontal);
+        apply(out, padded, null, padClimate, null, i1 - 1, j1 - 1, H + 2, W + 2, seed, worldScale, horizontal, fjords);
         return out;
     }
 
@@ -412,7 +413,7 @@ public final class OceanBathymetry {
      * halo has no climate of its own: each column borrows the nearest interior column's.
      */
     public static float[] reshapeHalo(float[] halo, int P, float[] climate, int i1, int j1, int H, int W,
-                                      long seed, int worldScale, int horizontal) {
+                                      long seed, int worldScale, int horizontal, FjordReach fjords) {
         if (!active() || halo == null) return halo;
         int hH = H + 2 * P, hW = W + 2 * P, plane = H * W, hplane = hH * hW;
         float[] hc = null;
@@ -426,7 +427,7 @@ public final class OceanBathymetry {
                     }
         }
         float[] out = halo.clone();
-        apply(out, halo, null, hc, null, i1 - P, j1 - P, hH, hW, seed, worldScale, horizontal);
+        apply(out, halo, null, hc, null, i1 - P, j1 - P, hH, hW, seed, worldScale, horizontal, fjords);
         return out;
     }
 
@@ -586,31 +587,38 @@ public final class OceanBathymetry {
     /** Land this far above sea level (blocks) is never carved by a fjord: they are cut only through the coastal band. */
     static final float FJORD_REACH = 120f;
 
+    /** The centre line of the valley network: 0 on the line, growing to either side. {@code mx, mz} in reference blocks. */
+    static float fjordLine(Noises nz, float mx, float mz) {
+        float wx = mx + 260f * nz.fjordWarp.GetNoise(mx, mz);
+        float wz = mz + 260f * nz.fjordWarp.GetNoise(mz + 311f, mx - 97f);
+        return Math.abs(nz.fjordLine.GetNoise(wx, wz));
+    }
+
     /**
-     * Drowned glacial valley (fjord). Cold coasts only, inside rare regions. Pointwise: a fjord is a warped
-     * ridged-noise line carved to a U-section below sea level wherever the model's land is low enough to
-     * reach (within {@link #FJORD_REACH} blocks of sea level). Tapering the floor up with the land height gives
-     * each fjord a natural head; the walls are whatever terrain stands beside the line. No search, so it
-     * costs one noise lookup per coastal column and agrees across tiles, halos and the coarse grid.
+     * Drowned glacial valley (fjord). Cold coasts only, inside rare regions. A fjord is a warped ridged-noise line
+     * carved to a U-section, and only the part of a line that the sea can reach along the line itself counts
+     * ({@link FjordReach}): it is deepest at the mouth, gets shallower inland and ends in a dry valley head. A line
+     * that never meets the sea carves nothing.
      *
+     * @param reach distance from the sea along the valley, 0 at the coast to 1 at the head; null means no fjords
      * @return the carved surface Y, or {@code y} when the column is not in a fjord
      */
-    static float fjord(Noises nz, int x, int z, float mx, float mz, float y0, float temp, float y) {
-        if (temp > 13f) return y;
+    static float fjord(Noises nz, int x, int z, float mx, float mz, float y0, float temp, float y, FjordReach reach) {
+        if (reach == null || temp > 13f) return y;
+        float along = reach.at(x, z);
+        if (along >= 1f) return y;
         float mask = nz.fjordMask.GetNoise(mx, mz);
         if (mask < 0.12f) return y;
         float region = smooth(0.12f, 0.3f, mask);
-        float wx = mx + 260f * nz.fjordWarp.GetNoise(mx, mz);
-        float wz = mz + 260f * nz.fjordWarp.GetNoise(mz + 311f, mx - 97f);
-        float n = Math.abs(nz.fjordLine.GetNoise(wx, wz));
+        float n = fjordLine(nz, mx, mz);
         if (n > 0.12f) return y;
-        float rise = y0 - SEA;
         float depth = 34f + 16f * (0.5f + 0.5f * nz.fjordDepth.GetNoise(mx, mz)) * region;
-        float floor = SEA - depth + Math.max(0f, rise - 25f) * 1.2f;
+        // The floor climbs from the mouth to sea level at two thirds of the way, and on to meet the land at the head.
+        float floor = SEA - depth * (1f - along * 1.5f);
         float wall = floor + 220f * smooth(0.035f, 0.1f, n);
-        float taper = 1f - smooth(80f, FJORD_REACH, rise);
-        float target = lerp(y, Math.min(y, wall), taper * (region > 0.5f ? 1f : region * 2f));
-        return target;
+        float k = (1f - smooth(80f, FJORD_REACH, y0 - SEA)) * (region > 0.5f ? 1f : region * 2f)
+                * (1f - smooth(0.6f, 1f, along)) * (1f - smooth(10f, 13f, temp));
+        return lerp(y, Math.min(y, wall), k);
     }
 
     /** Feature switches, read once per tile. */

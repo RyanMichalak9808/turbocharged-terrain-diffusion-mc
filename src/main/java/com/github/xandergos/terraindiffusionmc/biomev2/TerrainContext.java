@@ -16,13 +16,18 @@ public final class TerrainContext {
     /** Metres of elevation that count as h = 1 ("scale max"). */
     public static final float H_MAX_M = 6000f;
     public static final float RAIN_FULL_MM = 2000f;
+    /** Share of the rain lost per unit of rain shadow (which reaches 0.6). */
+    private static final float SHADOW_RAIN_LOSS = 0.6f;
+    private static final int VOLCANIC = Lithology.VOLCANIC_BASALT.ordinal();
+    /** Blocks of altitude the snow line and every other climate line move up on sunny slopes and down on shaded ones. */
+    private static final float ASPECT_SHIFT_BLOCKS = 12f;
     /** Reach of the TPI and coast-distance windows in blocks. */
     public static final int TPI_SMALL = 16, TPI_BIG = 64, COAST_CAP = 96, BROAD_RADIUS = 32;
 
     /** Inputs for one tile; arrays are not copied. */
     public record Input(int H, int W, int i0, int j0, int stride, float pixelSizeM,
                         float[] elevM, float[] halo, int pad,
-                        float[] temp, float[] precip, RainShadowField rain, boolean coarse) {
+                        float[] temp, float[] seasonSd, float[] precip, RainShadowField rain, boolean coarse) {
     }
 
     public final int H, W;
@@ -31,13 +36,25 @@ public final class TerrainContext {
     public int i0, j0;
     public boolean coarse;
     public final float[] h, depth, slope, tpi16, tpi64, coastDist, aspect, tempEff, rainShadow, rainEff, variant;
+    /**
+     * Land form over about 60 blocks: slope in degrees, and height of the 16-block mean above the 64-block mean. The
+     * climate and vegetation zones read these; per-column {@link #slope} and {@link #tpi64} would paint every gully
+     * and rib of a mountainside as its own biome. Cliffs, shores and the surface pass keep the per-column values.
+     */
+    public final float[] formSlope, formTpi;
+    /**
+     * The climate in real units, after sun, shade and rain shadow: yearly mean in degrees C, yearly rain in mm, rain over
+     * the dryness threshold, and distance from the tree line ({@link ClimateFit}).
+     */
+    public final float[] tempC, rainMm, moisture, treeMargin;
+    /** 1 in the middle of a volcanic province, falling to 0 towards its edge; 0 in every other rock province. */
+    public final float[] volcanic;
     public final byte[] lith;
     /**
-     * Smooth signals for the biome mods' layout ({@link ModLayout}), filled only while it is active: slope and relief
-     * of the land averaged over about 60 blocks, and tempEff without the sun-side shift. Per-column slope would
-     * speckle a mountainside with tiny biomes.
+     * Extra smooth signals for the biome mods' layout ({@link ModLayout}), filled only while it is active: relief
+     * of the land averaged over about 60 blocks, and tempEff without the sun-side shift.
      */
-    public float[] broadSlope, broadRelief, plainTemp;
+    public float[] broadRelief, plainTemp;
     /** Metres per block of height, for converting block heights back (erosion, talus). */
     public float pixelSizeM;
     /** Two spare float planes for the post-pass (talus), same size as the tile. */
@@ -65,12 +82,21 @@ public final class TerrainContext {
         rainEff = new float[n];
         variant = new float[n];
         lith = new byte[n];
+        formSlope = new float[n];
+        formTpi = new float[n];
+        volcanic = new float[n];
+        tempC = new float[n];
+        rainMm = new float[n];
+        moisture = new float[n];
+        treeMargin = new float[n];
     }
 
     // ---- noise --------------------------------------------------------------------------------
 
     private static final FastNoiseLite VARIANT_NOISE = fbm(60221, 1f / 450f, 3, 0.5f);
     private static final FastNoiseLite LITH_CELLS = new FastNoiseLite(60222);
+    /** Same cells as LITH_CELLS, but the distance to the cell's centre. */
+    private static final FastNoiseLite LITH_CENTRE = new FastNoiseLite(60222);
     private static final FastNoiseLite LITH_WARP_X = fbm(60223, 1f / 2200f, 2, 0.5f);
     private static final FastNoiseLite LITH_WARP_Z = fbm(60224, 1f / 2200f, 2, 0.5f);
     /** Std-dev of the 3-octave Perlin field, so the CDF below spreads variant evenly over 0..1. */
@@ -81,6 +107,10 @@ public final class TerrainContext {
         LITH_CELLS.SetCellularReturnType(FastNoiseLite.CellularReturnType.CellValue);
         LITH_CELLS.SetCellularJitter(1.0f);
         LITH_CELLS.SetFrequency(1f / 3500f);
+        LITH_CENTRE.SetNoiseType(FastNoiseLite.NoiseType.Cellular);
+        LITH_CENTRE.SetCellularReturnType(FastNoiseLite.CellularReturnType.Distance);
+        LITH_CENTRE.SetCellularJitter(1.0f);
+        LITH_CENTRE.SetFrequency(1f / 3500f);
     }
 
     private static FastNoiseLite fbm(int seed, float freq, int oct, float gain) {
@@ -99,6 +129,14 @@ public final class TerrainContext {
         float wz = nz + 700f * LITH_WARP_Z.GetNoise(nx, nz);
         float v = LITH_CELLS.GetNoise(wx, wz);            // cell value, -1..1, uniform
         return Math.min(4, Math.max(0, (int) ((v * 0.5f + 0.5f) * 5f)));
+    }
+
+    /** How close a position is to the middle of its rock province: 1 at the centre, 0 from about half way out. */
+    public static float provinceCore(float nx, float nz) {
+        float wx = nx + 700f * LITH_WARP_X.GetNoise(nx, nz);
+        float wz = nz + 700f * LITH_WARP_Z.GetNoise(nx, nz);
+        float d = (float) Math.sqrt(Math.max(0f, LITH_CENTRE.GetNoise(wx, wz) + 1f));      // cells from the centre (the noise gives the square)
+        return Math.max(0f, Math.min(1f, 1f - d / 0.5f));
     }
 
     /** Variant 0..1 at biome-noise coordinates, roughly uniform. */
@@ -161,16 +199,16 @@ public final class TerrainContext {
         java.util.Arrays.fill(c.tpi16, 0f);
         java.util.Arrays.fill(c.tpi64, 0f);
         java.util.Arrays.fill(c.aspect, 0f);
+        java.util.Arrays.fill(c.formSlope, 0f);
+        java.util.Arrays.fill(c.formTpi, 0f);
         if (ModLayout.active()) {
-            if (c.broadSlope == null) {
-                c.broadSlope = new float[H * W];
+            if (c.broadRelief == null) {
                 c.broadRelief = new float[H * W];
                 c.plainTemp = new float[H * W];
             }
-            java.util.Arrays.fill(c.broadSlope, 0f);
             java.util.Arrays.fill(c.broadRelief, 0f);
         } else {
-            c.broadSlope = c.broadRelief = c.plainTemp = null;
+            c.broadRelief = c.plainTemp = null;
         }
         return c;
     }
@@ -201,18 +239,24 @@ public final class TerrainContext {
                 c.depth[i] = depthOf(e);
                 c.variant[i] = variantAt(nx, nz);
                 c.lith[i] = (byte) lithologyAt(nx, nz);
+                c.volcanic[i] = c.lith[i] == VOLCANIC ? provinceCore(nx, nz) : 0f;
                 c.tempEff[i] = Math.max(-1f, Math.min(1f, (in.temp()[i] - 10f) / 20f));
                 float shadow = in.rain() != null && e >= 0f ? in.rain().at(wx, wz) : 0f;
                 c.rainShadow[i] = shadow;
-                float base = Math.min(1f, Math.max(0f, in.precip()[i] / RAIN_FULL_MM));
-                c.rainEff[i] = Math.min(1f, Math.max(0f, base - shadow));
+                // The model's rain comes from real climate maps and is already low behind mountains, so the shadow
+                // only sharpens that. It used to take off up to 1,200 mm and made deserts out of forest climates.
+                float mm = Math.max(0f, in.precip()[i]) * (1f - SHADOW_RAIN_LOSS * shadow);
+                c.tempC[i] = in.temp()[i];
+                c.rainMm[i] = mm;
+                c.rainEff[i] = Math.min(1f, mm / RAIN_FULL_MM);
             }
         }
 
-        final boolean broad = c.broadSlope != null;
+        final boolean broad = c.broadRelief != null;
         if (broad) System.arraycopy(c.tempEff, 0, c.plainTemp, 0, H * W);
 
         if (in.coarse()) {
+            c.deriveClimate(in.seasonSd());
             // One coarse cell per pixel: no sub-cell geometry exists, so flat ground, far from any shore.
             java.util.Arrays.fill(c.coastDist, 1000f);
             return c;
@@ -294,27 +338,40 @@ public final class TerrainContext {
                 float g = (float) Math.sqrt(gx * gx + gz * gz);
                 float deg = (float) Math.toDegrees(Math.atan(g));
                 c.slope[i] = deg;
-                if (g > 1e-6f) {
-                    float a = -gz / g * Math.min(1f, deg / 6f);
+                // Sun and shade follow the whole hillside, not its single ribs, and shift the climate smoothly: a jump
+                // here would draw stripes of snow and grass at the same altitude.
+                float bx = (boxMean(sum, SW, hr, hc + rb, rb) - boxMean(sum, SW, hr, hc - rb, rb)) * broadInv;
+                float bz = (boxMean(sum, SW, hr + rb, hc, rb) - boxMean(sum, SW, hr - rb, hc, rb)) * broadInv;
+                float bg = (float) Math.sqrt(bx * bx + bz * bz);
+                float bdeg = (float) Math.toDegrees(Math.atan(bg));
+                c.formSlope[i] = bdeg;
+                if (bg > 1e-6f) {
+                    float a = -bz / bg * Math.min(1f, bdeg / 12f);
                     c.aspect[i] = a;
-                    float m = Math.abs(a);
-                    if (m > 0.3f && in.elevM()[i] >= 0f) {
-                        float blocks = 25f + 15f * Math.min(1f, (m - 0.3f) / 0.7f);
-                        c.tempEff[i] = Math.max(-1f, Math.min(1f, c.tempEff[i] + Math.signum(a) * blocks * shiftBase));
+                    if (in.elevM()[i] >= 0f) {
+                        c.tempC[i] += a * ASPECT_SHIFT_BLOCKS * shiftBase * 20f;
+                        c.tempEff[i] = Math.max(-1f, Math.min(1f, (c.tempC[i] - 10f) / 20f));
                     }
                 }
                 c.tpi16[i] = yb[hi] - boxMean(sum, SW, hr, hc, r16);
-                c.tpi64[i] = yb[hi] - boxMean(sum, SW, hr, hc, r64);
+                float mean64 = boxMean(sum, SW, hr, hc, r64);
+                c.tpi64[i] = yb[hi] - mean64;
+                c.formTpi[i] = boxMean(sum, SW, hr, hc, r16) - mean64;
                 if (broad) {
-                    float bx = (boxMean(sum, SW, hr, hc + rb, rb) - boxMean(sum, SW, hr, hc - rb, rb)) * broadInv;
-                    float bz = (boxMean(sum, SW, hr + rb, hc, rb) - boxMean(sum, SW, hr - rb, hc, rb)) * broadInv;
-                    c.broadSlope[i] = (float) Math.toDegrees(Math.atan(Math.sqrt(bx * bx + bz * bz)));
                     c.broadRelief[i] = boxMean(sum, SW, hr, hc, rb) - boxMean(sum, SW, hr, hc, r64);
                 }
                 c.coastDist[i] = in.elevM()[i] < 0f ? 0f : Math.min(1000f, d[hi] / 3f * stride);
             }
         }
+        c.deriveClimate(in.seasonSd());
         return c;
+    }
+
+    private void deriveClimate(float[] seasonSd) {
+        for (int i = 0; i < tempC.length; i++) {
+            moisture[i] = ClimateFit.moisture(tempC[i], rainMm[i]);
+            treeMargin[i] = ClimateFit.treeMargin(tempC[i], seasonSd == null ? 7f : seasonSd[i]);
+        }
     }
 
     private static float boxMean(double[] sum, int SW, int r, int c, int rad) {

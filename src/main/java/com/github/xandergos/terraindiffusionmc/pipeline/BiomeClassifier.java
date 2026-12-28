@@ -262,6 +262,7 @@ public final class BiomeClassifier {
                                           float[] tempArr, float[] precipArr, long tStart) {
         final float k = noiseCoordinateScale();
         final boolean provinces = TerrainDiffusionConfig.provincesEnabled();
+        final float[] seasonArr = new float[H * W];
         HydrologyParallel.forEachRow(0, H, W, r -> {
             BiomeRuleEngine.Scratch scratch = new BiomeRuleEngine.Scratch();
             RegionRow region = provinces ? new RegionRow(i0 + r * stride, k, stride) : null;
@@ -273,13 +274,14 @@ public final class BiomeClassifier {
                         + TEMP_JITTER_FINE * TEMP_NOISE_FINE.GetNoise(nx, ny);
                 float precipNoiseFactor = 1.0f + 0.2f * PRECIP_NOISE.GetNoise(nx, ny);
                 tempArr[idx] = climate[idx] + tempNoise + provinceTempOffset(scratch);
+                seasonArr[idx] = climate[H * W + idx] / 100f;   // the model's seasonality is 100 x the standard deviation
                 precipArr[idx] = Math.max(0f, climate[2 * H * W + idx]) * precipNoiseFactor * provincePrecipFactor(scratch);
             }
         });
         var ctx = com.github.xandergos.terraindiffusionmc.biomev2.TerrainContext.build(
                 new com.github.xandergos.terraindiffusionmc.biomev2.TerrainContext.Input(H, W, i0, j0, stride,
                         pixelSizeM, elev, v2 == null ? null : v2.halo(), v2 == null ? 0 : v2.pad(),
-                        tempArr, precipArr, v2 == null ? null : v2.rain(), v2 != null && v2.coarse()));
+                        tempArr, seasonArr, precipArr, v2 == null ? null : v2.rain(), v2 != null && v2.coarse()));
         var tags = com.github.xandergos.terraindiffusionmc.biomev2.BiomeClassifierV2.apply(ctx, out);
         if (tagsOut != null && tagsOut.length > 0) tagsOut[0] = tags;
         LOG.debug("BiomeClassifier.classify (V2 only) {}x{} total={} ms", H, W, millis(tStart, System.nanoTime()));

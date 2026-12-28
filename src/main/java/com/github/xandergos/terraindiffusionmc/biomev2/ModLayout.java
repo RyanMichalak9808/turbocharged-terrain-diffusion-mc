@@ -221,7 +221,7 @@ public final class ModLayout {
             float coast = c.coastDist[i];
             continentalness = clamp(-0.17f + 0.07f * Math.min(1f, coast / 6f) + 0.25f * Math.min(1f, coast / 96f)
                     + 1.2f * c.h[i], -0.19f, 1f);
-            erosion = clamp(0.6f - 4f * c.h[i] - c.broadSlope[i] / 60f, -1f, 1f);
+            erosion = clamp(0.6f - 4f * c.h[i] - c.formSlope[i] / 60f, -1f, 1f);
         }
         // Weirdness: vanilla's peaks-and-valleys value PV = 1 - |3|W| - 2|. Ridges and high ground ask for high PV
         // (peaks), hollows for low but never the river slice (|W| < 0.05), which would put river biomes off rivers.

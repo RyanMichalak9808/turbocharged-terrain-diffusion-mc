@@ -31,10 +31,10 @@ final class OceanCoastClassifier {
         float t = c.tempEff[i];
         boolean basalt = c.lith[i] == Lithology.VOLCANIC_BASALT.ordinal();
         if (basalt && cd < 40 && slope > 30) return Zone.BASALT_COAST.id;
-        if (slope > 35 && t < -0.2f) return Zone.FJORD_WALLS.id;
+        if (slope > 35 && t < ClimateFit.SNOW_LINE) return Zone.FJORD_WALLS.id;
         if (cd < 32 && slope > 38) return Zone.SEA_CLIFFS.id;
         if (h < 0.02f && t > 0.5f && c.rainEff[i] > 0.55f) return Zone.MANGROVE_COAST.id;
-        if (h < 0.015f && slope < 5 && c.tpi64[i] < 0) return Zone.TIDAL_MUDFLATS.id;
+        if (t > -0.1f && h < 0.015f && slope < 5 && c.tpi64[i] < 0) return Zone.TIDAL_MUDFLATS.id;
         if (cd < 24 && slope < 15 && basalt) return Zone.BLACK_SAND_BEACH.id;
         if (cd < 24 && slope < 12 && c.tpi16[i] > 1) return Zone.DUNE_SPIT.id;
         if (cd < 24 && slope >= 15 && slope <= 38) return Zone.TIDEPOOL_HEADLAND.id;
