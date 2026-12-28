@@ -121,6 +121,12 @@ public final class KSites {
         return worldSeed ^ (m.cx * 31L + m.cz);
     }
 
+    /** Whether a kingdom's grounds come within {@code reach} blocks of a place. Searches over land nobody has generated are not held up by it. */
+    public static boolean kingdomNear(long worldSeed, int x, int z, int reach, int minY) {
+        if (!TerrainDiffusionConfig.kingdomGrounds() || LocalTerrainProvider.inFarLookup()) return false;
+        return groundsAt(worldSeed, x - reach, z - reach, 2 * reach, minY) != null;
+    }
+
     /** The plan of the kingdom whose grounds reach into a square area, or null. Measures a site only when it is near enough to matter. */
     static @Nullable GPlan groundsAt(long worldSeed, int x0, int z0, int size, int minY) {
         RandomSpreadStructurePlacement p = placement;

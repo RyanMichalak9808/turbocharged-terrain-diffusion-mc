@@ -5,6 +5,10 @@
     "monster": {
       "bounding_box": "piece",
       "spawns": []
+    },
+    "underground_water_creature": {
+      "bounding_box": "piece",
+      "spawns": []
     }
   },
   "step": "top_layer_modification",

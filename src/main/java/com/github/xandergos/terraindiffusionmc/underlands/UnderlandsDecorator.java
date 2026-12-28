@@ -99,7 +99,16 @@ public final class UnderlandsDecorator {
 
     /** Whether an Underkingdom's bounds cover this chunk. */
     public static boolean inKingdom(WorldGenLevel level, ChunkAccess chunk) {
-        return referencedNear(level, chunk, 0,
+        return kingdom(level, chunk, 0);
+    }
+
+    /** Whether this chunk or one beside it belongs to an Underkingdom. */
+    public static boolean nearKingdom(WorldGenLevel level, ChunkAccess chunk) {
+        return kingdom(level, chunk, 1);
+    }
+
+    private static boolean kingdom(WorldGenLevel level, ChunkAccess chunk, int radius) {
+        return referencedNear(level, chunk, radius,
                 st -> st instanceof com.github.xandergos.terraindiffusionmc.underkingdom.KStructure
                         || st instanceof com.github.xandergos.terraindiffusionmc.underkingdom.GStructure);
     }

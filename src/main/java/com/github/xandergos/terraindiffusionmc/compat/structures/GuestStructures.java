@@ -2,6 +2,7 @@ package com.github.xandergos.terraindiffusionmc.compat.structures;
 
 import com.github.xandergos.terraindiffusionmc.TerrainDiffusionMc;
 import com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig;
+import com.github.xandergos.terraindiffusionmc.underkingdom.KSites;
 import com.github.xandergos.terraindiffusionmc.world.ScaledAltitude;
 import com.github.xandergos.terraindiffusionmc.world.TerrainColumns;
 import com.github.xandergos.terraindiffusionmc.world.TerrainDiffusionBiomeSource;
@@ -32,6 +33,9 @@ public final class GuestStructures {
     private static final int SURFACE_TOLERANCE = 24;
 
     private static volatile Set<Structure> guests = Set.of();
+    /** Vanilla's ancient city: up to {@link #CITY_REACH} blocks to every side of its start, at the depth of the Underkingdoms. */
+    private static volatile Structure ancientCity;
+    private static final int CITY_REACH = 120;
 
     private GuestStructures() {
     }
@@ -45,6 +49,7 @@ public final class GuestStructures {
             if (id != null && isGuest(id.getNamespace())) found.add(s);
         }
         guests = found;
+        ancientCity = registry.getValue(Identifier.withDefaultNamespace("ancient_city"));
     }
 
     /** Vanilla's and TTD's own structures, and those of its companion mods, know their ground already. */
@@ -54,6 +59,10 @@ public final class GuestStructures {
 
     /** Whether a structure that found a place at {@code start} may keep it. */
     public static boolean allowed(Structure structure, Structure.GenerationContext context, BlockPos start) {
+        if (structure == ancientCity && context.biomeSource() instanceof TerrainDiffusionBiomeSource) {
+            // an ancient city that ran into a kingdom was cut in half at the kingdom's edge
+            return !KSites.kingdomNear(context.seed(), start.getX(), start.getZ(), CITY_REACH, context.heightAccessor().getMinY());
+        }
         if (!guests.contains(structure) || !(context.biomeSource() instanceof TerrainDiffusionBiomeSource)) return true;
         double share = TerrainDiffusionConfig.guestStructureShare();
         if (share < 1 && roll(context.seed(), context.chunkPos()) >= share) return false;

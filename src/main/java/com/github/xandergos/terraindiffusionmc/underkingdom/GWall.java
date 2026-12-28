@@ -116,7 +116,7 @@ final class GWall {
 
     // ---- towers on the wall ----
 
-    static final double TR = 9.4, GR = 15.4;
+    static final double TR = 11.4, GR = 15.4;
     /** Level of the fighting deck that runs round every tower. */
     static final int DECK = W + 24;
 
@@ -126,13 +126,18 @@ final class GWall {
         return 6.5 * t * t;
     }
 
+    /** The floor of the room a height is in: every eight blocks, with the walkway and the fighting deck among them. */
+    private static int storey(int y) {
+        return y >= W ? W + (y - W) / 8 * 8 : Math.min(24, Math.floorDiv(y, 8) * 8);
+    }
+
     /**
      * A tower that is also a pillar of the cavern: every column of it goes on into the rock above. The stair inside reaches the
-     * walkway, the fighting deck round the outside and a lookout under the roof. Every third tower is a garrison, wide enough
-     * for rooms round its stair.
+     * walkway, the fighting deck round the outside and a lookout under the roof, and on every floor it opens into a furnished
+     * room that runs round it. Every third tower is a garrison with wider rooms.
      */
     static void tower(GCanvas c, int tu, int tv, boolean great, int n) {
-        double R = great ? GR : TR, core = great ? 5.4 : R - 2.6;
+        double R = great ? GR : TR, core = great ? 5.4 : 3.9;
         double back = Math.atan2(-tv, -tu);
         int g = c.ground(0, 0), ri = (int) Math.floor(R + 7), low = 400;
         for (int u = -ri; u <= ri; u++) for (int v = -ri; v <= ri; v++) if (Math.hypot(u, v) <= R + 1) low = Math.min(low, c.roof(u, v));
@@ -150,21 +155,21 @@ final class GWall {
                 double out = R + batter + (y > DECK + 6 ? flare(roof - y) + rough : 0);
                 if (d > out) continue;
                 reached = y >= roof - 1;
-                boolean shell = d > R - 2.6, inCore = d <= core, wallCore = great && !inCore && d <= core + 1.3;
-                int storey = Math.floorMod(y, 12);
+                boolean shell = d > R - 2.6, inCore = d <= core, wallCore = !inCore && d <= core + 1.3;
+                int storey = y - storey(y);
                 if (!shell && y > 0 && y <= top) {
-                    if (!great || inCore) {
+                    if (inCore) {
                         c.e(u, y, v);
                         continue;
                     }
                     if (wallCore) {
                         // doors from the stair to every room, one on each side
-                        boolean way = storey >= 1 && storey <= 3 && Math.min(Math.abs(u), Math.abs(v)) <= 1 && y < top - 3;
+                        boolean way = storey >= 1 && storey <= 3 && Math.min(Math.abs(u), Math.abs(v)) <= 1 && storey(y) < top - 5;
                         if (way) c.e(u, y, v);
                         else c.b(u, y, v, storey == 0 ? "polished_tuff" : "@wall");
                         continue;
                     }
-                    if (storey == 0 && y < top - 4) c.b(u, y, v, "@floor");
+                    if (storey == 0 && y < top - 5) c.b(u, y, v, "@floor");
                     else c.e(u, y, v);
                     continue;
                 }
@@ -173,7 +178,7 @@ final class GWall {
                 boolean pass = y > W && y < W + 7 && GCanvas.arch(side, y - W - 1, 1.4, 2) && along < 1;
                 boolean deck = y > DECK && y < DECK + 6 && (GCanvas.arch(lat, y - DECK - 1, 1.1, 2) && (rel < 1 || rel > 2.1));
                 double slit = a * (great ? 6 : 4) / Math.PI + 0.5;
-                boolean window = y > 6 && y < Math.min(top - 2, roof - 4) && storey >= 4 && storey <= 7 && Math.abs(slit - Math.rint(slit)) < (great ? 0.07 : 0.09) && along > 0.4;
+                boolean window = y > 6 && y < Math.min(top - 2, roof - 4) && storey >= 3 && storey <= 6 && Math.abs(slit - Math.rint(slit)) < (great ? 0.07 : 0.09) && along > 0.4;
                 if (y <= top && (door || pass || deck)) c.e(u, y, v);
                 else if (window) c.b(u, y, v, d > R - 1.6 ? (rel < 1.2 ? "orange_stained_glass" : "light_blue_stained_glass") : rel < 1.2 ? "shroomlight" : "sea_lantern");
                 else c.b(u, y, v, y <= 0 ? "@floor" : y > top + 1 && d > R - 1 + rough ? "@wild" : y % 24 == 0 ? "polished_tuff" : y % 24 == 23 ? "chiseled_tuff_bricks" : y < 5 ? "@rough" : y > top - 5 ? "@rough" : "@wall");
@@ -182,14 +187,14 @@ final class GWall {
             if (reached) c.up(c.x(u, v), c.y(Math.max(roof, top + 1)), c.z(u, v), "deepslate");
         }
         // the stair winds from the ground through the walkway level and the deck to the lookout
-        double ri2 = great ? core : R - 2.6;
+        double ri2 = core;
         c.ring(0, 1, top - 1, 0, -1, 1.1, "polished_blackstone_bricks");
         double turn = Math.atan2(-tu, tv) / (2 * Math.PI);
         // one full turn is a whole number of blocks and the walkway level is reached exactly at the passage
         c.spiral(0, 0, 1.1, ri2, 0, W, W / 4.0, turn, "polished_tuff");
-        landing(c, 0, 0, great ? R - 2.6 : ri2, W, turn);
-        if (great) passage(c, R, back);
-        double in2 = great ? core : 4.2;
+        landing(c, 0, 0, ri2, W, turn);
+        passage(c, R, core, back);
+        double in2 = core;
         c.spiral(0, 0, 1.1, in2, W, DECK, 8, turn, "polished_tuff");
         landing(c, 0, 0, ri2, DECK, turn);
         int last = DECK + (top - 6 - DECK) / 8 * 8;
@@ -197,7 +202,14 @@ final class GWall {
             c.spiral(0, 0, 1.1, in2, DECK, last, 8, turn, "polished_tuff");
             landing(c, 0, 0, ri2, last, turn);
         }
-        if (great) for (int y = 0; y < Math.min(DECK, top - 14); y += 12) if (y != 24 && y != 36) quarters(c, y, core + 1.3, R - 2.6, y / 12 + n);
+        for (int y = 0, k = 0; y < top - 5; y = y == 24 ? W : y + 8, k++) {
+            int level = y;
+            quarters(c, y, core + 1.3, R - 2.6, y == 0 || y == W ? GUARD : k + n, Math.min(y == 24 ? W - 24 : 8, top + 1 - y), n, (u, v) -> {
+                // the ways through: to the city, along the wall, out to the deck
+                double in = u * Math.cos(back) + v * Math.sin(back), side = Math.abs(-u * Math.sin(back) + v * Math.cos(back));
+                return level == 0 ? in < 0 || side > 3 : level == W ? Math.abs(in) > 3 : level != DECK || side > 3;
+            });
+        }
         for (int y = 5; y < last - 2; y += 6) {
             int k = y / 6 & 3;
             if (y + 4 == W || y + 3 == W || y + 4 == DECK || y + 3 == DECK) continue;
@@ -206,7 +218,7 @@ final class GWall {
         }
         fighting(c, R, DECK, great ? 12 : 8);
         // a guard's chest on the walkway landing
-        double cr = great ? core - 1.4 : R - 3.4;
+        double cr = core - 1.4;
         int cu = (int) Math.round(Math.cos(back) * cr), cv = (int) Math.round(Math.sin(back) * cr);
         c.b(cu, W, cv, "polished_tuff");
         c.chest(cu, W + 1, cv, 0, great || n % 2 == 0 ? "watch" : "tower");
@@ -214,49 +226,132 @@ final class GWall {
     }
 
     /** The walkway through a garrison tower: a straight vaulted way on both sides of the stair. */
-    private static void passage(GCanvas c, double R, double back) {
+    private static void passage(GCanvas c, double R, double core, double back) {
         for (int u = -16; u <= 16; u++) for (int v = -16; v <= 16; v++) {
             double d = Math.hypot(u, v);
             if (d > R - 2.6 || d < 1.2) continue;
             double off = Math.abs(u * Math.cos(back) + v * Math.sin(back));
             if (off > 1.6) continue;
-            if (d > 5.4) c.b(u, W, v, "@floor");
-            for (int y = 1; y <= 4; y++) if (d > 5.0) c.e(u, W + y, v);
+            if (d > core) c.b(u, W, v, "@floor");
+            for (int y = 1; y <= 4; y++) if (d > core - 0.4) c.e(u, W + y, v);
         }
     }
 
-    /** One floor of a garrison: bunks, an armory, a mess or a guard room, in a ring round the stair. */
-    private static void quarters(GCanvas c, int y, double in, double out, int kind) {
-        double mid = (in + out) / 2;
-        for (int k = 0; k < 24; k++) {
-            double a = (k + 0.5) * Math.PI / 12;
-            if (Math.min(Math.abs(Math.sin(a)), Math.abs(Math.cos(a))) * out < 2.4) continue;
-            int u = (int) Math.round(Math.cos(a) * (out - 0.9)), v = (int) Math.round(Math.sin(a) * (out - 0.9)), mu = (int) Math.round(Math.cos(a) * mid), mv = (int) Math.round(Math.sin(a) * mid);
-            switch (Math.floorMod(kind, 4)) {
-                case 0 -> {
-                    if (k % 2 == 0) {
-                        boolean alongU = Math.abs(u) > Math.abs(v);
-                        c.bed(u, y + 1, v, alongU ? u > 0 ? 3 : 1 : v > 0 ? 2 : 0, "red");
-                    } else c.b(u, y + 1, v, "barrel[facing=up,open=false]#" + (k % 6 == 1 ? "loot/barrel" : "plain"));
-                }
-                case 1 -> c.b(u, y + 1, v, k % 4 == 0 ? "grindstone[face=floor,facing=" + c.dir(0) + "]" : k % 4 == 1 ? "smithing_table" : k % 4 == 2 ? "polished_blackstone_brick_wall" : "target");
-                case 2 -> {
-                    c.b(mu, y + 1, mv, "dark_oak_slab[type=top]");
-                    if (k % 3 == 0) c.b(mu, y + 2, mv, "candle[candles=2,lit=true]");
-                    if (k % 5 == 0) c.b(u, y + 1, v, "smoker[facing=" + c.dir(0) + ",lit=true]");
-                }
-                default -> {
-                    if (k % 6 == 1) c.b(mu, y + 1, mv, "crafting_table");
-                    if (k % 3 == 2) c.b(u, y + 1, v, "bookshelf");
-                }
+    /** The room where the watch stands, on the ground floor and at the walkway; the other kinds of rooms are numbered from 0. */
+    private static final int GUARD = 100, ROOMS = 8;
+    private static final String[] COLOURS = {"red", "blue", "green", "gray", "purple", "cyan"};
+
+    /**
+     * One floor of a tower, {@code h} blocks high, in a ring round the stair: everything stands along the outer wall, so that
+     * there is always a way round. {@code free} says where the floor is not needed for a way through.
+     */
+    private static void quarters(GCanvas c, int y, double in, double out, int kind, int h, int tower, java.util.function.BiPredicate<Integer, Integer> free) {
+        int r = (int) Math.ceil(out), room = kind == GUARD ? GUARD : Math.floorMod(kind, ROOMS);
+        String colour = COLOURS[Math.floorMod(tower, COLOURS.length)];
+        java.util.List<int[]> wall = new java.util.ArrayList<>();
+        for (int u = -r; u <= r; u++) for (int v = -r; v <= r; v++) {
+            double d = Math.hypot(u, v);
+            if (d > out || d <= in) continue;
+            boolean across = Math.abs(u) > Math.abs(v);
+            if (Math.hypot(across ? u + Integer.signum(u) : u, across ? v : v + Integer.signum(v)) > out) wall.add(new int[]{u, v});
+            else if (d < in + 2.2 && d > in + 0.7 && room != 5 && room != 4) c.b(u, y + 1, v, colour + "_carpet");
+        }
+        wall.sort(java.util.Comparator.comparingDouble(a -> Math.atan2(a[1], a[0])));
+        boolean chest = false;
+        for (int i = 0; i < wall.size(); i++) {
+            int u = wall.get(i)[0], v = wall.get(i)[1];
+            if (!free.test(u, v)) continue;
+            // the way into the room, and to the wall behind
+            int to = Math.abs(u) > Math.abs(v) ? u > 0 ? 3 : 1 : v > 0 ? 2 : 0, out1 = to + 2 & 3;
+            String[] stack = switch (room) {
+                case GUARD -> switch (i % 9) {
+                    case 0 -> new String[]{"polished_blackstone", rack(c, to, "iron_sword,shield,iron_spear")};
+                    case 1 -> new String[]{"polished_blackstone", rack(c, to, "crossbow,arrow,bow")};
+                    case 3 -> new String[]{"polished_tuff_stairs[facing=" + c.dir(out1) + ",half=bottom,shape=straight]"};
+                    case 4 -> new String[]{"polished_tuff_stairs[facing=" + c.dir(out1) + ",half=bottom,shape=straight]"};
+                    case 6 -> new String[]{"barrel[facing=up,open=false]#plain", "lantern[hanging=false]"};
+                    case 8 -> i == 8 ? new String[]{"polished_blackstone", "bell[attachment=floor,facing=" + c.dir(to) + ",powered=false]"} : new String[]{"polished_deepslate_wall", "decorated_pot[facing=" + c.dir(to) + "]"};
+                    default -> null;
+                };
+                case 0 -> switch (i % 4) {
+                    case 0 -> {
+                        int fu = u + (to == 1 ? 1 : to == 3 ? -1 : 0), fv = v + (to == 0 ? 1 : to == 2 ? -1 : 0);
+                        c.bed(fu, y + 1, fv, out1, colour);
+                        yield null;
+                    }
+                    case 2 -> new String[]{"barrel[facing=up,open=false]#" + (i % 16 == 2 ? "loot/barrel" : "plain"), i % 8 == 2 ? "candle[candles=2,lit=true]" : "potted_blue_orchid"};
+                    default -> null;
+                };
+                case 1 -> switch (i % 6) {
+                    case 0, 1 -> new String[]{"polished_blackstone", rack(c, to, i % 12 < 6 ? "iron_sword,iron_axe,iron_spear" : "iron_helmet,iron_chestplate,iron_boots"), rack(c, to, i % 12 < 6 ? "shield,mace,shield" : "chainmail_helmet,chainmail_chestplate,chainmail_leggings")};
+                    case 3 -> new String[]{i % 12 < 6 ? "smithing_table" : "anvil[facing=" + c.dir(to + 1) + "]"};
+                    case 4 -> new String[]{i % 12 < 6 ? "grindstone[face=floor,facing=" + c.dir(to) + "]" : "blast_furnace[facing=" + c.dir(to) + ",lit=true]"};
+                    default -> null;
+                };
+                case 2 -> switch (i % 7) {
+                    case 0 -> new String[]{"smoker[facing=" + c.dir(to) + ",lit=true]", "polished_blackstone_brick_wall"};
+                    case 1 -> new String[]{"water_cauldron[level=3]"};
+                    case 2 -> new String[]{"barrel[facing=up,open=false]#" + (i % 14 == 2 ? "loot/barrel" : "plain"), "cake[bites=0]"};
+                    case 4 -> new String[]{"dark_oak_stairs[facing=" + c.dir(out1) + ",half=bottom,shape=straight]"};
+                    case 5 -> new String[]{"dark_oak_slab[type=top]", "candle[candles=3,lit=true]"};
+                    case 6 -> new String[]{"dark_oak_stairs[facing=" + c.dir(out1) + ",half=bottom,shape=straight]"};
+                    default -> null;
+                };
+                case 3 -> switch (i % 8) {
+                    case 0, 1, 2 -> new String[]{"bookshelf", "bookshelf", i % 8 == 1 ? "lantern[hanging=false]" : "dark_oak_slab[type=bottom]"};
+                    case 4 -> new String[]{"cartography_table", null, rack(c, to, "map,compass,spyglass")};
+                    case 5 -> new String[]{"dark_oak_slab[type=top]", "candle[candles=2,lit=true]"};
+                    case 6 -> new String[]{"lectern[facing=" + c.dir(to) + ",has_book=false]"};
+                    default -> null;
+                };
+                case 4 -> switch (i % 7) {
+                    case 0 -> new String[]{"hay_block[axis=y]", "target"};
+                    case 1 -> new String[]{"fletching_table", rack(c, to, "bow,arrow,crossbow")};
+                    case 2, 3 -> new String[]{"barrel[facing=up,open=false]#" + (i % 14 == 2 ? "loot/barrel" : "plain"), "barrel[facing=" + c.dir(to) + ",open=false]#plain", i % 7 == 3 ? "lantern[hanging=false]" : null};
+                    case 5 -> new String[]{"polished_blackstone", rack(c, to, "arrow,spectral_arrow,arrow"), rack(c, to, "bow,crossbow,bow")};
+                    default -> null;
+                };
+                case 5 -> switch (i % 9) {
+                    case 0 -> new String[]{"hay_block[axis=y]", "hay_block[axis=" + c.axis('u') + "]"};
+                    case 1 -> new String[]{"hay_block[axis=" + c.axis('v') + "]"};
+                    case 3 -> new String[]{"barrel[facing=" + c.dir(to) + ",open=false]#plain", "barrel[facing=" + c.dir(to) + ",open=false]#plain", "barrel[facing=" + c.dir(to) + ",open=false]#plain"};
+                    case 4 -> new String[]{"barrel[facing=up,open=false]#" + (i < 9 ? "loot/farm" : "plain"), "melon"};
+                    case 5 -> new String[]{"composter[level=5]"};
+                    case 7 -> new String[]{"decorated_pot[facing=" + c.dir(to) + "]"};
+                    case 8 -> new String[]{"spruce_planks", "pumpkin"};
+                    default -> null;
+                };
+                case 6 -> switch (i % 6) {
+                    // a shrine for the dead of the watch
+                    case 0 -> new String[]{"chiseled_polished_blackstone", "gilded_blackstone", rack(c, to, "iron_helmet,golden_sword,iron_helmet"), "polished_blackstone_brick_slab[type=bottom]"};
+                    case 1, 5 -> new String[]{"polished_blackstone", "candle[candles=4,lit=true]"};
+                    case 3 -> new String[]{"polished_blackstone_brick_wall", "soul_lantern[hanging=false]"};
+                    default -> null;
+                };
+                default -> switch (i % 7) {
+                    // the signallers: lights for the other towers, glasses to see theirs
+                    case 0 -> new String[]{"waxed_copper_block", "waxed_copper_bulb[lit=true,powered=false]", "waxed_cut_copper_slab[type=bottom]"};
+                    case 2 -> new String[]{"dark_oak_slab[type=top]", rack(c, to, "spyglass,clock,compass")};
+                    case 3 -> new String[]{"loom[facing=" + c.dir(to) + "]", colour + "_wool"};
+                    case 5 -> new String[]{"note_block", "bell[attachment=floor,facing=" + c.dir(to) + ",powered=false]"};
+                    default -> null;
+                };
+            };
+            if (stack == null && room == 1 && !chest && i > 4) {
+                c.chest(u, y + 1, v, to, "watch");
+                chest = true;
             }
+            for (int k = 0; stack != null && k < stack.length; k++) if (stack[k] != null) c.b(u, y + 1 + k, v, stack[k]);
         }
-        if (kind % 4 == 1) c.chest((int) Math.round(mid * 0.72), y + 1, (int) Math.round(mid * 0.72), 0, "watch");
+        int o = (int) Math.round((in + out) / 2 * 0.707);
         for (int s = -1; s <= 1; s += 2) for (int t = -1; t <= 1; t += 2) {
-            int o = (int) Math.round(mid * 0.707);
-            c.chain(o * s, y + 9, y + 11, o * t);
-            c.lamp(o * s, y + 8, o * t, false, true);
+            c.chain(o * s, y + h - 2, y + h - 1, o * t);
+            c.lamp(o * s, y + h - 3, o * t, room == 6, true);
         }
+    }
+
+    private static String rack(GCanvas c, int faces, String items) {
+        return "dark_oak_shelf[facing=" + c.dir(faces) + "]#rack:" + items;
     }
 
     /** The lowest roof over a spot and the blocks round it. */
@@ -574,7 +669,7 @@ final class GWall {
             landing(c, cu, 0, core, last, turn);
         }
         shifted(c, cu, 0, k -> {
-            for (int y = 0; y < Math.min(DECK, top - 14); y += 12) if (y != 24 && y != 36) quarters(k, y, core + 1.3, R - 3, y / 12 + (s > 0 ? 0 : 1));
+            for (int y = 0; y < Math.min(DECK, top - 14); y += 12) if (y != 24 && y != 36) quarters(k, y, core + 1.3, R - 3, y / 12 + (s > 0 ? 0 : 1), 12, s + 1, (u, v) -> Math.min(Math.abs(u), Math.abs(v)) > 2);
             fighting(k, R, DECK, 14);
         });
         for (int y = 8; y < last - 2; y += 8) if (Math.abs(y - W) > 2 && Math.abs(y + 1 - DECK) > 1) {

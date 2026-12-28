@@ -56,7 +56,7 @@ final class KHistory {
                     "House rules. No work in the market. No work in the gardens. Put the rug back over the hatch."),
             new Book("mage", "Observations from the Tower", "The Court Mage",
                     "There are no stars here. I built an observatory anyway. After the ninth year I understood that the crystals in the roof are not quite in the same places as when I started.",
-                    "The sculk listens. I dropped a pin on the forty-first step and counted how long it took until the far caves went quiet. I will not write the number down.")};
+                    "The rock listens. I dropped a pin on the forty-first step and counted how long it took until the far caves went quiet. I will not write the number down.")};
 
     private KHistory() {
     }

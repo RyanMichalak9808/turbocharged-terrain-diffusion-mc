@@ -21,7 +21,7 @@ final class GAqueduct {
             p.add(GPart.local(p, "aqueduct", 0, SIDE, 0, a - 1, -6, b + 1, 6, true, c -> run(c, a, b, u0, last)));
         }
         p.add(GPart.local(p, "aqueduct spring", spring, SIDE, 0, -14, -14, 14, 14, true, GAqueduct::spring));
-        p.add(GPart.local(p, "cistern", u0 - 10, SIDE, 0, 11, 11, true, GAqueduct::cistern));
+        p.add(GPart.local(p, "cistern", u0 - 10, SIDE, 0, 16, 16, true, GAqueduct::cistern));
     }
 
     private static void run(GCanvas c, int a, int b, int first, int last) {
@@ -137,8 +137,15 @@ final class GAqueduct {
         for (int s = -1; s <= 1; s += 2) c.lamp(2 + 2 * s, 1, 11, true, false);
     }
 
-    /** A round basin with pillars; the fall comes down on its far side. */
+    /** A round basin with pillars on a paved court; the fall comes down on its far side, between two tall piers. */
     private static void cistern(GCanvas c) {
+        for (int u = -16; u <= 16; u++) for (int v = -16; v <= 16; v++) {
+            double d = Math.hypot(u, v);
+            if (d <= 11 || d > 16 || u > 9 && Math.abs(v) <= 6) continue;
+            c.b(u, 0, v, d > 15 ? "polished_tuff" : "@floor");
+            c.leg(u, -1, v, "@rough");
+            for (int y = 1; y <= 8; y++) c.e(u, y, v);
+        }
         for (int u = -11; u <= 11; u++) for (int v = -11; v <= 11; v++) {
             double d = Math.hypot(u, v);
             if (d > 11) continue;
@@ -156,6 +163,19 @@ final class GAqueduct {
             for (int y = 2; y <= 6; y++) c.b(u, y, v, y == 6 ? "chiseled_tuff_bricks" : "polished_tuff");
             c.lamp(u, 7, v, true, false);
         }
+        // the frame of the fall, up to the mouth of the channel
+        for (int s = -1; s <= 1; s += 2) {
+            for (int u = 6; u <= 9; u++) for (int o = 4; o <= 6; o++) for (int y = -4; y <= TOP + 4; y++) {
+                boolean edge = (u == 6 || u == 9) && o != 5;
+                if (edge && y > 6 && y < TOP + 2) continue;
+                c.b(u, y, o * s, y == 6 || y == 21 || y == TOP - 1 ? "waxed_oxidized_cut_copper" : u == 6 && o == 5 && y > 8 && y % 8 >= 3 && y % 8 <= 5 && y < TOP - 2 ? "sea_lantern" : y == TOP + 4 ? "chiseled_tuff_bricks" : "@tuff");
+            }
+            c.lamp(6, TOP + 5, 5 * s, true, false);
+            // benches on the court
+            for (int k = -1; k <= 1; k++) c.stair(k - 6, 1, 13 * s, "polished_tuff", s > 0 ? 0 : 2, false);
+            c.stair(-14, 1, 4 * s, "polished_tuff", 3, false);
+        }
+        for (int v = -3; v <= 3; v++) for (int y = TOP + 3; y <= TOP + 4; y++) c.b(8, y, v, y == TOP + 3 ? "polished_tuff" : "chiseled_tuff_bricks");
         // a fountain figure in the middle: a rising pillar with a glowing crown
         c.ring(0, -3, 6, 0, -1, 1.5, "@tuff");
         c.ring(0, 7, 7, 0, -1, 2.6, "waxed_oxidized_cut_copper");

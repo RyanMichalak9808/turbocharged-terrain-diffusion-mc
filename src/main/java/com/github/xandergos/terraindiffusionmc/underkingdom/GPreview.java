@@ -69,6 +69,7 @@ public final class GPreview {
             if (t != null && n++ == want) m = t;
         }
         if (m == null) throw new IllegalStateException("no such site");
+        if (System.getenv("GATE") != null) m.gate = Integer.parseInt(System.getenv("GATE"));
         long seed = 12345L ^ (m.cx * 31L + m.cz);
         KGen gen = KGen.of(m, seed);
         String only = System.getenv("ONLY");
@@ -175,6 +176,7 @@ public final class GPreview {
         System.out.println("people " + mobs);
         clash.forEach((k, v) -> System.out.printf("overlap %s: cut away %d, replaced %d, filled %d%n", k, v[0], v[1], v[2]));
         walk(p, gen, goals);
+        ways(p);
         breach(p);
         if (a.length > 4) {
             light();
@@ -194,6 +196,34 @@ public final class GPreview {
             if (!net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.containsKey(net.minecraft.resources.Identifier.withDefaultNamespace(t.substring(8)))) return "no creature " + t;
         } else if (t.startsWith("loot/") && GPreview.class.getResource("/data/terrain-diffusion-mc/loot_table/underkingdom/" + t.substring(5) + ".json") == null) return "no loot table";
         return null;
+    }
+
+    /** The great stair and the cargo lift have to be open from the yard to the forge, and nothing natural may lie on a yard. */
+    private static void ways(GPlan p) {
+        if (p.lower()) {
+            int level = GForge.level(p), blocked = 0, x = p.cx - GPlan.FORGE_WEST, z = p.cz, fu = p.u(x, z), fv = p.v(x, z);
+            for (int v = GPlan.FORGE_R; v <= GForge.head(p) + 8; v++) for (int o = -3; o <= 3; o++) {
+                int[] q = GMason.r(p.west(), o, v);
+                int y = p.F + p.forgeFloor + Math.min(-p.forgeFloor, GForge.step(v, level));
+                for (int k = 1; k <= 4; k++) if (solid(ids[at(p.x(fu + q[0], fv + q[1]), y + k, p.z(fu + q[0], fv + q[1]))])) blocked++;
+            }
+            int[] q = GMason.r(p.west(), GDeep.LIFT_U, GDeep.liftV(p));
+            int shaft = 0;
+            for (int y = p.forgeFloor + 9; y < 0; y++) for (int o = -2; o <= 2; o++) if (solid(ids[at(p.x(fu + q[0] + o, fv + q[1]), p.F + y, p.z(fu + q[0] + o, fv + q[1]))])) shaft++;
+            System.out.printf("forge stair: %d blocks in the way, lift: %d, level way of %d%n", blocked, shaft, level);
+        }
+        Map<String, Integer> buried = new java.util.TreeMap<>();
+        for (GPart q : p.parts) if (q.ground) {
+            int worst = 0;
+            for (int x = q.x0; x <= q.x1; x += 2) for (int z = q.z0; z <= q.z1; z += 2) if (p.carved(x, z)) worst = Math.max(worst, p.ground(x, z) - p.F);
+            if (worst > 1) buried.merge(q.name, worst, Math::max);
+        }
+        System.out.println("hills in the area of parts that stand on the ground: " + buried);
+    }
+
+    private static boolean solid(short id) {
+        String n = NAMES.get(id);
+        return id != 0 && !n.contains("banner") && !n.contains("carpet");
     }
 
     // ---- can everything be reached on foot? ----

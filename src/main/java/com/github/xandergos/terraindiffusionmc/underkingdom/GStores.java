@@ -30,7 +30,7 @@ final class GStores {
             GDeep.hide(p, FOOD_U, FOOD_V, 0, -34, -84, 34, 22, vault - 2, vault + 9);
         }
         // the forge yard
-        p.add(GPart.local(p, "forge yard", FORGE_U, 0, 0, 55, 43, true, c -> forgeYard(c, p.lower())));
+        p.add(GPart.local(p, "forge yard", FORGE_U, 0, 0, 55, 43, true, c -> forgeYard(c, p.lower() ? -FORGE_U - GForge.head(p) + p.u(p.cx - GPlan.FORGE_WEST, p.cz) : -99, p.v(p.cx - GPlan.FORGE_WEST, p.cz))));
         GMason.compound(p, "forge yard", FORGE_U, 0, 0, 56, 44, 11, 2);
         // the smelters
         p.add(GPart.local(p, "smelting yard", SMELT_U, GRail.SMELT_V, 0, 25, 25, true, GStores::smelters));
@@ -189,10 +189,12 @@ final class GStores {
 
     // ---- the forge yard ----
 
-    private static void forgeYard(GCanvas c, boolean forge) {
+    /** The yard over the forge; (su, sv) is the head of its stair in the yard, su -99 if there is no forge. */
+    private static void forgeYard(GCanvas c, int su, int sv) {
+        boolean aside = sv != 0;
         for (int u = -55; u <= 55; u++) for (int v = -43; v <= 43; v++) {
             // the stair house and the lift keep their own floors
-            if (forge && (u >= 10 && u <= 42 && v >= -27 && v <= -5 || Math.abs(u - 28) <= 8 && Math.abs(v - 14) <= 8)) continue;
+            if (su > -99 && (u >= su - 14 && u <= su + 18 && Math.abs(v - sv) <= 11 || Math.abs(u - su - 4) <= 8 && Math.abs(v - sv - GDeep.LIFT_U) <= 8)) continue;
             c.leg(u, 0, v, "cobbled_deepslate");
             c.b(u, 0, v, Math.abs(v) <= 3 && u > 10 ? "@floor" : (Math.floorDiv(u, 5) + Math.floorDiv(v, 5) & 1) == 0 ? "@floor" : "@yard");
         }
@@ -229,8 +231,8 @@ final class GStores {
         }
         // a stack of finished ingots under a grille by the lift
         for (int u = 0; u < 4; u++) for (int v = 0; v < 3; v++) for (int y = 1; y <= 2 - (u + v) % 2; y++) c.b(12 + u, y, 12 + v, (u + v) % 3 == 0 ? "iron_block" : "waxed_copper_block");
-        lamps(c, new int[]{8, 5}, new int[]{8, -6}, new int[]{48, 6}, new int[]{48, -6}, new int[]{-16, 6}, new int[]{-16, -12}, new int[]{-44, 12}, new int[]{-38, 30}, new int[]{14, 28}, new int[]{50, -34}, new int[]{4, -24}, new int[]{-50, -10});
-        c.being(6, 1, 2, "villager:armorer");
+        lamps(c, new int[]{aside ? 8 : 32, 5}, new int[]{aside ? 8 : 32, -6}, new int[]{48, 6}, new int[]{48, -6}, new int[]{-16, 6}, new int[]{-16, -12}, new int[]{-44, 12}, new int[]{-38, 30}, new int[]{aside ? 14 : 26, aside ? 28 : 18}, new int[]{50, -34}, new int[]{4, -24}, new int[]{-50, -10});
+        c.being(aside ? 6 : 30, 1, 2, "villager:armorer");
         c.being(-12, 1, 8, "villager:toolsmith");
     }
 

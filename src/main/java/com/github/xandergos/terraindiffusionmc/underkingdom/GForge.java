@@ -27,10 +27,23 @@ final class GForge {
         return (int) Math.round(H - Math.min(16, H * 0.3) * t * t);
     }
 
-    /** Distance of the stair's head from the middle of the hall. */
+    /**
+     * Distance of the stair's head from the middle of the hall. The forge always lies west of the city's middle, the gate looks
+     * north, east or south, so the level way at the foot of the stair is as long as it takes to come up at the same place of the yard.
+     */
     static int head(GPlan p) {
+        return climb(p) + level(p);
+    }
+
+    private static int climb(GPlan p) {
         int d = -p.forgeFloor;
         return R + 6 + d + (d - 1) / FLIGHT * REST;
+    }
+
+    /** Length of the level way between the hall and the first step. */
+    static int level(GPlan p) {
+        int x = p.cx - GPlan.FORGE_WEST, z = p.cz;
+        return Math.max(0, (p.v(x, z) == 0 ? 150 : 134) + p.u(x, z) - climb(p));
     }
 
     static void part(GPlan p, String name, int u0, int v0, int u1, int v1, boolean ground, java.util.function.Consumer<GCanvas> build) {
@@ -39,12 +52,12 @@ final class GForge {
     }
 
     static void layout(GPlan p) {
-        int H = height(p), D = -p.forgeFloor, end = head(p);
+        int H = height(p), D = -p.forgeFloor, end = head(p), level = level(p);
         for (int a = 0; a < 2; a++) for (int b = 0; b < 2; b++) {
             int qa = a, qb = b;
             part(p, "forge hall", a == 0 ? -R - 4 : 0, b == 0 ? -R - 4 : 0, a == 0 ? -1 : R + 4, b == 0 ? -1 : R + 4, false, c -> hall(c, H, qa, qb));
         }
-        part(p, "forge stair", -10, R - 4, 10, end + 12, true, c -> stairway(c, D, end));
+        part(p, "forge stair", -10, R - 4, 10, end + 12, true, c -> stairway(c, D, end, level));
         part(p, "forge crucible", -18, -18, 18, 18, false, c -> crucible(c, H));
         for (int s = -1; s <= 1; s += 2) {
             int side = s;
@@ -376,17 +389,17 @@ final class GForge {
     // ---- the way down ----
 
     /** Level of the stair at a distance from the middle of the hall. */
-    static int step(int v) {
-        int k = v - (R + 6);
+    static int step(int v, int level) {
+        int k = v - (R + 6) - level;
         if (k < 0) return 0;
         int n = k / (FLIGHT + REST), r = k % (FLIGHT + REST);
         return n * FLIGHT + Math.min(FLIGHT, r);
     }
 
-    private static void stairway(GCanvas c, int D, int end) {
+    private static void stairway(GCanvas c, int D, int end, int level) {
         int house = end - 16;
         for (int v = R - 1; v <= end + 1; v++) {
-            int y = Math.min(D, step(v));
+            int y = Math.min(D, step(v, level));
             boolean out = v >= house;
             int half = out ? 9 : 7, top = out ? D + 13 : y + 13;
             for (int u = -half; u <= half; u++) for (int h = y - 3; h <= top; h++) {
@@ -396,7 +409,7 @@ final class GForge {
                 else if (!out && h > D - 1) continue;
                 else c.b(u, h, v, h == y && Math.abs(u) <= 4 ? "polished_blackstone_bricks" : h > D && h == D + 9 ? "waxed_cut_copper" : h > D ? "@wall" : "@black");
             }
-            boolean rise = v > R + 6 && step(v) > step(v - 1) && y <= D;
+            boolean rise = v > R + 6 && step(v, level) > step(v - 1, level) && y <= D;
             for (int u = -4; u <= 4; u++) {
                 String m = Math.abs(u) <= 1 ? "red_nether_bricks" : "polished_blackstone_bricks";
                 if (rise) c.stair(u, y, v, m, 0, false);

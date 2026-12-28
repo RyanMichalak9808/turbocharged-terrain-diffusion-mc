@@ -194,6 +194,8 @@ final class GPlan {
         pad(-110, GATE_LANE, 60, 0);
         pad(90, GATE_LANE, 40, 0);
         pad(130, GATE_LANE, 44, 0);
+        pad(GAqueduct.start(this) - 10, GAqueduct.SIDE, 20, 0);
+        pad(GAqueduct.start(this) - 10, GAqueduct.SIDE + 30, 14, 0);
         pad(GGardens.U, GGardens.V, GGardens.R + 4, 0);
         pad(0, GHalls.MARKET_V, 36, 0);
         pad(GHalls.BANK_U, GHalls.MARKET_V, 26, 0);
@@ -243,6 +245,32 @@ final class GPlan {
 
     void add(GPart part) {
         parts.add(part);
+    }
+
+    // ---- the rock round the quarry ----
+
+    /** How far the rock round the quarry is solid beyond its rim and below its floor; past that it ends unevenly in the natural caves. */
+    static final int MASSIF = 48, MASSIF_DEEP = 26;
+
+    /** Whether the quarry's massif fills a point of the natural caves (y above the plaza). */
+    boolean massif(int x, int y, int z) {
+        double d = Math.hypot(u(x, z) - QUARRY_U, v(x, z) - QUARRY_V) - QUARRY_R - MASSIF, dy = quarryFloor - MASSIF_DEEP - y;
+        if (d <= 0 && dy <= 0) return true;
+        d = Math.hypot(Math.max(0, d), Math.max(0, dy) * 1.4);
+        return d <= MASSIF_EDGE && d < MASSIF_EDGE * GGround.n3(x / 23.0, y / 15.0, z / 23.0, this, 193) + 7 * (GGround.n3(x / 6.0, y / 5.0, z / 6.0, this, 194) - 0.5);
+    }
+
+    static final int MASSIF_EDGE = 34;
+
+    /** What the massif is made of where a cave was: deepslate with lenses of other stone and veins of ore worth digging for. */
+    String vein(int x, int y, int z) {
+        if (GGround.n3(x / 3.0, y / 2.6, z / 3.0, this, 195) > 0.76) {
+            float t = h(Math.floorDiv(x, 10), Math.floorDiv(y, 8), Math.floorDiv(z, 10), 196);
+            String ore = t < 0.27 ? "iron" : t < 0.45 ? "copper" : t < 0.54 ? "coal" : t < 0.64 ? "gold" : t < 0.78 ? "redstone" : t < 0.86 ? "lapis" : t < 0.90 ? "diamond" : null;
+            if (ore != null) return "deepslate_" + ore + "_ore";
+        }
+        float n = GGround.n3(x / 14.0, y / 8.0, z / 14.0, this, 197);
+        return n > 0.72 ? "tuff" : n < 0.2 ? "smooth_basalt" : "deepslate";
     }
 
     // ---- shape of the outer cavern ----

@@ -43,6 +43,6 @@ public class GPiece extends StructurePiece {
         // the city's own piece builds the chunks it covers, so the two never depend on the order they run in
         if (KPiece.covers(plan, chunkPos)) return;
         GGround.place(level, chunkPos, plan);
-        KSculk.grow(level, generator, chunkPos);
+        KSculk.clear(level, chunkPos);
     }
 }

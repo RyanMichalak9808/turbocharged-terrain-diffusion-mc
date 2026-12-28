@@ -34,6 +34,7 @@ final class GGround {
 
     static void place(WorldGenLevel level, ChunkPos pos, GPlan p) {
         shroud(level, pos, p);
+        massif(level, pos, p);
         terrain(level, pos, p);
         int x0 = pos.getMinBlockX(), z0 = pos.getMinBlockZ(), x1 = pos.getMaxBlockX(), z1 = pos.getMaxBlockZ();
         for (int i = 0; i < p.parts.size(); i++) {
@@ -57,7 +58,7 @@ final class GGround {
         return low;
     }
 
-    private static float n3(double x, double y, double z, GPlan p, int s) {
+    static float n3(double x, double y, double z, GPlan p, int s) {
         int xi = (int) Math.floor(x), yi = (int) Math.floor(y), zi = (int) Math.floor(z);
         double fx = x - xi, fy = y - yi, fz = z - zi, sum = 0;
         for (int k = 0; k < 8; k++) {
@@ -108,6 +109,36 @@ final class GGround {
                 }
             }
         }
+    }
+
+    /**
+     * The mountain the quarry is cut into. Whatever cave, lava or old building reaches near the pit is filled with solid rock,
+     * far out to all sides and below the floor, so that one can dig on from every wall of the quarry.
+     */
+    private static void massif(WorldGenLevel level, ChunkPos pos, GPlan p) {
+        int x0 = pos.getMinBlockX(), z0 = pos.getMinBlockZ(), qx = p.x(GPlan.QUARRY_U, GPlan.QUARRY_V), qz = p.z(GPlan.QUARRY_U, GPlan.QUARRY_V);
+        int far = GPlan.QUARRY_R + GPlan.MASSIF + GPlan.MASSIF_EDGE;
+        double nx = Math.max(0, Math.max(x0 - qx, qx - x0 - 15)), nz = Math.max(0, Math.max(z0 - qz, qz - z0 - 15));
+        if (Math.hypot(nx, nz) > far) return;
+        int lo = level.getMinY() + 5, y0 = Math.max(lo, p.F + p.quarryFloor - GPlan.MASSIF_DEEP - GPlan.MASSIF_EDGE);
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        for (int x = x0; x < x0 + 16; x++) for (int z = z0; z < z0 + 16; z++) {
+            if (!p.carved(x, z) || Math.hypot(x - qx, z - qz) > far) continue;
+            int top = p.ground(x, z) - 1;
+            for (int y = y0; y <= top; y++) {
+                if (natural(level.getBlockState(q.set(x, y, z))) || !p.massif(x, y - p.F, z)) continue;
+                level.setBlock(q, KBlocks.state(p.vein(x, y, z)), 2);
+            }
+        }
+    }
+
+    /** Rock, ore and firm earth that is as good as any other to dig through. */
+    private static boolean natural(BlockState s) {
+        if (s.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)) return true;
+        if (s.isAir() || !s.getFluidState().isEmpty()) return false;
+        return s.is(Blocks.CALCITE) || s.is(Blocks.SMOOTH_BASALT) || s.is(Blocks.CLAY) || s.is(Blocks.GRAVEL) || s.is(Blocks.OBSIDIAN) || s.is(net.minecraft.tags.BlockTags.DIRT)
+                || s.is(Blocks.RAW_IRON_BLOCK) || s.is(Blocks.RAW_COPPER_BLOCK) || s.is(Blocks.RAW_GOLD_BLOCK)
+                || net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath().endsWith("_ore");
     }
 
     private static void terrain(WorldGenLevel level, ChunkPos pos, GPlan p) {

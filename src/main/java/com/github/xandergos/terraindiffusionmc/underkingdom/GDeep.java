@@ -7,7 +7,11 @@ package com.github.xandergos.terraindiffusionmc.underkingdom;
  */
 final class GDeep {
     /** The lift in the forge's frame: right of the stair, at the end of a passage from the hall. */
-    static final int LIFT_U = 30, LIFT_V = 130;
+    static final int LIFT_U = 30;
+
+    static int liftV(GPlan p) {
+        return GForge.head(p) - 4;
+    }
 
     private GDeep() {
     }
@@ -25,20 +29,20 @@ final class GDeep {
 
     static void layout(GPlan p) {
         if (p.lower()) {
-            int fx = p.cx - GPlan.FORGE_WEST, r = GPlan.FORGE_R + 4, D = -p.forgeFloor, low = p.dungeonFloor(p.levels - 1) - p.forgeFloor;
+            int fx = p.cx - GPlan.FORGE_WEST, r = GPlan.FORGE_R + 4, D = -p.forgeFloor, low = p.dungeonFloor(p.levels - 1) - p.forgeFloor, level = GForge.level(p), liftV = liftV(p);
             p.hidden.add(new double[]{fx, p.cz, fx, p.cz, p.forgeFloor - 3, -14, r});
             hideForge(p, -52, -52, 52, 52, low - 1, -2);
             // the stair, in slices that follow it up
-            for (int v = GPlan.FORGE_R; v < GForge.head(p) - 12; v += 12) hideForge(p, -8, v, 8, v + 12, GForge.step(v) - 3, Math.min(D - 6, GForge.step(v + 12) + 13));
+            for (int v = GPlan.FORGE_R; v < GForge.head(p) - 12; v += 12) hideForge(p, -8, v, 8, v + 12, GForge.step(v, level) - 3, Math.min(D - 6, GForge.step(v + 12, level) + 13));
             int from = p.dungeonFloor(p.levels - 1), to = p.quarryFloor, fu = p.u(fx, p.cz), fv = p.v(fx, p.cz);
             hide(p, 0, 0, 0, fu - 4, GPlan.QUARRY_V - 4, fu + 4, fv - 52, Math.min(from, to) - 2, Math.max(from, to) + 6);
             hide(p, 0, 0, 0, GPlan.QUARRY_U + GPlan.QUARRY_R, GPlan.QUARRY_V - 4, fu + 4, GPlan.QUARRY_V + 4, to - 2, to + 6);
             // lift and its passage
-            GForge.part(p, "forge lift", LIFT_U - 8, LIFT_V - 9, LIFT_U + 8, LIFT_V + 12, true, c -> lift(c, D));
-            GForge.part(p, "lift passage", LIFT_U - 5, 36, LIFT_U + 5, LIFT_V - 5, false, GDeep::passage);
-            hideForge(p, LIFT_U - 7, LIFT_V - 7, LIFT_U + 7, LIFT_V + 7, -2, D - 5);
-            hideForge(p, LIFT_U - 5, 50, LIFT_U + 5, LIFT_V, -2, 9);
-            int fr = p.west(), lu = fu + GPlan.DX[0] + GMason.r(fr, LIFT_U, LIFT_V)[0], lv = fv + GMason.r(fr, LIFT_U, LIFT_V)[1];
+            GForge.part(p, "forge lift", LIFT_U - 8, liftV - 9, LIFT_U + 8, liftV + 12, true, c -> lift(c, D, liftV));
+            GForge.part(p, "lift passage", LIFT_U - 5, 36, LIFT_U + 5, liftV - 5, false, c -> passage(c, liftV));
+            hideForge(p, LIFT_U - 7, liftV - 7, LIFT_U + 7, liftV + 7, -2, D - 5);
+            hideForge(p, LIFT_U - 5, 50, LIFT_U + 5, liftV, -2, 9);
+            int fr = p.west(), lu = fu + GPlan.DX[0] + GMason.r(fr, LIFT_U, liftV)[0], lv = fv + GMason.r(fr, LIFT_U, liftV)[1];
             p.lifts.add(new int[]{p.x(lu, lv), p.z(lu, lv), 0, p.forgeFloor, 3});
             tombs(p, low);
         }
@@ -62,8 +66,8 @@ final class GDeep {
      * A shaft nine blocks wide between the forge yard and the level of the forge, with a cab at both ends. The cabs hang still:
      * ringing the bell in one takes whoever stands there to the other ({@link KDeeds}).
      */
-    private static void lift(GCanvas c, int D) {
-        c = c.shift(LIFT_U, 0, LIFT_V, 0);
+    private static void lift(GCanvas c, int D, int liftV) {
+        c = c.shift(LIFT_U, 0, liftV, 0);
         for (int u = -7; u <= 7; u++) for (int v = -7; v <= 7; v++) {
             int m = Math.max(Math.abs(u), Math.abs(v));
             for (int y = -3; y < D; y++) {
@@ -121,19 +125,19 @@ final class GDeep {
     }
 
     /** From the lift to the forge: a vaulted way for ore carts. */
-    private static void passage(GCanvas c) {
-        for (int v = 36; v <= LIFT_V - 5; v++) for (int o = -5; o <= 5; o++) for (int y = -2; y <= 8; y++) {
+    private static void passage(GCanvas c, int liftV) {
+        for (int v = 36; v <= liftV - 5; v++) for (int o = -5; o <= 5; o++) for (int y = -2; y <= 8; y++) {
             int u = LIFT_U + o;
             boolean hall = Math.hypot(u, v) <= GPlan.FORGE_R, in = y > 0 && GCanvas.arch(o, y - 1, 3, 3);
             if (hall) continue;
             if (in) c.e(u, y, v);
             else c.b(u, y, v, y == 0 && Math.abs(o) <= 3 ? Math.abs(o) == 3 ? "waxed_cut_copper" : "polished_blackstone_bricks" : Math.abs(o) == 4 && y == 3 && v % 8 == 0 ? "shroomlight" : "@black");
         }
-        for (int v = GPlan.FORGE_R; v <= LIFT_V - 8; v++) {
+        for (int v = GPlan.FORGE_R; v <= liftV - 8; v++) {
             c.b(LIFT_U - 1, 0, v, "gravel");
             c.b(LIFT_U - 1, 1, v, "rail[shape=" + (c.axis('v') == 'z' ? "north_south" : "east_west") + "]");
         }
-        for (int v = 62; v <= 116; v += 18) GMason.goods(c, LIFT_U + 1, 1, v, v % 4 == 0 ? 1 : 2);
+        for (int v = 62; v <= liftV - 14; v += 18) GMason.goods(c, LIFT_U + 1, 1, v, v % 4 == 0 ? 1 : 2);
     }
 
     // ---- the tombs of the kings ----
