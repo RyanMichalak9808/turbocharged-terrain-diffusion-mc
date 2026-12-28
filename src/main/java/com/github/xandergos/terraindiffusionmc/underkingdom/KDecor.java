@@ -427,19 +427,24 @@ final class KDecor {
 
     /** The kingdom in miniature on a table, its map on a wall (hung by {@link KDeeds} when somebody first comes in), charts and books. */
     private void mapRoom() {
-        int m = well + 6;
-        for (int d = m - 2; d <= m + 2; d++) for (int t = -9; t <= -5; t++) {
-            int a = t + 7, b = d - m;
-            room(3, t, 0, d, Math.max(Math.abs(a), Math.abs(b)) == 2 ? "dark_oak_planks" : "stripped_dark_oak_log[axis=y]");
-            room(3, t, 1, d, a == 0 && b == 0 ? "waxed_copper_block" : a == 1 && b == 0 ? "potted_dark_oak_sapling" : a == -1 && b == -1 ? "black_carpet" : a == 0 && b == 2 ? "polished_blackstone_button[face=floor,facing=north,powered=false]"
-                    : Math.max(Math.abs(a), Math.abs(b)) == 2 ? "deepslate_brick_wall" : a == 0 ? "light_gray_carpet" : "gray_carpet");
+        int m = well + 6, back = a3 - 5;
+        // the miniature stands against the outer wall, out of the way between the wings and the doors
+        for (int d = back - 2; d <= back; d++) for (int t = -9; t <= -5; t++) {
+            int a = t + 7, b = d - back + 1;
+            boolean rim = Math.abs(a) == 2 || Math.abs(b) == 1;
+            room(3, t, 0, d, rim ? "dark_oak_planks" : "stripped_dark_oak_log[axis=y]");
+            room(3, t, 1, d, a == 0 && b == 0 ? "waxed_copper_block" : a == 1 && b == 0 ? "potted_dark_oak_sapling" : a == -1 && b == 0 ? "gray_carpet"
+                    : a == 0 && b == -1 ? "polished_blackstone_button[face=floor,facing=south,powered=false]" : "deepslate_brick_wall");
         }
         if (mapFits()) for (int d = m - 1; d <= m + 1; d++) for (int h = 0; h < 5; h++) room(3, 9, h, d, h == 0 || h == 4 ? "dark_oak_planks" : "white_wool");
         for (int s = -1; s <= 1; s += 2) {
-            room(3, 5 * s, 0, m + 4, "crafting_table");
-            room(3, 6 * s, 0, m + 4, "lectern[facing=south" + (s < 0 ? ",has_book=true]#history:map" : ",has_book=false]"));
-            room(3, 7 * s, 0, m + 4, KHistory.shelf(2));
-            room(3, 7 * s, 1, m + 4, "candle[candles=3,lit=true]");
+            if (s < 0) room(3, -4, 0, back, "lectern[facing=south,has_book=true]#history:map");
+            else {
+                room(3, 5, 0, back, "crafting_table");
+                room(3, 6, 0, back, "lectern[facing=south,has_book=false]");
+                room(3, 7, 0, back, KHistory.shelf(2));
+                room(3, 7, 1, back, "candle[candles=3,lit=true]");
+            }
             room(3, 5 * s, 0, well + 4, KHistory.shelf(0));
             room(3, 5 * s, 1, well + 4, "lantern[hanging=false]");
             for (int h = S - 2; h >= 4; h--) room(3, 7 * s, h, m - (s > 0 ? 3 : 0), h == 4 ? "lantern[hanging=true]" : "iron_chain[axis=y]");

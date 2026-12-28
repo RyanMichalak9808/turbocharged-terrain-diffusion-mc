@@ -23,6 +23,12 @@ final class GCeiling {
             int u0 = a * 56, v0 = b * 56;
             p.add(GPart.local(p, "golden sun", 0, sun, 0, u0, v0, u0 + 55, v0 + 55, false, c -> sun(c, u0, v0)));
         }
+        // the hollow over the keep is lit from end to end: whatever climbs down from above is seen against the light
+        for (int gu = -8; gu <= 8; gu++) for (int gv = -8; gv <= 8; gv++) {
+            int u = gu * 15 + ((gv & 1) == 0 ? 0 : 7) + (int) (KShape.hash(gu, 3, gv, (int) p.seed) * 7) - 3, v = gv * 14 + (int) (KShape.hash(gu, 4, gv, (int) p.seed) * 7) - 3;
+            if (Math.hypot(u, v) > p.Rc + 52 || Math.hypot(u, v) < p.Rc + 4) continue;
+            p.add(GPart.local(p, "dome light", u, v, 0, 3, 3, false, GCeiling::light));
+        }
         // crystals and vines on a loose grid
         int n = 24;
         for (int gu = -19; gu <= 19; gu++) for (int gv = -19; gv <= 19; gv++) {
@@ -220,6 +226,17 @@ final class GCeiling {
     }
 
     // ---- crystals and vines ----
+
+    /** A shallow bowl of light in a copper ring, set into the roof. */
+    private static void light(GCanvas c) {
+        for (int u = -3; u <= 3; u++) for (int v = -3; v <= 3; v++) {
+            double d = Math.hypot(u, v);
+            if (d > 3.3) continue;
+            int top = c.roof(u, v);
+            if (top < 40) continue;
+            for (int y = top - 1; y <= top + 1; y++) c.s(u, y, v, d > 2.4 ? "waxed_weathered_cut_copper" : "ochre_froglight[axis=y]");
+        }
+    }
 
     private static void crystals(GCanvas c) {
         int n = 3 + (int) (c.rnd(0, 0, 0, 31) * 4);

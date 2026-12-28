@@ -27,6 +27,14 @@ final class KBanners {
             case RED -> new Object[]{"half_horizontal_bottom", DyeColor.BLACK, "rhombus", DyeColor.YELLOW, "stripe_center", DyeColor.RED, "triangles_top", DyeColor.YELLOW, "curly_border", DyeColor.BLACK};
             // sunset standard
             case ORANGE -> new Object[]{"gradient", DyeColor.RED, "straight_cross", DyeColor.BLACK, "circle", DyeColor.YELLOW, "curly_border", DyeColor.BLACK};
+            // the arms of the houses that serve the crown, hung in the throne hall
+            case PURPLE -> new Object[]{"gradient_up", DyeColor.BLACK, "rhombus", DyeColor.MAGENTA, "creeper", DyeColor.YELLOW, "triangles_bottom", DyeColor.YELLOW, "curly_border", DyeColor.YELLOW};
+            case BLUE -> new Object[]{"gradient_up", DyeColor.BLACK, "half_vertical", DyeColor.LIGHT_BLUE, "flow", DyeColor.WHITE, "stripe_top", DyeColor.BLACK, "border", DyeColor.YELLOW};
+            case WHITE -> new Object[]{"diagonal_left", DyeColor.BLACK, "circle", DyeColor.RED, "skull", DyeColor.WHITE, "triangles_top", DyeColor.RED, "border", DyeColor.BLACK};
+            case CYAN -> new Object[]{"gradient", DyeColor.BLACK, "cross", DyeColor.LIGHT_BLUE, "guster", DyeColor.WHITE, "triangle_bottom", DyeColor.BLACK, "curly_border", DyeColor.WHITE};
+            case YELLOW -> new Object[]{"half_horizontal", DyeColor.BLACK, "gradient_up", DyeColor.ORANGE, "circle", DyeColor.RED, "mojang", DyeColor.YELLOW, "border", DyeColor.BLACK};
+            case MAGENTA -> new Object[]{"gradient", DyeColor.BLACK, "small_stripes", DyeColor.PURPLE, "globe", DyeColor.YELLOW, "triangles_bottom", DyeColor.BLACK, "border", DyeColor.BLACK};
+            case GREEN -> new Object[]{"gradient_up", DyeColor.BLACK, "straight_cross", DyeColor.LIME, "piglin", DyeColor.YELLOW, "square_top_left", DyeColor.BLACK, "square_bottom_right", DyeColor.BLACK, "curly_border", DyeColor.BLACK};
             // the wall guard
             default -> new Object[]{"bricks", DyeColor.BLACK, "stripe_center", DyeColor.ORANGE, "skull", DyeColor.WHITE, "border", DyeColor.BLACK};
         };
