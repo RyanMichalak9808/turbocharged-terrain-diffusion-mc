@@ -20,8 +20,10 @@ import java.util.Arrays;
  * station decks and the bottom. Station decks (Surface Headframe, Upper Caverns, Mid-Crust Shelf,
  * Deep Underlands Floor) open through the wall at C0 onto the rail incline, which runs along +x;
  * other C0 landings that stand in open cavern air get a doorway and balcony too ("exits").</p>
+ *
+ * @param limit nothing of the mine may be built below this height: an Underkingdom lies there ({@link Integer#MIN_VALUE} if none)
  */
-public record ShaftLayout(int cx, int cz, int s0, int jBot, int[] floors, int[] stations, int[] exits) {
+public record ShaftLayout(int cx, int cz, int s0, int jBot, int[] floors, int[] stations, int[] exits, int limit) {
     public static final int CYCLE = 28;
     /** The ladder column beside every outside deck, from the tower centre. */
     public static final int DECK_DX = 8, DECK_DZ = 2;

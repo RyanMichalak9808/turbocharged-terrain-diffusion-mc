@@ -6,15 +6,15 @@ This is a Minecraft Fabric mod integrating [Terrain Diffusion](https://github.co
 
 ## Downloads for this fork (GTX 1070 / GTX 10-series compatible)
 
-The current version on `master` is **3.26.3 for Minecraft 26.3 and 26.2** (Fabric Loader 0.20.1+, Fabric API, **Java 25**). **The same jar works on both Minecraft versions.** The CUDA build still uses ONNX Runtime 1.18.0 (CUDA 12 + cuDNN 8), so it works on older NVIDIA cards such as the GTX 1070.
+The current version on `master` is **3.26.4 for Minecraft 26.3 and 26.2** (Fabric Loader 0.20.1+, Fabric API, **Java 25**). **The same jar works on both Minecraft versions.** The CUDA build still uses ONNX Runtime 1.18.0 (CUDA 12 + cuDNN 8), so it works on older NVIDIA cards such as the GTX 1070.
 
 | Build | Jar | Setup |
 |-------|-----|-------|
-| **CUDA** (NVIDIA) | `terrain-diffusion-mc-3.26.3-cuda+26.2-26.3.jar` | CUDA 12.x + **cuDNN 8.9.7**, see [CUDA_INSTALL.md](CUDA_INSTALL.md) |
-| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.26.3-windows+26.2-26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.26.3/26.2-26.3/terrain-diffusion-mc-3.26.3-windows%2B26.2-26.3.jar) | None |
-| **CPU** (any machine, slower) | `terrain-diffusion-mc-3.26.3-cpu+26.2-26.3.jar` | None |
+| **CUDA** (NVIDIA) | `terrain-diffusion-mc-3.26.4-cuda+26.2-26.3.jar` | CUDA 12.x + **cuDNN 8.9.7**, see [CUDA_INSTALL.md](CUDA_INSTALL.md) |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.26.4-windows+26.2-26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.26.4/26.2-26.3/terrain-diffusion-mc-3.26.4-windows%2B26.2-26.3.jar) | None |
+| **CPU** (any machine, slower) | `terrain-diffusion-mc-3.26.4-cpu+26.2-26.3.jar` | None |
 
-On Windows, download [`get-3.26.3-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.26.3/26.2-26.3/cuda/get-3.26.3-cuda-jar.bat) (or [`get-3.26.3-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.26.3/26.2-26.3/cpu/get-3.26.3-cpu-jar.bat)) and double-click it. It downloads the jar's parts from [`releases/3.26.3/26.2-26.3/`](releases/3.26.3/26.2-26.3/), joins them and checks the result. You can also build a jar yourself with `./gradlew build` (Java 25); that one is for Minecraft 26.3 only, or for 26.2 only with `-Pmc=26.2`. Put the jar in your Minecraft `mods/` folder.
+On Windows, download [`get-3.26.4-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.26.4/26.2-26.3/cuda/get-3.26.4-cuda-jar.bat) (or [`get-3.26.4-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.26.4/26.2-26.3/cpu/get-3.26.4-cpu-jar.bat)) and double-click it. It downloads the jar's parts from [`releases/3.26.4/26.2-26.3/`](releases/3.26.4/26.2-26.3/), joins them and checks the result. You can also build a jar yourself with `./gradlew build` (Java 25); that one is for Minecraft 26.3 only, or for 26.2 only with `-Pmc=26.2`. Put the jar in your Minecraft `mods/` folder.
 
 Every earlier build is kept in [`releases/archived releases/`](releases/archived%20releases/); see [`releases/README.md`](releases/README.md).
 
@@ -24,6 +24,7 @@ The older 1.21.11 jars (mod 2.2.0) can still be downloaded from [`releases/archi
 
 The short version. Every release with its fixes and settings is in [CHANGELOG.md](CHANGELOG.md), and the downloads are in [`releases/README.md`](releases/README.md).
 
+* **3.26.4 Bars and Barbs:** wither bolts in the great gate's arrow traps, barred stone windows in its control room, a stair from the rear gate's wall walk to the ground, a high vault instead of a rock face over the entrance, and mineshafts that end above a kingdom instead of being cut off by it.
 * **3.26.3 Crystal Skies:** glowing crystals instead of lamps in the cave roof over the keep, street lamps along every lane of the kingdom, no lava running down hillsides or fortress walls, pass walls that end inside the mountain and stand far apart, and no villages against a fortress or at the edge of a canyon.
 * **3.26.2 Order in the Realm:** biomes follow altitude and climate, canyons only in the high country, level Overboost compounds, a great gate with moving drawbridge, portcullises and arrow traps, a grand stair to the throne, far more houses, locked storehouses, and less memory waste.
 * **3.26.1 Solid Ground:** the forge stairs are open in every kingdom, a mountain of rock with ore around the quarry, no sculk or ancient cities in a kingdom, a proper end for the aqueduct, and furnished wall towers.

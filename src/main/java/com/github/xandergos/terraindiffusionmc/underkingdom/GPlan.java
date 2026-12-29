@@ -371,7 +371,9 @@ final class GPlan {
         double e = Rw + MOAT_OUT + 16 + bulge(u, v) + rough - r;
         if (v > 0) {
             e = Math.max(e, 46 + rough - Math.hypot(u, v - (Rw + 96)));
-            if (v < Rw + 214) e = Math.max(e, 10 + rough * 0.35 - Math.abs(u));
+            // the way in is a high vault that narrows slowly toward its mouth in the caves
+            double t = Math.min(1, (v - Rw - 96) / (double) (MOUTH - 96));
+            if (t > 0) e = Math.max(e, 46 - 18 * t + rough * 0.7 - Math.hypot(u, Math.max(0, v - Rw - MOUTH)));
             if (river != null && v > Rw - 10) e = Math.max(e, Math.max(GRiver.PORT_R + rough - Math.hypot(u - river.side * GRiver.PORT_U, v - GRiver.PORT_V),
                     15 + rough * 0.4 - segment(u, v, new double[]{0, Rw + 100, river.side * GRiver.PORT_U, GRiver.PORT_V})));
         }
@@ -466,6 +468,9 @@ final class GPlan {
         return Math.max(minY + 6, F + (int) Math.round(g));
     }
 
+    /** Where the vault before the great gate begins to close, as a distance from the outer wall, and the height of its roof there. */
+    static final int MOUTH = 190, MOUTH_ROOF = 48;
+
     /** Lava level of the moat above the plaza, and its two edges as distances from the middle of the wall. */
     static final int LAVA = -5, MOAT_IN = 9, MOAT_OUT = 46;
 
@@ -506,6 +511,9 @@ final class GPlan {
     /** Roof level (Y of the highest air block) before any natural cavern above it. */
     int roof(int x, int z) {
         double up = ROOF + 18 * (n2(x / 55.0, z / 55.0, 3) - 0.5) + 7 * (n2(x / 17.0, z / 17.0, 4) - 0.5) + 3 * (n2(x / 6.0, z / 6.0, 5) - 0.5);
+        // over the way in it comes down evenly, or a sheer face of rock would stand right over the entrance
+        double way = ease((v(x, z) - Rw - 96) / (double) (MOUTH - 96));
+        up += (MOUTH_ROOF + 9 * (n2(x / 14.0, z / 14.0, 6) - 0.5) - up) * way;
         int gx = Math.floorDiv(x, 16), gz = Math.floorDiv(z, 16);
         double fx = (x - gx * 16) / 16.0, fz = (z - gz * 16) / 16.0;
         double lim = (roofLimit(gx, gz) * (1 - fx) + roofLimit(gx + 1, gz) * fx) * (1 - fz)
@@ -518,8 +526,6 @@ final class GPlan {
             double k = Math.max(0, e) / 14;
             y = g + (y - g) * Math.sqrt(1 - (1 - k) * (1 - k));
         }
-        int v = v(x, z);
-        if (v > Rw + 136 && Math.abs(u(x, z)) < 40) y = Math.min(y, F + 16 + 5 * n2(x / 7.0, z / 7.0, 6));
         return (int) Math.floor(y);
     }
 

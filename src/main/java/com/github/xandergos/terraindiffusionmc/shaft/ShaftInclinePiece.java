@@ -79,7 +79,7 @@ public class ShaftInclinePiece extends StructurePiece {
     static BoundingBox box(ShaftLayout l) {
         int[] st = l.stations();
         int low = l.landingY(st[st.length - 1]);
-        return new BoundingBox(l.cx() + 7 - LAVA_MARGIN + 3, low - MAX_LADDER - 2, l.cz() + 2 - LAVA_MARGIN,
+        return new BoundingBox(l.cx() + 7 - LAVA_MARGIN + 3, Math.max(low - MAX_LADDER - 2, Math.min(l.minY(), l.limit())), l.cz() + 2 - LAVA_MARGIN,
                 l.cx() + X1 + 2 + LAVA_MARGIN, l.s0() + 6, l.cz() + 7 + LAVA_MARGIN);
     }
 
@@ -209,7 +209,7 @@ public class ShaftInclinePiece extends StructurePiece {
         // 2. Station decks and balconies, with a scaffolding ladder down to the floor when they hang in a cavern.
         for (int i = 0; i < decks.length; i++) {
             int y = decks[i];
-            scaffoldDown(level, chunkBB, p, cx + ShaftLayout.DECK_DX, y, cz + ShaftLayout.DECK_DZ, cx, cz);
+            scaffoldDown(level, chunkBB, p, cx + ShaftLayout.DECK_DX, y, cz + ShaftLayout.DECK_DZ, cx, cz, layout.limit());
             for (int x = cx + 7; x <= cx + 9; x++) {
                 for (int z = cz + 3; z <= cz + 6; z++) set(level, chunkBB, p.set(x, y, z), y < 0 ? Blocks.POLISHED_DEEPSLATE.defaultBlockState() : PLANKS);
             }
@@ -251,7 +251,7 @@ public class ShaftInclinePiece extends StructurePiece {
             // longer hangs in mid-air); long ones are log columns.
             int drop = 0;
             while (drop < MAX_POST && level.getBlockState(p.set(c.x(), c.y() - 2 - drop, c.z())).isAir()
-                    && p.getY() > level.getMinY()) drop++;
+                    && p.getY() > Math.max(level.getMinY(), layout.limit())) drop++;
             boolean grounded = drop < MAX_POST && !level.getBlockState(p).isAir();
             if (grounded) {
                 BlockState post = drop > 24 ? Blocks.SPRUCE_LOG.defaultBlockState() : POST;
@@ -307,12 +307,13 @@ public class ShaftInclinePiece extends StructurePiece {
      * Before 3.14.4 a ladder dropped into a crevice could leave you boxed in by rock at the bottom.
      */
     private static void scaffoldDown(WorldGenLevel level, BoundingBox chunkBB, BlockPos.MutableBlockPos p, int x, int deckY, int z,
-                                     int cx, int cz) {
+                                     int cx, int cz, int limit) {
         if (!chunkBB.isInside(p.set(x, deckY, z))) return;
         int n = 0;
         while (n <= MAX_LADDER && level.getBlockState(p.set(x, deckY - 1 - n, z)).isAir()) n++;
         if (n < 2 || n > MAX_LADDER) return;
         int foot = deckY - n; // first scaffold block above the floor is at foot
+        if (foot <= limit) return;
         // A way out at the foot: the nearest side opening, carving through at most 3 blocks.
         int[][] dirs = {{0, -1}, {1, 0}, {-1, 0}, {0, 1}};
         int bestDir = -1, bestK = 99;
@@ -352,7 +353,7 @@ public class ShaftInclinePiece extends StructurePiece {
         BoundingBox b = getBoundingBox();
         int x0 = Math.max(b.minX(), chunkBB.minX()), x1 = Math.min(b.maxX(), chunkBB.maxX());
         int z0 = Math.max(b.minZ(), chunkBB.minZ()), z1 = Math.min(b.maxZ(), chunkBB.maxZ());
-        int y0 = Math.max(b.minY(), level.getMinY() + 1), y1 = Math.min(b.maxY() + 24, level.getMaxY() - 1);
+        int y0 = Math.max(Math.max(b.minY(), layout.limit()), level.getMinY() + 1), y1 = Math.min(b.maxY() + 24, level.getMaxY() - 1);
         for (int x = x0; x <= x1; x++) {
             for (int z = z0; z <= z1; z++) {
                 for (int y = y0; y <= y1; y++) {

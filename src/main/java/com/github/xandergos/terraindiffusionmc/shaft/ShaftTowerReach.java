@@ -1,6 +1,7 @@
 package com.github.xandergos.terraindiffusionmc.shaft;
 
 import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
@@ -41,7 +42,7 @@ public final class ShaftTowerReach {
 
     /** False only when no mineshaft tower can come within reach of {@code pos}. */
     public static boolean couldReach(WorldGenLevel level, ChunkPos pos) {
-        Placements p = placements(level);
+        Placements p = placements(level.registryAccess());
         if (p == null || p.unknown()) return true;
         if (p.spreads().isEmpty()) return false;
         long seed = level.getSeed();
@@ -77,11 +78,26 @@ public final class ShaftTowerReach {
         return false;
     }
 
+    /** Whether a mineshaft tower may stand within {@code reach} blocks of a place, for buildings that are to keep clear of its headframe. */
+    public static boolean mayStandNear(RegistryAccess access, long seed, int x, int z, int reach) {
+        Placements p = placements(access);
+        if (p == null) return false;
+        int x0 = x - reach - BOX_MAX_X - 8 >> 4, x1 = x + reach - BOX_MIN_X - 8 >> 4, z0 = z - reach - BOX_MAX_Z - 8 >> 4, z1 = z + reach - BOX_MIN_Z - 8 >> 4;
+        for (RandomSpreadStructurePlacement spread : p.spreads()) {
+            int spacing = spread.spacing();
+            for (int gx = Math.floorDiv(x0, spacing); gx <= Math.floorDiv(x1, spacing); gx++) for (int gz = Math.floorDiv(z0, spacing); gz <= Math.floorDiv(z1, spacing); gz++) {
+                ChunkPos start = spread.getPotentialStructureChunk(seed, gx * spacing, gz * spacing);
+                if (start.x() >= x0 && start.x() <= x1 && start.z() >= z0 && start.z() <= z1 && ShaftTowerStructure.keptByRate(seed, start)) return true;
+            }
+        }
+        return false;
+    }
+
     /** Every structure set that can place a mineshaft tower, cached per registry. */
-    private static Placements placements(WorldGenLevel level) {
+    private static Placements placements(RegistryAccess access) {
         Registry<StructureSet> registry;
         try {
-            registry = level.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET);
+            registry = access.lookupOrThrow(Registries.STRUCTURE_SET);
         } catch (RuntimeException e) {
             return null;
         }

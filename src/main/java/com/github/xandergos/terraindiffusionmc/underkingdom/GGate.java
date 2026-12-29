@@ -21,6 +21,9 @@ final class GGate {
     /** Where the levers and the two buttons stand on the desk of the control room: {@code v} and the first {@code u}, three blocks apart. */
     static final int DESK_V = 13, DESK_U = -9;
 
+    /** Height of the launchers in the side walls, at the chest of whoever walks by. */
+    static final int LAUNCH = 2;
+
     private GGate() {
     }
 
@@ -121,7 +124,7 @@ final class GGate {
             boolean light = au == 8 && Math.floorMod(v, 4) == 0 && (y >= 6 && y <= 8 || y == 13 || y == 14);
             boolean flood = v == -11 && (au == 11 && y > 2 && y < 27 && y % 6 >= 2 || y >= 25 && y <= 26 && au <= 8 && au % 3 == 1);
             boolean core = av <= 9 && au >= 10 && au <= 12 && y < W - 1;
-            c.b(u, y, v, light || flood ? "shroomlight" : au == 8 && y == 3 && av <= 6 && (v & 1) == 0 ? "dispenser[facing=" + c.dir(u > 0 ? 3 : 1) + ",triggered=false]"
+            c.b(u, y, v, light || flood ? "shroomlight" : au == 8 && y == LAUNCH && av <= 6 && (v & 1) == 0 ? "dispenser[facing=" + c.dir(u > 0 ? 3 : 1) + ",triggered=false]"
                     : core ? "reinforced_deepslate" : frame && av >= 9 ? (Math.floorMod(y + au, 4) == 0 ? "gilded_blackstone" : "polished_blackstone_bricks") : y == 31 || y == t - 1 ? "polished_tuff" : "@wall");
         }
         // the launchers in the vault, and a shaft with a glass lid through which the control room looks down between the portcullises
@@ -152,34 +155,59 @@ final class GGate {
     }
 
     /**
-     * The control room over the passage. Its front half is a bay that hangs out over the road, with glass all round and under
-     * foot, and in it the desk whose levers move the drawbridge, the portcullises and the door and whose buttons set off the traps.
+     * A row of narrow twin windows, one pair every five blocks: 1 for an opening, 2 for its pointed top (left), 3 (right), 4 for the
+     * stone post between the two, 0 for the wall. {@code k} is the height above the floor.
+     */
+    static int lancet(int u, int k) {
+        int o = Math.floorMod(u + 2, 5) - 2;
+        if (Math.abs(o) > 1 || k < 2 || k > 6) return 0;
+        return o == 0 ? 4 : k < 6 ? 1 : o < 0 ? 2 : 3;
+    }
+
+    /** One block of a window; {@code along} is the direction (0 or 1) in which the row runs, {@code outer} the layer with the bars. */
+    private static void pane(GCanvas c, int u, int y, int v, int kind, int along, boolean outer) {
+        if (kind == 2 || kind == 3) c.stair(u, y, v, "polished_blackstone_bricks", kind == 2 ? along + 2 & 3 : along, true);
+        else c.b(u, y, v, kind == 4 ? "polished_blackstone_bricks" : outer ? "iron_bars" : "minecraft:air");
+    }
+
+    /**
+     * The control room over the passage. Its front half is a bay of stone that hangs out over the road, with barred lancet windows in
+     * walls two blocks thick and gratings under foot to look and shoot down through, and in it the desk whose levers move the drawbridge, the portcullises and the door and whose buttons set off the traps.
      */
     private static void control(GCanvas c) {
         int top = BATTLEMENTS - 3;
         for (int u = -13; u <= 13; u++) for (int v = -8; v <= 8; v++) for (int y = W; y <= top; y++) {
             boolean lid = Math.abs(u) <= 3 && Math.abs(v) <= 3;
             if (y > W) c.e(u, y, v);
-            else c.b(u, y, v, lid ? Math.max(Math.abs(u), Math.abs(v)) == 3 ? "waxed_copper_grate" : "glass" : "@floor");
+            else c.b(u, y, v, lid ? Math.max(Math.abs(u), Math.abs(v)) == 3 ? "polished_blackstone_bricks" : u == 0 || v == 0 ? "waxed_oxidized_cut_copper" : "waxed_oxidized_copper_grate" : "@floor");
         }
-        // the bay over the road
+        // the bay over the road: outer wall with bars, inner wall with the open embrasures of the windows
         for (int u = -11; u <= 11; u++) for (int v = 9; v <= 15; v++) {
-            boolean side = Math.abs(u) == 11, pane = side && v < 15 || !side && v == 15, post = side && v == 15 || pane && v == 15 && Math.abs(u) == 4 || side && v < 12;
-            c.b(u, W - 1, v, v >= 12 && !(Math.abs(u) <= 8 && v < 15 && v > 12) ? "polished_blackstone_bricks" : v >= 12 ? "minecraft:air" : "@wall");
-            c.b(u, W, v, post || pane || v == DESK_V || v < 11 ? "polished_blackstone_bricks" : "glass");
-            for (int y = W + 1; y <= W + 8; y++) c.b(u, y, v, post ? "polished_blackstone_bricks" : !pane ? "minecraft:air" : y == W + 1 && side ? "polished_blackstone_bricks" : y == W + 8 ? "waxed_oxidized_cut_copper" : "glass");
+            int au = Math.abs(u);
+            boolean front = v >= 14, side = au >= 10, shell = v == 15 || au == 11, hole = v == 12 && au <= 8 && u % 4 != 0;
+            c.b(u, W - 1, v, v < 12 ? "@wall" : hole ? "minecraft:air" : "polished_blackstone_bricks");
+            c.b(u, W, v, hole ? "waxed_oxidized_copper_grate" : v == 12 || v == DESK_V || front ? "polished_blackstone_bricks" : "@floor");
+            for (int y = W + 1; y <= W + 8; y++) {
+                int k = y - W, window = front && au < 10 ? lancet(u, k) : side && v >= 11 && v <= 13 ? lancet(v - 12, k) : 0;
+                boolean wall = front || side && v >= 10 || au == 11;
+                if (window != 0) pane(c, u, y, v, window, front ? 1 : 0, shell);
+                else c.b(u, y, v, !wall ? "minecraft:air" : k == 1 || k == 8 ? "polished_tuff" : k == 7 && shell ? "chiseled_deepslate" : shell && (au == 11 || au == 8 || au == 2) ? "polished_blackstone_bricks" : "@wall");
+            }
             c.b(u, W + 9, v, "@floor");
-            if (v > 11) c.b(u, W + 10, v, v == 15 || side ? "polished_blackstone_brick_slab[type=bottom]" : "@wall");
+            if (v > 11) c.b(u, W + 10, v, shell ? "polished_blackstone_brick_slab[type=bottom]" : "@wall");
+        }
+        // beams under the ceiling of the bay, and a lantern on every second one
+        for (int u = -8; u <= 8; u += 4) {
+            c.beam(u, W + 8, 9, u, W + 8, 13, "stripped_dark_oak_log");
+            if (u % 8 == 0) c.lamp(u, W + 7, 11, false, true);
         }
         // corbels under the bay
         for (int s = -1; s <= 1; s += 2) for (int k = 0; k <= 3; k++) for (int v = 12; v <= 14 - k; v++) c.b(10 * s, W - 2 - k, v, "polished_blackstone_bricks");
-        // the back wall is a row of windows over the yard
-        for (int u = -11; u <= 11; u++) {
-            boolean post = Math.floorMod(u, 4) == 2;
-            for (int y = W + 1; y <= W + 8; y++) for (int v = -11; v <= -9; v++) {
-                if (y == W + 1 || y == W + 8 || post) c.b(u, y, v, y == W + 8 ? "polished_tuff" : "polished_blackstone_bricks");
-                else c.b(u, y, v, v == -11 ? "glass" : "minecraft:air");
-            }
+        // the back wall has the same barred windows, over the yard
+        for (int u = -11; u <= 11; u++) for (int y = W + 1; y <= W + 8; y++) for (int v = -11; v <= -9; v++) {
+            int k = y - W, window = Math.abs(u) < 10 ? lancet(u, k) : 0;
+            if (window != 0) pane(c, u, y, v, window, 1, v == -11);
+            else c.b(u, y, v, k == 1 || k == 8 ? "polished_tuff" : Math.floorMod(u, 5) == 2 && v < -9 ? "polished_blackstone_bricks" : "@wall");
         }
         // the desk
         String[] label = {"DRAWBRIDGE", "OUTER|PORTCULLIS", "INNER|PORTCULLIS", "GREAT DOOR", "REAR GATE|PORTCULLIS", "TRAP|arrows from|above", "TRAP|arrows from|the sides"};
@@ -271,9 +299,8 @@ final class GGate {
         // the walkway level is one open floor round the stair: here the ways from the wall, the control room and the inner yard meet
         c.ring(cu, W, W, 0, core, R - 3, "@floor");
         c.ring(cu, W - 1, W - 1, 0, core + 1.3, R - 3, "deepslate_bricks");
-        c.ring(cu, W + 1, W + 2, 0, core, R - 3, "minecraft:air");
-        c.ring(cu, W + 3, W + 5, 0, core + 1.3, R - 3, "minecraft:air");
-        for (int k = 0; k < 4; k++) for (int o = -1; o <= 1; o++) for (int r = 5; r <= 7; r++) c.e(cu + GPlan.DX[k] * r + GPlan.DZ[k] * o, W + 3, GPlan.DZ[k] * r + GPlan.DX[k] * o);
+        // the wall round the stair stands on that floor like on every other one, with its doorway where the stair is level
+        c.ring(cu, W + 1, W + 5, 0, core + 1.3, R - 3, "minecraft:air");
         GWall.landing(c, cu, 0, core, DECK, turn);
         if (last > DECK) GWall.landing(c, cu, 0, core, last, turn);
         GWall.shifted(c, cu, 0, k -> {
@@ -406,10 +433,11 @@ final class GGate {
                 }
                 boolean slit = tower && y % 12 >= 4 && y % 12 <= 7 && (Math.abs(au - 20) < 1) && d > 7;
                 boolean flood = body && !tower && Math.abs(w) == 6 && (au == 10 && y > 2 && y < 26 && y % 6 >= 2 || y >= 23 && y <= 24 && au % 3 == 1);
-                boolean pane = body && !tower && Math.abs(w) >= 5 && y > W + 1 && y < W + 6 && Math.floorMod(u, 4) != 0;
-                c.b(u, y, v, y == 0 ? "@floor" : flood ? "shroomlight" : pane ? Math.abs(w) == 6 ? "glass" : "minecraft:air" : frame ? "polished_blackstone_bricks" : slit ? "shroomlight" : y == W ? "@floor" : y == 31 || y == h - 1 ? "polished_tuff" : y % 16 == 14 && tower ? "chiseled_deepslate" : "@wall");
+                int window = body && !tower && Math.abs(w) >= 5 ? lancet(u, y - W) : 0;
+                if (window != 0) pane(c, u, y, v, window, 1, Math.abs(w) == 6);
+                else c.b(u, y, v, y == 0 ? "@floor" : flood ? "shroomlight" : frame ? "polished_blackstone_bricks" : slit ? "shroomlight" : y == W ? "@floor" : y == 31 || y == h - 1 ? "polished_tuff" : y % 16 == 14 && tower ? "chiseled_deepslate" : "@wall");
             }
-            boolean rim = tower ? d > 8.2 : body && Math.abs(w) == 6 || wing && Math.abs(w) == 4 && !(w > 0 && au >= 25 && au <= 29);
+            boolean rim = tower ? d > 8.2 : body && Math.abs(w) == 6 || wing && (Math.abs(w) == 4 && !(w > 0 && au >= 25 && au <= 29) || au == 31 && Math.abs(w) > 1);
             for (int y = h + 1; y <= h + 4; y++) if (!(tower && y > h) || d <= 9.4) c.e(u, y, v);
             if (rim) {
                 c.b(u, h + 1, v, "deepslate_bricks");
@@ -451,6 +479,7 @@ final class GGate {
             }
         }
         still(c, LAST);
+        for (int s = -1; s <= 1; s += 2) turret(c, s);
         // a guard hall over the passage, open to both walkways, and its fighting roof
         for (int s = -1; s <= 1; s += 2) {
             c.lamp(s * 4, roof - 2, -INNER - 1, false, true);
@@ -463,6 +492,58 @@ final class GGate {
         c.box(-2, W + 1, -INNER + 1, 2, W + 1, -INNER + 1, "dark_oak_slab[type=top]");
         c.b(0, W + 2, -INNER + 1, "candle[candles=3,lit=true]");
         c.chest(0, W + 1, -INNER - 5, 0, "watch");
+    }
+
+    /** Middle of the stair turrets beside the rear gate. */
+    static final int TURRET_U = 37;
+
+    /**
+     * A stair turret at the outer end of the rear gate: the door of the gate's tower leads across the end of the walkway into it,
+     * and its stair goes down to a door at the ground on the side of the kingdom.
+     */
+    private static void turret(GCanvas c, int s) {
+        int cu = s * TURRET_U, cv = -INNER - 1, top = W + 7;
+        double R = 6.3, well = 4.3;
+        for (int u = -8; u <= 8; u++) for (int v = -8; v <= 8; v++) {
+            double d = Math.hypot(u, v), f = Math.atan2(v, u) * 4 / Math.PI;
+            boolean rib = Math.abs(f - Math.rint(f)) * d < 0.9, inWing = Math.abs(cu + u) <= 31;
+            if (d > R + 1.3 || inWing) continue;
+            if (d <= R) c.leg(cu + u, 0, cv + v, "@rough");
+            for (int y = 0; y <= top; y++) {
+                boolean corbel = y >= top - 1;
+                if (d > R + (corbel ? 1.3 : y < 5 ? 0.7 : 0)) continue;
+                boolean below = v < 0 && y >= 1 && GCanvas.arch(u, y - 1, 1.4, 2), above = u * s < 0 && y > W && GCanvas.arch(v, y - W - 1, 1.4, 2);
+                if (y > 0 && y < top && (d <= well || below || above)) {
+                    c.e(cu + u, y, cv + v);
+                    continue;
+                }
+                // narrow slits with a light in the back of them
+                boolean slit = d > well && Math.abs(v) < 0.5 && u * s > 0 && y % 9 >= 4 && y % 9 <= 6 && y < W - 1;
+                c.b(cu + u, y, cv + v, y == 0 || y == top ? "@floor" : slit ? d > R - 1 ? "iron_bars" : "shroomlight" : y == 16 || y == 31 || corbel ? "polished_tuff" : rib && d > R - 1 ? "polished_blackstone_bricks" : y < 5 ? "@rough" : "@wall");
+            }
+            if (d > R - 0.1) {
+                c.b(cu + u, top + 1, cv + v, "deepslate_bricks");
+                if (rib) {
+                    c.b(cu + u, top + 2, cv + v, "deepslate_bricks");
+                    c.b(cu + u, top + 3, cv + v, "polished_blackstone_brick_slab[type=bottom]");
+                }
+            }
+        }
+        // from the door at the ground (behind) up to the one at the walkway (toward the gate), level with both
+        double foot = 0.75, turns = s > 0 ? 3.75 : 4.25;
+        c.ring(cu, 1, top - 1, cv, -1, 1.1, "polished_blackstone_bricks");
+        c.spiral(cu, cv, 1.1, well, 0, W, W / turns, foot, "polished_tuff");
+        GWall.landing(c, cu, cv, well, W, s > 0 ? 0.5 : 0);
+        for (int v = -1; v <= 1; v++) for (int u = 31; u <= 33; u++) {
+            c.b(s * u, W, cv + v, "@floor");
+            for (int y = 1; y <= 3; y++) c.e(s * u, W + y, cv + v);
+        }
+        c.lamp(cu, top - 1, cv + 2, false, true);
+        c.lamp(cu, top - 1, cv - 2, false, true);
+        for (int o = -1; o <= 1; o += 2) c.lamp(cu + 2 * o, 5, cv - 7, false, false);
+        for (int o = -1; o <= 1; o += 2) c.b(cu + 2 * o, 4, cv - 7, "polished_blackstone_brick_wall");
+        GWall.bowl(c, cu, top + 3, cv, 3.2, 4);
+        c.ring(cu, top + 1, top + 2, cv, -1, 1.5, "@black");
     }
 
     // ---- the bridge ----

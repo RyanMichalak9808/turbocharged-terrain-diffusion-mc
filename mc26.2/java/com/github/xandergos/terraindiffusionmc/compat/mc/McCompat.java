@@ -18,6 +18,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
@@ -76,6 +77,11 @@ public final class McCompat {
 
     public static boolean isSapling(BlockState state) {
         return state.is(SAPLINGS);
+    }
+
+    /** Ends the short time after a hit in which nothing else hurts a creature. */
+    public static void endInvulnerableTime(Entity entity) {
+        entity.invulnerableTime = 0;
     }
 
     /** Any overworld or Nether ore. */

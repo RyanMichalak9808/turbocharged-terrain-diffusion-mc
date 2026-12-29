@@ -1,6 +1,7 @@
 package com.github.xandergos.terraindiffusionmc.shaft;
 
 import com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig;
+import com.github.xandergos.terraindiffusionmc.underkingdom.KSites;
 import com.github.xandergos.terraindiffusionmc.underlands.MiningStrata;
 import com.github.xandergos.terraindiffusionmc.underlands.UnderlandsLayout;
 import com.github.xandergos.terraindiffusionmc.world.TerrainColumns;
@@ -55,8 +56,13 @@ public class ShaftTowerStructure extends Structure {
         if (!keptByRate(context.seed(), context.chunkPos())) return Optional.empty();
         UnderlandsLayout ul = UnderlandsLayout.current();
         int cx = context.chunkPos().getMinBlockX() + 8, cz = context.chunkPos().getMinBlockZ() + 8;
+        // An Underkingdom under the site: the mine ends in the rock over its roof (3.26.4; its shaft used to be cut open there).
+        int kingdom = KSites.roofUnder(context.seed(), cx - 16, cz - 32, 80, context.heightAccessor().getMinY());
+        if (kingdom == Integer.MAX_VALUE) return Optional.empty();
+        Probe[] rock = new Probe[kingdom == Integer.MIN_VALUE ? 0 : 4];
+        for (int i = 0; i < rock.length; i++) rock[i] = new NoiseProbe(context, cx + new int[]{-5, 20, 36, 50}[i], cz + 5);
         ShaftLayout layout = plan(cx, cz, ul, new NoiseProbe(context, cx, cz),
-                new NoiseProbe(context, cx + ShaftLayout.DECK_DX, cz + ShaftLayout.DECK_DZ));
+                new NoiseProbe(context, cx + ShaftLayout.DECK_DX, cz + ShaftLayout.DECK_DZ), kingdom, rock);
         if (layout == null) return Optional.empty();
         return Optional.of(new GenerationStub(new BlockPos(cx, layout.s0(), cz), builder -> {
             builder.addPiece(new ShaftTowerPiece(layout));
@@ -91,8 +97,14 @@ public class ShaftTowerStructure extends Structure {
         }
     }
 
-    /** The tower plan at a site, or null when the site is unsuitable. */
-    static ShaftLayout plan(int cx, int cz, UnderlandsLayout ul, Probe probe, Probe deck) {
+    /** Solid rock that stays between the foot of a mine and an Underkingdom's roof. */
+    static final int KINGDOM_ROCK = 10;
+
+    /**
+     * The tower plan at a site, or null when the site is unsuitable. {@code kingdom} is the top of an Underkingdom's cavern below
+     * (or {@link Integer#MIN_VALUE}) and {@code rock} some columns along the incline, looked at only then.
+     */
+    static ShaftLayout plan(int cx, int cz, UnderlandsLayout ul, Probe probe, Probe deck, int kingdom, Probe[] rock) {
         int sea = ul.seaLevel();
         TerrainColumns.Cursor cur = new TerrainColumns.Cursor();
         int s0 = cur.surfaceY(cx, cz);
@@ -127,10 +139,18 @@ public class ShaftTowerStructure extends Structure {
 
         int c = ShaftLayout.CYCLE;
         int jBot = Math.max(2, Math.floorDiv(s0 - deep, c));
+        int limit = kingdom == Integer.MIN_VALUE ? kingdom : kingdom + KINGDOM_ROCK - 2;
+        if (kingdom != Integer.MIN_VALUE) {
+            // The lowest landing over the roof that stands on rock and not in a cavern open to the kingdom.
+            jBot = Math.min(jBot, Math.floorDiv(s0 - kingdom - KINGDOM_ROCK, c));
+            while (jBot >= 2 && !onRock(s0 - c * jBot, probe, deck, rock)) jBot--;
+            if (jBot < 2) return null;
+        }
+        int bottom = s0 - c * jBot;
         TreeSet<Integer> stations = new TreeSet<>();
         stations.add(0);
-        stations.add(Math.max(1, Math.min(jBot - 1, Math.round((s0 - upper) / (float) c))));
-        if (hasMid) stations.add(Math.max(1, Math.min(jBot - 1, Math.round((s0 - (midTop + midBottom) / 2f) / c))));
+        if (upper > bottom) stations.add(Math.max(1, Math.min(jBot - 1, Math.round((s0 - upper) / (float) c))));
+        if (hasMid && midBottom > bottom) stations.add(Math.max(1, Math.min(jBot - 1, Math.round((s0 - (midTop + midBottom) / 2f) / c))));
         stations.add(jBot);
         // Cavern exits: C0 landings whose outside balcony opens into cavern air AND has a floor
         // within ladder reach below it. In a huge cavern a balcony with nothing under it was a
@@ -141,6 +161,7 @@ public class ShaftTowerStructure extends Structure {
             if (stations.contains(j) || !deck.air(y + 1) || !deck.air(y + 2) || !deck.air(y + 3)) continue;
             int drop = 0;
             while (drop <= ShaftInclinePiece.MAX_LADDER && deck.air(y - drop)) drop++;
+            if (y - drop <= limit) continue;
             if (drop <= ShaftInclinePiece.MAX_LADDER) exits.add(j);
         }
         TreeSet<Integer> floors = new TreeSet<>(stations);
@@ -148,7 +169,16 @@ public class ShaftTowerStructure extends Structure {
         return new ShaftLayout(cx, cz, s0, jBot,
                 floors.stream().mapToInt(Integer::intValue).toArray(),
                 stations.stream().mapToInt(Integer::intValue).toArray(),
-                exits.stream().mapToInt(Integer::intValue).toArray());
+                exits.stream().mapToInt(Integer::intValue).toArray(), limit);
+    }
+
+    /** Whether the eight blocks under a landing are rock everywhere along the tower and its incline. */
+    private static boolean onRock(int landing, Probe probe, Probe deck, Probe[] rock) {
+        for (int y = landing - 9; y <= landing - 2; y++) {
+            if (probe.air(y) || deck.air(y)) return false;
+            for (Probe r : rock) if (r.air(y)) return false;
+        }
+        return true;
     }
 
     /** Floor Y (the solid block) under the tallest air run whose floor lies in [lo, hi], or MIN_VALUE. */

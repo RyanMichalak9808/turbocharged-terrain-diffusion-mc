@@ -60,12 +60,14 @@ public class ShaftTowerPiece extends StructurePiece {
         tag.putIntArray("floors", l.floors());
         tag.putIntArray("stations", l.stations());
         tag.putIntArray("exits", l.exits());
+        tag.putInt("limit", l.limit());
     }
 
     static ShaftLayout read(CompoundTag tag) {
         return new ShaftLayout(tag.getIntOr("cx", 0), tag.getIntOr("cz", 0), tag.getIntOr("s0", 64),
                 tag.getIntOr("jbot", 1), tag.getIntArray("floors").orElse(new int[]{0}),
-                tag.getIntArray("stations").orElse(new int[]{0}), tag.getIntArray("exits").orElse(new int[0]));
+                tag.getIntArray("stations").orElse(new int[]{0}), tag.getIntArray("exits").orElse(new int[0]),
+                tag.getIntOr("limit", Integer.MIN_VALUE));
     }
 
     public ShaftLayout layout() {
@@ -106,7 +108,7 @@ public class ShaftTowerPiece extends StructurePiece {
         for (int x = x0; x <= x1; x++) {
             for (int z = z0; z <= z1; z++) {
                 int y = layout.minY() - 1, n = 0;
-                while (n < 48 && y > level.getMinY() + 1 && level.getBlockState(p.set(x, y - n, z)).isAir()) n++;
+                while (n < 48 && y - n > Math.max(level.getMinY() + 1, layout.limit()) && level.getBlockState(p.set(x, y - n, z)).isAir()) n++;
                 if (n == 0 || n >= 48) continue;
                 for (int k = 0; k < n; k++) level.setBlock(p.set(x, y - k, z), Blocks.DEEPSLATE_BRICKS.defaultBlockState(), 2);
             }

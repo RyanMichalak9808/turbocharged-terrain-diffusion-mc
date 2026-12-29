@@ -127,6 +127,23 @@ public final class KSites {
         return groundsAt(worldSeed, x - reach, z - reach, 2 * reach, minY) != null;
     }
 
+    /**
+     * The highest block of a kingdom's cavern under a square area, {@link Integer#MIN_VALUE} where there is none, or
+     * {@link Integer#MAX_VALUE} where a way from the kingdom up to the surface runs through the area.
+     */
+    public static int roofUnder(long worldSeed, int x0, int z0, int size, int minY) {
+        if (LocalTerrainProvider.inFarLookup()) return Integer.MIN_VALUE;
+        GPlan plan = groundsAt(worldSeed, x0, z0, size, minY);
+        if (plan == null) return Integer.MIN_VALUE;
+        int high = Integer.MIN_VALUE;
+        for (int x = x0; x <= x0 + size; x += 4) for (int z = z0; z <= z0 + size; z += 4) {
+            if (Math.hypot(x - plan.cx, z - plan.cz) <= plan.Rc + 8) high = Math.max(high, plan.F + KDome.TOP + 6);
+            else if (plan.inside(x, z) > -4) high = Math.max(high, plan.roof(x, z));
+            else for (GPart part : plan.parts) if (part.near(x, z, 6)) return Integer.MAX_VALUE;
+        }
+        return high;
+    }
+
     /** The plan of the kingdom whose grounds reach into a square area, or null. Measures a site only when it is near enough to matter. */
     static @Nullable GPlan groundsAt(long worldSeed, int x0, int z0, int size, int minY) {
         RandomSpreadStructurePlacement p = placement;

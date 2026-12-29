@@ -5,9 +5,11 @@ import com.github.xandergos.terraindiffusionmc.overboost.OverboostSites;
 import net.minecraft.tags.StructureTags;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig;
+import com.github.xandergos.terraindiffusionmc.shaft.ShaftTowerReach;
 import com.github.xandergos.terraindiffusionmc.underkingdom.KSites;
 import com.github.xandergos.terraindiffusionmc.world.ScaledAltitude;
 import com.github.xandergos.terraindiffusionmc.world.TerrainColumns;
+import com.github.xandergos.terraindiffusionmc.world.WorldStyle;
 import com.github.xandergos.terraindiffusionmc.world.TerrainDiffusionBiomeSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -15,6 +17,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.structures.MineshaftStructure;
 
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -42,10 +45,14 @@ public final class GuestStructures {
     /** Trial chambers, which lie just above the roof of an Underkingdom and reach down into it. */
     private static volatile Structure trialChambers;
     private static final int CITY_REACH = 120;
+    /** How far an ordinary mineshaft goes to every side of its start, and how far below the height of its start. */
+    private static final int MINE_REACH = 88, MINE_DEPTH = 40;
     /** Villages of the game and of other mods, and everything else those put on the surface. */
     private static volatile Set<Structure> villages = Set.of(), onSurface = Set.of();
     /** Blocks between the start of a village and the square of a fortress, temple or bridge; and for any other building. */
     private static final int VILLAGE_GAP = 72, GAP = 24;
+    /** Blocks between the start of a village, whose streets run up to 80 blocks out, and a mineshaft tower or its incline. */
+    private static final int VILLAGE_MINE_GAP = 96;
     /** The land under a village is looked over this far out in steps of 8 blocks; one step may not be higher than {@link #CLIFF}. */
     private static final int VILLAGE_REACH = 64, CLIFF = 11;
 
@@ -85,9 +92,17 @@ public final class GuestStructures {
             // one that ran into a kingdom was cut open at the kingdom's edge or roof
             return !KSites.kingdomNear(context.seed(), start.getX(), start.getZ(), CITY_REACH, context.heightAccessor().getMinY());
         }
+        if (structure instanceof MineshaftStructure && context.biomeSource() instanceof TerrainDiffusionBiomeSource) {
+            // an ordinary mineshaft at the height of a kingdom would be cut off at its edge or roof
+            int roof = KSites.roofUnder(context.seed(), start.getX() - MINE_REACH, start.getZ() - MINE_REACH, 2 * MINE_REACH, context.heightAccessor().getMinY());
+            return roof == Integer.MIN_VALUE || start.getY() - MINE_DEPTH > roof;
+        }
         if (context.biomeSource() instanceof TerrainDiffusionBiomeSource) {
             boolean village = villages.contains(structure);
             if ((village || onSurface.contains(structure)) && OverboostSites.compoundNear(context.seed(), start.getX(), start.getZ(), village ? VILLAGE_GAP : GAP)) return false;
+            // the streets of a village used to run through the headframe of a mine and leave a layer of dirt under its deck
+            if ((village || onSurface.contains(structure)) && WorldStyle.shaftTowers()
+                    && ShaftTowerReach.mayStandNear(context.registryAccess(), context.seed(), start.getX(), start.getZ(), village ? VILLAGE_MINE_GAP : GAP)) return false;
             if (village && cliffNear(start.getX(), start.getZ())) return false;
         }
         if (!guests.contains(structure) || !(context.biomeSource() instanceof TerrainDiffusionBiomeSource)) return true;

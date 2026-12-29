@@ -35,7 +35,7 @@ public final class SurfaceLava {
     public static boolean poolOutOfPlace(WorldGenLevel level, ChunkGenerator generator, BlockPos pos) {
         if (!(generator.getBiomeSource() instanceof TerrainDiffusionBiomeSource) || pos.getY() < top(level, pos.getX(), pos.getZ()) - SURFACE) return false;
         return level.getBiome(pos).value().getBaseTemperature() < COLD
-                || UnderlandsDecorator.referencedNear(level, level.getChunk(pos), 1, s -> s.step() == GenerationStep.Decoration.SURFACE_STRUCTURES);
+                || UnderlandsDecorator.referencedNear(level, level.getChunk(pos), 1, s -> s.step() == GenerationStep.Decoration.SURFACE_STRUCTURES || s instanceof com.github.xandergos.terraindiffusionmc.shaft.ShaftTowerStructure);
     }
 
     /** First free block above the ground: the lower of the natural ground and what stands there now. */

@@ -1,5 +1,6 @@
 package com.github.xandergos.terraindiffusionmc.underkingdom;
 
+import com.github.xandergos.terraindiffusionmc.compat.mc.McCompat;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -11,6 +12,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -23,6 +26,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -191,6 +195,25 @@ public final class KGate {
         }
     }
 
+    /**
+     * What the launchers shoot: a heavy bolt dipped in wither poison. Of the harmful effects it is the one that also works on the
+     * undead, whom Harming heals and Poison leaves cold, and it goes through armor. A second bolt counts at once, where an ordinary
+     * arrow does nothing to somebody hit within the last half second. For the players' games it is an ordinary arrow.
+     */
+    private static final class Bolt extends Arrow {
+        Bolt(ServerLevel level, double x, double y, double z) {
+            super(level, x, y, z, new ItemStack(Items.ARROW), null);
+            setBaseDamage(4);
+            addEffect(new MobEffectInstance(MobEffects.WITHER, 200, 1));
+        }
+
+        @Override
+        protected void onHitEntity(EntityHitResult hit) {
+            McCompat.endInvulnerableTime(hit.getEntity());
+            super.onHitEntity(hit);
+        }
+    }
+
     /** One tick of a volley; true when the launchers are loaded again. */
     private static boolean shoot(Volley o) {
         long age = o.level.getGameTime() - o.start;
@@ -198,19 +221,19 @@ public final class KGate {
         if (age > LASTS || age < 8 || age % 2 != 0) return false;
         var rnd = o.level.getRandom();
         for (int i = 0; i < (o.above ? 14 : 10); i++) {
-            int v = -6 + 2 * rnd.nextInt(7), u, y, du = 0;
+            // the launchers take turns, so that nobody stands in a gap
+            int n = (int) (((age - 8) / 2 * (o.above ? 14 : 10) + i) * (o.above ? 18L : 5L) % (o.above ? 49 : 14)), v = -6 + 2 * (n % 7), u, y, du = 0;
             if (o.above) {
-                u = -6 + 2 * rnd.nextInt(7);
+                u = -6 + 2 * (n / 7);
                 y = GGate.crest(u, 14);
             } else {
-                du = rnd.nextBoolean() ? 1 : -1;
+                du = n < 7 ? 1 : -1;
                 u = -7 * du;
-                y = 3;
+                y = GGate.LAUNCH;
             }
-            Arrow a = new Arrow(o.level, o.c.x(u, v) + 0.5, o.c.y(y) + (o.above ? 0.2 : 0.5), o.c.z(u, v) + 0.5, new ItemStack(Items.ARROW), null);
+            Arrow a = new Bolt(o.level, o.c.x(u, v) + 0.5, o.c.y(y) + (o.above ? 0.2 : 0.5), o.c.z(u, v) + 0.5);
             a.setOwner(o.who);
             a.pickup = AbstractArrow.Pickup.DISALLOWED;
-            a.setBaseDamage(2.5);
             int dx = o.c.x(du, 0) - o.c.x(0, 0), dz = o.c.z(du, 0) - o.c.z(0, 0);
             a.shoot(dx, o.above ? -1 : 0.04, dz, o.above ? 1.8f : 2.2f, o.above ? 5f : 7f);
             o.level.addFreshEntity(a);

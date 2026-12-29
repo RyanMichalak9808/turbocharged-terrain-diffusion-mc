@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.26.3 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.26.4 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,9 +11,21 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer; Terralith, Biomes O' Plenty, Repurposed Structures, Dungeons and Taverns, Incendium, Nullscape (see 3.17.0 and 3.23.0)
 
 ## Downloads
-In `releases/3.26.3/26.2-26.3/` on master, one jar per build (CUDA, CPU, Windows) for both Minecraft versions. The CUDA and CPU jars are split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.26.3-cuda-jar.bat` (NVIDIA) or `get-3.26.3-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.26.3-jars.sh`, then check the jar against `SHA256SUMS-3.26.3.txt`.
+In `releases/3.26.4/26.2-26.3/` on master, one jar per build (CUDA, CPU, Windows) for both Minecraft versions. The CUDA and CPU jars are split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.26.4-cuda-jar.bat` (NVIDIA) or `get-3.26.4-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.26.4-jars.sh`, then check the jar against `SHA256SUMS-3.26.4.txt`.
+
+## 3.26.4 – Bars and Barbs
+Fixes from play. New worlds, or parts of a world nobody has visited yet. Players with a vanilla client see all of it.
+### The great gate
+- **Arrow traps that kill.** Every bolt of the two traps in the gate passage now hits harder than a plain arrow and carries **Wither**, which also hurts the undead (poison does nothing to them, and harming heals them). Bolts that strike the same target together all count; before, all but the first bounced off. The launchers fire in turn, so the whole passage is covered, and the side ones shoot at body height.
+- **A control room built for a siege.** The wide glass front is gone. The room looks out through narrow pointed windows with stone mullions and iron bars, set in walls two blocks thick, with murder holes of copper grate over the drawbridge, oak beams and lanterns. The guard hall over the rear gate has the same windows.
+- **The rear gate's upper door leads somewhere.** It opens on the wall walk of the rear gate, which now has a parapet at its end and a stair turret down to a door on the ground, on the kingdom's side.
+- **No gap under the garrison stairs.** The round walls around the stairs in the garrison and in the watchtowers of the outer wall stand on the floor.
+- **No rock face over the entrance.** The way from the cavern's edge to the great gate is a high vault now, which comes down gently toward its far end, instead of a low tunnel under a sheer wall of rock.
+### Mineshafts
+- **No mine is cut off by a kingdom.** A mineshaft tower over an Underkingdom ends its stair, its shaft and its rail incline on solid rock above the kingdom's roof. Where there is not enough rock for that, no tower is built. Ordinary mineshafts stay out of a kingdom's walls too.
+- **No dirt under the headframe.** The tower is built after everything else on the surface, and villages keep 96 blocks away from it, so no village path or soil ends up under its platform.
 
 ## 3.26.3 – Crystal Skies
 Fixes from play. New worlds, or parts of a world nobody has visited yet. Players with a vanilla client see all of it.

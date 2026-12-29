@@ -36,7 +36,7 @@ final class GWall {
             p.add(GPart.local(p, great ? "great watchtower" : "wall tower", tu, tv, 0, 24, 24, false, c -> tower(c, tu, tv, great, n)));
         }
         p.add(GPart.local(p, "great gate", 0, R, 0, -GATE_U - 6, -30, GATE_U + 6, 72, false, GGate::gate));
-        p.add(GPart.local(p, "inner gate", 0, R, 0, -36, -GGate.INNER - 16, 36, -14, false, GGate::inner));
+        p.add(GPart.local(p, "inner gate", 0, R, 0, -46, -GGate.INNER - 16, 46, -14, false, GGate::inner));
         // lone watchtowers on the open ground
         int[][] posts = {{326, 96}, {-352, 214}, {356, -170}, {-70, -404}, {-372, -96}, {300, 300}};
         for (int[] t : posts) p.add(GPart.local(p, "watchtower", t[0], t[1], 0, 12, 12, true, c -> outpost(c)));
@@ -247,7 +247,8 @@ final class GWall {
             double off = Math.abs(u * Math.cos(back) + v * Math.sin(back));
             if (off > 1.6) continue;
             if (d > core) c.b(u, W, v, "@floor");
-            for (int y = 1; y <= 4; y++) if (d > core - 0.4) c.e(u, W + y, v);
+            // the wall round the stair stays whole: its doorway is on the side where the stair is level
+            for (int y = 1; y <= 4; y++) if (d > core + 1.3) c.e(u, W + y, v);
         }
     }
 

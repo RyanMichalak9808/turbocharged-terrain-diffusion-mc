@@ -2,6 +2,6 @@
   "type": "terrain-diffusion-mc:mineshaft_tower",
   "biomes": "#terrain-diffusion-mc:has_structure/mineshaft_tower",
   "spawn_overrides": {},
-  "step": "surface_structures",
+  "step": "top_layer_modification",
   "terrain_adaptation": "none"
 }
