@@ -359,7 +359,7 @@ final class KRoyal {
                 c.set(x, b0 + 6, cz + 7 * s, P.lantern(true));
             }
             c.set(cx - 21, b0 + 6, cz + 2 * s, P.lantern(true));
-            // the armor of eight kings, on guard between the pillars
+            // the armor of eight great warriors, on guard between the pillars
             for (int i = 0; i < 4; i++) {
                 int x = cx - 12 - 5 * i;
                 c.set(x, b0 + 1, cz + 5 * s, "chiseled_polished_blackstone");
@@ -374,7 +374,7 @@ final class KRoyal {
         // beside the door, on both sides: who wore the armor, two kings to a shelf
         for (int n = 0; n < 4; n++) {
             int s = n < 2 ? -1 : 1, z = cz + s * (7 + (n & 1));
-            c.set(cx - 11, b0 + 2, z, KHistory.kings(3, n));
+            c.set(cx - 11, b0 + 2, z, KHistory.heroes(3, n));
             c.set(cx - 12, b0 + 1, z, "dark_oak_wall_sign[facing=west,waterlogged=false]#sign:" + KHistory.pair(n));
         }
         for (int s = -1; s <= 1; s += 2) {

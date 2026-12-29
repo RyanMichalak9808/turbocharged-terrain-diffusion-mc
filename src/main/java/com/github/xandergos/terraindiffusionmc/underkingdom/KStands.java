@@ -17,7 +17,7 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.equipment.trim.ArmorTrim;
 import net.minecraft.world.level.WorldGenLevel;
 
-/** Suits of armor on stands: plain ones for the garrison, and in the royal vault the suits that eight kings wore. */
+/** Suits of armor on stands: plain ones for the garrison, and in the royal vault the suits that eight great warriors wore. */
 final class KStands {
     private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     private static final String[] PIECES = {"helmet", "chestplate", "leggings", "boots"};

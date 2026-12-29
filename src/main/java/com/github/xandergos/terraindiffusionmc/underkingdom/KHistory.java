@@ -44,9 +44,9 @@ final class KHistory {
             new Book("map", "On the Drawing of This Map", "The King's Surveyor",
                     "The map on this wall shows the kingdom from the roof down: the keep in the middle, the avenue to the great gate, the quarry, the base, the villages and the outer wall.",
                     "The surveyors measured it by rope, walking. It took them two years, and they were lost for four months of it, all of them inside the slums."),
-            new Book("tombs", "The Names of the Kings", "Keeper of the Tombs",
-                    "Halvard Stonehand, who struck first.\nAldric the Builder, who made a sky.\nMaera Chainwright, who hung the keep.\nBrand the Wary, who closed the wall.",
-                    "Ysmay Goldhand, who paid for it.\nTorvald Deepdelver, who found the fire.\nEdda the Just, who opened the hall to the people.\nCorwin the Last, who went to look at the dark, and did not say what he saw.",
+            new Book("tombs", "The Names of the Eight", "Keeper of the Tombs",
+                    "The greatest warriors this city had. One of them was a king.\n\nHalvard Stonehand, who struck first.\nAldric the Builder, who made a sky.\nMaera Chainwright, who hung the keep.\nBrand the Wary, who closed the wall.",
+                    "Ysmay Goldhand, who paid for it.\nTorvald Deepdelver, who found the fire.\nEdda the Just, who opened the hall.\nCorwin the Last, who went to look at the dark, and did not say what he saw.",
                     "They lie in the order in which they stand on the avenue. Do not take their weapons. They were buried with them for a reason."),
             new Book("people", "Rights of the Hall", "Edda the Just",
                     "Whoever lives inside the wall may speak in this hall. Whoever speaks may finish. The crown listens from the third bench, like everyone else.",
@@ -59,62 +59,62 @@ final class KHistory {
                     "The rock listens. I dropped a pin on the forty-first step and counted how long it took until the far caves went quiet. I will not write the number down.")};
 
     /** One book for every suit in the royal vault, in the order in which they stand there. */
-    private static final Book[] KINGS = {
+    private static final Book[] EIGHT = {
             new Book("Halvard's", "Halvard Stonehand", "Keeper of the Tombs",
-                    "HALVARD STONEHAND\nwho struck first\n\nHe was a quarryman before he was a king, and he never learned to sit still on a chair. He led sixty families down into the dark with nine picks and one mule.",
-                    "The suit is heavy and plain. He had copper beaten into the edges because copper was what they had. The dents on the left shoulder are from the mule.",
-                    "MOUNTAINFALL\n\nWith this hammer he struck the wall and heard it ring. When the first things came out of the caves, he jumped from the scaffold into the middle of them. The rest were found at the far end of the hall.",
-                    "He died in his bed at eighty-one, complaining about the noise of the builders. They stopped work for one hour. He would have been furious."),
+                    "HALVARD STONEHAND\nwho struck first\n\nHe was a quarryman until the caves came for his crew. After that he was the wall they stood behind. Sixty families followed him into the dark.",
+                    "The suit is heavy and plain, edged with copper because copper was what they had. Forty-one claw marks on the breast, none on the back. The dents on the left shoulder are from the mule.",
+                    "MOUNTAINFALL\n\nAt the Battle of the Scaffold he jumped from the ninth plank into the middle of the swarm. Those it did not crush were found at the far end of the hall.",
+                    "They offered him a crown afterwards. He asked what it weighed, laughed, and went back to work. He died in his bed at eighty-one, complaining about the noise."),
             new Book("Aldric's", "Aldric the Builder", "Keeper of the Tombs",
-                    "ALDRIC THE BUILDER\nwho made a sky\n\nHe wanted a keep that touched the sky, and there was none. So he had one cut out of the rock. It took thirty-one years.",
-                    "The netherite is trimmed in red with the pattern of the deep silence. It is the finest suit in this room. He wore it every day of the work, so that the miners could see from far off that he was standing under the same roof as they were.",
-                    "LAST SILENCE\n\nOne night eleven men came up the scaffold to end the work and the king with it. The watch heard nothing. In the morning there were eleven bodies on eleven landings, and the king was at his drawings.",
-                    "He asked to be carried out under the dome on his last day, looked up, and said: 'It is crooked.' Then he laughed, and that was all."),
+                    "ALDRIC THE BUILDER\nwho made a sky\n\nA king, and the only one of the eight who was crowned before he was feared. He had the dome cut out of the rock. It took thirty-one years.",
+                    "The netherite is trimmed in red with the pattern of the deep silence. It is the finest suit in this room. For thirty-one years he took the night watch on the scaffold in it, alone.",
+                    "LAST SILENCE\n\nOne night eleven men came up the scaffold to end the work and the king with it. The guard heard nothing. In the morning there were eleven bodies on eleven landings.",
+                    "He was at his drawings when they found him, and asked for a new rug. On his last day he looked up at the dome and said: 'It is crooked.' Then he laughed, and that was all."),
             new Book("Maera's", "Maera Chainwright", "Keeper of the Tombs",
-                    "MAERA CHAINWRIGHT\nwho hung the keep\n\nShe was a ropemaker's daughter. When the masters said that no foundation would hold a keep that size, she said: 'Then do not give it one.'",
-                    "The bright bolts on the diamond are hers. She drew them herself, on the back of a bill for lamp oil. She was the lightest of the eight, and the suit was made so that she could climb in it.",
-                    "UNDERTOW\n\nA trader from above sold it to her as a fishing spear. She used it to fetch dropped hooks and once a falling mason. Later, when raiders cut at her chains, she fetched them too, one at a time.",
-                    "She hung the last link with her own hands and would not come down for two days. Her chains have never been replaced. Nobody would know how."),
+                    "MAERA CHAINWRIGHT\nwho hung the keep\n\nA ropemaker's daughter, and captain of the chain guard. She fought where nobody else could stand: on a link, over the lava.",
+                    "The bright bolts on the diamond are hers. She drew them on the back of a bill for lamp oil. She was the lightest of the eight, and the suit was made so that she could climb in it.",
+                    "UNDERTOW\n\nThe raiders came for the four chains with saws. She held all four in one night, running from one to the next. Those out of reach she fetched, one at a time.",
+                    "In the morning three chains had no scratch, and the fourth has one. It is on the north side, as long as a hand. She was angry about it for the rest of her life."),
             new Book("Brand's", "Brand the Wary", "Keeper of the Tombs",
                     "BRAND THE WARY\nwho closed the wall\n\nHe was nineteen when something came out of the caves and the lower farms were empty in the morning. His brothers had worked there.",
                     "Netherite, warded with amethyst. He slept in it. There is a second helmet strap, because the first one wore through.",
                     "EMBERFELL\n\nThe wall took nineteen years, and until it was closed there was a gap. He stood in the gap with this axe. Those who were there say that he never needed a torch.",
-                    "On the day the great gate shut for the first time he walked along the whole wall, knocking on the stones. Then he slept for three days. He is the only king who asked to be buried facing the door."),
+                    "On the day the great gate first shut he walked along the whole wall, knocking on the stones. Then he slept for three days. He asked to be buried facing the door."),
             new Book("Ysmay's", "Ysmay Goldhand", "Keeper of the Tombs",
-                    "YSMAY GOLDHAND\nwho paid for it\n\nFour kings had built and none of them had counted. She counted. It took her a winter, and then she told the masons that they had not been paid since her grandfather's day.",
-                    "Diamond and gold, and the gold is thin. She had the thick gold taken off again and struck into coins.",
-                    "DAWNKEEPER\n\nIn the year of the fever she walked the slums with a lamp and this sword, for there were wolves in the lanes. People said it felt like morning when she came in. None of them had ever seen one.",
-                    "When she died the treasury was full, for the first time and the last. The bankers still set out a chair for her."),
+                    "YSMAY GOLDHAND\nwho paid for it\n\nShe sold her sword to three armies and was never on the losing side. The fourth army was ours, and it could not pay. She stayed.",
+                    "Diamond and gold, and the gold is thin. She had the thick gold taken off and struck into coins for the widows of her company.",
+                    "DAWNKEEPER\n\nIn the year of the fever wolves got into the slums. She went in with a lamp and this sword, and came out nine nights later. People said it felt like morning.",
+                    "She had been cut thirty times and none of it had lasted. The company's pay chest was full when she died. It is still handed out every spring, and nobody knows who fills it."),
             new Book("Torvald's", "Torvald Deepdelver", "Keeper of the Tombs",
-                    "TORVALD DEEPDELVER\nwho found the fire\n\nHe did not like the throne. For most of his reign the crown lay on it with a note that said: 'Below.'",
-                    "Netherite ribbed with lapis, the blue of the deep ore. The knees are polished smooth from the inside.",
-                    "STONEBREAKER\n\nHe was given it at his crowning and went straight down with it. In forty days he was through to the fire. The smiths measured his tunnel: three wide, three high, and straight as a word.",
-                    "He is not in his tomb. He went to see what was under the fire. The lid was closed over his boots, and the smiths say that on quiet days they hear digging."),
+                    "TORVALD DEEPDELVER\nwho found the fire\n\nFirst of the tunnel fighters. When the deep things dug toward the city, he dug toward them.",
+                    "Netherite ribbed with lapis, the blue of the deep ore. The knees are polished smooth from the inside. Most of his battles were fought in tunnels too low to stand in.",
+                    "STONEBREAKER\n\nThey sealed him in with a nest of them, forty days' rock on every side. He came out on the fortieth day. The smiths measured his tunnel: three wide, three high, straight as a word.",
+                    "At the end of it was the fire. He is not in his tomb. He went to see what was under it. On quiet days the smiths hear digging."),
             new Book("Edda's", "Edda the Just", "Keeper of the Tombs",
-                    "EDDA THE JUST\nwho opened the hall to the people\n\nOn her first day she had the doors of the People's Hall taken off their hinges. They were hung again after a year, because of the draught.",
+                    "EDDA THE JUST\nwho opened the hall to the people\n\nChampion of the common court. Whoever could not fight for their own case could ask her to. She lost no duel in twenty-six years.",
                     "Diamond set with white quartz, so that nobody could say afterwards that they had not seen her coming.",
-                    "WINTERFANG\n\nA lord had sold the bread of the lower wards. He laughed at the sentence and drew his sword. She touched him with this spear, one time. They thawed him at the forge, and he paid it all back.",
-                    "Her last judgement was in her own case. She had been wrong about a fence. She paid the fine."),
+                    "WINTERFANG\n\nA lord had sold the bread of the lower wards and sent six swords to answer for him. She touched each of them with this spear, one time. They were thawed at the forge.",
+                    "The lord came to the seventh hearing himself. When he had paid she took the doors of the People's Hall off their hinges, so that no lord could close them again."),
             new Book("Corwin's", "Corwin the Last", "Keeper of the Tombs",
-                    "CORWIN THE LAST\nwho went to look at the dark\n\nThe best rider the war stables ever had. On still nights he heard something from the far caves that nobody else would talk about.",
+                    "CORWIN THE LAST\nwho went to look at the dark\n\nThe best rider the war stables ever had, and captain of the Forty. He broke eleven charges before he was thirty.",
                     "Netherite, with emerald eyes on the breast. He said that whatever was out there should see that somebody was looking back.",
-                    "KINGSREACH\n\nForty rode out of the great gate behind him. The gate watch wrote down the sound: a charge at full gallop, far away, for a long time. Then one horse, walking.",
-                    "He put the spear in this room himself and locked the door. He never said what he had seen. There has been no king since. The crown is kept clean, in case.")};
+                    "KINGSREACH\n\nThe last king gave him this spear and one order: ride until you find it. The gate watch wrote down the sound: a charge at full gallop, far away, for a long time. Then one horse, walking.",
+                    "He put the spear in this room himself and locked the door. He never said what he had seen, but nothing has come to the gate from that side since.")};
 
-    /** The full name of the king whose suit is called {@code suit}. */
+    /** The full name of the warrior whose suit is called {@code suit}. */
     static String owner(String suit) {
-        for (Book b : KINGS) if (b.key.equals(suit)) return b.title;
+        for (Book b : EIGHT) if (b.key.equals(suit)) return b.title;
         return suit;
     }
 
-    /** A chiseled bookshelf in the royal vault with the books of two kings, facing a world direction. */
-    static String kings(int facing, int pair) {
-        return "chiseled_bookshelf[facing=" + P.DIRS[facing & 3] + ",slot_0_occupied=true,slot_2_occupied=true]#history:kings" + pair;
+    /** A chiseled bookshelf in the royal vault with the books of two of the eight, facing a world direction. */
+    static String heroes(int facing, int pair) {
+        return "chiseled_bookshelf[facing=" + P.DIRS[facing & 3] + ",slot_0_occupied=true,slot_2_occupied=true]#history:eight" + pair;
     }
 
-    /** The short names of the two kings of a shelf, for its sign. */
+    /** The short names of the two warriors of a shelf, for its sign. */
     static String pair(int pair) {
-        return KINGS[pair * 2].title.split(" ")[0] + "|and|" + KINGS[pair * 2 + 1].title.split(" ")[0];
+        return EIGHT[pair * 2].title.split(" ")[0] + "|and|" + EIGHT[pair * 2 + 1].title.split(" ")[0];
     }
 
     private KHistory() {
@@ -129,7 +129,7 @@ final class KHistory {
 
     static void fill(BlockEntity be, String key) {
         if (be instanceof ChiseledBookShelfBlockEntity shelf) {
-            if (key.startsWith("kings")) for (int i = 0; i < 2; i++) shelf.getItems().set(i * 2, book(KINGS[(key.charAt(5) - '0') * 2 + i]));
+            if (key.startsWith("eight")) for (int i = 0; i < 2; i++) shelf.getItems().set(i * 2, book(EIGHT[(key.charAt(5) - '0') * 2 + i]));
             else for (int i = 0; i < 6; i++) shelf.getItems().set(i, book(BOOKS[i]));
         } else if (be instanceof LecternBlockEntity lectern) {
             for (Book b : BOOKS) if (b.key.equals(key)) lectern.setBook(book(b));

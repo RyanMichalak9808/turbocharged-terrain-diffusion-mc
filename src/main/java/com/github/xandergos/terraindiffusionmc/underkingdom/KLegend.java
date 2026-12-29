@@ -34,7 +34,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 /**
- * The weapons of the eight kings and what each of them can do that no other weapon can. The powers live on the server and show
+ * The weapons of the eight great warriors and what each of them can do that no other weapon can. The powers live on the server and show
  * themselves with vanilla particles, sounds and effects, so a client needs nothing. Whatever reaches further than the target
  * only touches monsters: no player, villager or pet is ever hit by it.
  */
@@ -69,7 +69,7 @@ final class KLegend {
     private KLegend() {
     }
 
-    /** Turns an item into the weapon of a king. It never breaks and does not burn. */
+    /** Turns an item into the weapon of one of the eight. It never breaks and does not burn. */
     static void forge(ItemStack stack, Arm arm, String owner) {
         CompoundTag tag = new CompoundTag();
         tag.putString(TAG, arm.name());

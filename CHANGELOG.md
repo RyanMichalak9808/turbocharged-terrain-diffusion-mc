@@ -15,6 +15,9 @@ In `releases/3.26.5/26.2-26.3/` on master, one jar per build (CUDA, CPU, Windows
 - Windows: run `get-3.26.5-cuda-jar.bat` (NVIDIA) or `get-3.26.5-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
 - Linux/macOS: `join-3.26.5-jars.sh`, then check the jar against `SHA256SUMS-3.26.5.txt`.
 
+## Next update (not released yet)
+- **The eight suits in the royal vault belonged to great warriors.** The books on the vault's shelves tell new stories: a quarryman who held off the caves, a captain of the chain guard, a sellsword who stayed, a tunnel fighter, a champion of the common court and others. Only Aldric was a king. Names, weapons and powers are the same.
+
 ## 3.26.5 – Lamps and Legends
 Fixes and wishes from play. New worlds, or parts of a world nobody has visited yet. Players with a vanilla client see all of it.
 ### Light
