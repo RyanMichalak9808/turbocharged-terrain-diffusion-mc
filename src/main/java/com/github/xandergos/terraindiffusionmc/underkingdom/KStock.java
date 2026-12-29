@@ -41,14 +41,16 @@ final class KStock {
     private KStock() {
     }
 
+    /** Fills a chest with a kind; "bread/3" is a third of it. */
     static void fill(Container box, String kind, RandomSource rnd) {
-        String spec = KINDS.get(kind);
+        int cut = kind.indexOf('/'), share = cut < 0 ? 1 : kind.charAt(cut + 1) - '0';
+        String spec = KINDS.get(cut < 0 ? kind : kind.substring(0, cut));
         if (spec == null) return;
         int slot = 0;
         for (String part : spec.split(",")) {
             int x = part.lastIndexOf(" x");
             var item = BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(part.substring(0, x)));
-            for (int n = Integer.parseInt(part.substring(x + 2)); n > 0 && slot < box.getContainerSize(); n--) {
+            for (int n = Math.ceilDiv(Integer.parseInt(part.substring(x + 2)), share); n > 0 && slot < box.getContainerSize(); n--) {
                 ItemStack stack = new ItemStack(item);
                 stack.setCount(kind.equals("kit") ? Math.min(stack.getMaxStackSize(), 4 + rnd.nextInt(12)) : stack.getMaxStackSize());
                 box.setItem(slot++, stack);
@@ -58,6 +60,7 @@ final class KStock {
 
     /** What is wrong with the kinds, for the offline check: an item that does not exist, or null. */
     static String check(String kind) {
+        if (kind.indexOf('/') > 0) kind = kind.substring(0, kind.indexOf('/'));
         String spec = KINDS.get(kind);
         if (spec == null) return "no such stock " + kind;
         int slots = 0;

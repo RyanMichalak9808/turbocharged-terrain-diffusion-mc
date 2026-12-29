@@ -534,8 +534,8 @@ final class KRooms {
             case "barrels" -> {
                 String[] kinds = arg.split("/");
                 String what = kinds[(int) (r.chance(d, t, 303) * kinds.length) % kinds.length];
-                for (int h = 1; h <= Math.min(3, r.H - 1); h++) r.set(d, t, h, "barrel[facing=" + f + ",open=false]#stock:" + what);
-                stocks += 3;
+                for (int h = 1; h <= Math.min(3, r.H - 1); h++) r.set(d, t, h, "barrel[facing=" + f + ",open=false]#" + (h == 1 ? "stock:" + what : "plain"));
+                stocks++;
                 r.taken.add(d1 * 64 + t1);
             }
             case "rack" -> {

@@ -191,7 +191,7 @@ final class KWall {
     /** What lies in the stores: first index the store counted from the gate, then the storey. */
     private static final String[][] GOODS = {{"stone/bricks/timber/ladders", "swords/shields/helmets/plates/greaves/boots", "bows/arrows/bolts/fletching/spears"},
             {"bread/meat/fish/roots/grain", "torches/lanterns/coal/iron/chains", ""}, {"picks/shovels/buckets/rope", "", ""}};
-    private static final String[] HEAPS = {"tuff_bricks", "dark_oak_log[axis=x]", "hay_block", "barrel[facing=up,open=false]#stock:bread", "cobbled_deepslate", "dried_kelp_block", "stripped_spruce_log[axis=z]"};
+    private static final String[] HEAPS = {"tuff_bricks", "dark_oak_log[axis=x]", "hay_block", "barrel[facing=up,open=false]#plain", "cobbled_deepslate", "dried_kelp_block", "stripped_spruce_log[axis=z]"};
 
     /** Fills the stores and lofts along their back wall and puts a ladder into every one. */
     private void supplies() {
@@ -226,9 +226,9 @@ final class KWall {
                         String heap = HEAPS[(int) (g.h3(x / 2, h, z / 2, 321) * HEAPS.length)];
                         for (int n = 0; n <= (int) (g.h3(x, h, z, 322) * 2); n++) c.set(x, F + h + n, z, heap);
                     } else if (q == 1) {
-                        c.set(x, F + h, z, "chest[facing=" + P.DIRS[face] + ",type=single]#stock:" + what);
+                        c.set(x, F + h, z, "chest[facing=" + P.DIRS[face] + ",type=single]#stock:" + what + "/3");
                         c.set(x, F + h + 1, z, "dark_oak_wall_sign[facing=" + P.DIRS[face] + ",waterlogged=false]#sign:" + KStock.label(what));
-                    } else for (int n = 0; n < 2; n++) c.set(x, F + h + n, z, "barrel[facing=" + P.DIRS[face] + ",open=false]#stock:" + what);
+                    } else for (int n = 0; n < 2; n++) c.set(x, F + h + n, z, "barrel[facing=" + P.DIRS[face] + ",open=false]#plain");
                 }
             }
         }

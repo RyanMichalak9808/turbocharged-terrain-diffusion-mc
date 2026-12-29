@@ -23,7 +23,7 @@ final class GLight {
     /** What the lamplighter does in a building of this name: 0 nothing, 1 rooms only, 2 the open ground as well, 3 blue and dim, 4 rooms but only on walls, 5 rooms and open decks. */
     private static int way(String name) {
         return switch (name) {
-            case "ballista", "crystals", "dome crystals", "glow vines", "golden sun", "world tree", "wilds", "sprout", "king", "guardian", "dragon", "deep root", "river", "river bend", "river mouth", "brazier", "lamp", "lane lamp", "path lamp", "base lamp",
+            case "ballista", "crystals", "dome crystals", "glow vines", "golden sun", "world tree", "wilds", "sprout", "king", "guardian", "dragon", "deep root", "river", "river bend", "river mouth", "brazier", "lamp", "lane lamp", "path lamp", "base lamp", "base ground",
                  "aqueduct", "aqueduct spring", "island", "island light", "forge colossus", "quarry colossus", "giant anvil", "cart track", "viaduct", "viaduct bend", "forge lift", "lift passage", "port", "water hall" -> 0;
             case "dungeon", "assassins' den", "royal tombs", "dungeon stair" -> 3;
             case "great gate" -> 4;
@@ -40,7 +40,7 @@ final class GLight {
     }
 
     static void city(KCanvas c) {
-        work(c, 1, ROOM);
+        work(c, 5, ROOM);
     }
 
     /** Block light of a block, warm or blue. */
@@ -124,10 +124,11 @@ final class GLight {
         byte[] open = new byte[size];
         GPlan p = (way == 2 || way == 5) && c instanceof GCanvas g ? g.p : null;
         for (int z = 0; z < d; z++) for (int x = 0; x < w; x++) {
+            boolean town = p == null && way == 5;
             int low = p == null ? 0 : p.carved(x + x0, z + z0) ? p.ground(x + x0, z + z0) : Integer.MAX_VALUE;
             for (int y = 0; y < h; y++) {
                 int i = y * up + z * w + x;
-                open[i] = at[i] == 0 ? p == null ? NONE : y + y0 > low ? AIR : FULL : kind[at[i] - 1];
+                open[i] = at[i] == 0 ? town ? c.naturalAir(x + x0, y + y0, z + z0) ? AIR : FULL : p == null ? NONE : y + y0 > low ? AIR : FULL : kind[at[i] - 1];
             }
         }
         spread(of, count, light, open, w, up, size);

@@ -17,6 +17,30 @@ final class GBase {
     }
 
     static void layout(GPlan p) {
+        // lights in the bare ground of the whole base; whatever is built over them afterwards takes their place
+        for (int a = -1; a <= 0; a++) for (int b = -1; b <= 0; b++) {
+            int u0 = a * 98, v0 = b * 90;
+            p.add(GPart.local(p, "base ground", GPlan.BASE_U, GPlan.BASE_V, 3, u0, v0, u0 + 97, v0 + 89, false, c -> {
+                for (int u = u0; u <= u0 + 97; u++) for (int v = v0; v <= v0 + 89; v++) {
+                    int row = Math.floorDiv(v, 7);
+                    if (Math.floorMod(v, 7) == 3 && Math.floorMod(u + (row & 1) * 5, 10) == 2 && c.p.road(c.p.u(c.x(u, v), c.z(u, v)), c.p.v(c.x(u, v), c.z(u, v))) > 0) c.b(u, c.ground(u, v), v, "waxed_copper_bulb[lit=true,powered=false]");
+                }
+            }));
+        }
+        // and in the open ring round the keep's own wall, where the crystals leave the ground free
+        int ring = (int) p.Rc + 30;
+        for (int a = -1; a <= 0; a++) for (int b = -1; b <= 0; b++) {
+            int u0 = a * (ring + 1), v0 = b * (ring + 1);
+            p.add(GPart.local(p, "base ground", 0, 0, 0, u0, v0, u0 + ring, v0 + ring, false, c -> {
+                for (int u = u0; u <= u0 + ring; u++) for (int v = v0; v <= v0 + ring; v++) {
+                    double r = Math.hypot(u, v);
+                    int row = Math.floorDiv(v, 7);
+                    if (r < c.p.Rc + 1 || r > ring || Math.floorMod(v, 7) != 3 || Math.floorMod(u + (row & 1) * 5, 10) != 2 || c.p.road(u, v) <= 0) continue;
+                    int g = c.ground(u, v);
+                    if (c.full(u, g, v)) c.b(u, g, v, "waxed_copper_bulb[lit=true,powered=false]");
+                }
+            }));
+        }
         for (int s = -1; s <= 1; s += 2) {
             int side = s;
             part(p, "base wall", s > 0 ? W - 1 : -W - 3, -D + 7, s > 0 ? W + 3 : -W + 1, D - 7, c -> curtain(c, side));
