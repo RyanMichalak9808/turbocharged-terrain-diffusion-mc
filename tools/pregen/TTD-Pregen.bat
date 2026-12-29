@@ -577,6 +577,11 @@ function RunServer($job) {
     $tasks = Join-Path (Join-Path $Config 'chunky') 'tasks'
     if (-not $resume -and (Test-Path -LiteralPath $tasks)) { Remove-Item -LiteralPath $tasks -Recurse -Force }
     while (WorldInUse (Join-Path $Server $job.world)) { [void](Ask 'A server from an earlier run is still saving this world. Give it a minute, then press Enter') }
+    if (-not $resume -and $job.kind -eq 'new') {
+        # Left over from a start that failed before anything was generated: it may have a wrong spawn point.
+        $half = Join-Path $Server $job.world
+        if (Test-Path -LiteralPath $half) { Remove-Item -LiteralPath $half -Recurse -Force }
+    }
     WriteServerProperties $job
     $mb = ChooseMemory
     Step 'Generating'
