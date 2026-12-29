@@ -2,8 +2,8 @@
   "placement": {
     "type": "minecraft:random_spread",
     "salt": 1731045219,
-    "separation": 104,
-    "spacing": 176
+    "separation": 233,
+    "spacing": 394
   },
   "structures": [
     { "structure": "terrain-diffusion-mc:underkingdom", "weight": 1 }

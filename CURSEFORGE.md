@@ -64,7 +64,7 @@ The sea floor has real shape: continental shelves in turquoise water that end at
 ### The Underkingdom
 A walled underground city that fills the biggest Underlands caverns: a central keep under a copper roof, docks, bridges, houses and wall towers with their own loot. Since 3.21 it also has a guarded **throne hall**, a hidden **royal vault** whose door locks behind you, a market, smithies, a library and a temple, villagers and guards, and city lighting.
 
-Since 3.25 the city is only the middle of a **great kingdom**, and since 3.26 that kingdom is a fortress hewn from the rock, 960 blocks across. It is rare, so look for it with `/locate structure terrain-diffusion-mc:underkingdom`:
+Since 3.25 the city is only the middle of a **great kingdom**, and since 3.26 that kingdom is a fortress hewn from the rock, 960 blocks across. It is very rare, usually many thousands of blocks from the next one, so look for it with `/locate structure terrain-diffusion-mc:underkingdom`:
 - **Great forge:** a domed hall under the city with a giant sword over the crucible, colossal stone smiths, lava-spitting beasts, and chests with enchanted weapons, eight of them with names of their own.
 - **Dungeon and royal tombs:** up to three levels below the forge, with 49 rooms each: cells, crypts, spawner dens, a treasury and a dragon skeleton, and the catacombs of the old kings.
 - **Outer wall:** pillar towers that rise to the cavern roof all the way around, a moat of lava, and a great gate with a second gate behind it at the end of an **avenue of kings** lined with colossal armed statues.

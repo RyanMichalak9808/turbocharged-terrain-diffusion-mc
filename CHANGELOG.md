@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.26.5 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.26.6 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,11 +11,13 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer; Terralith, Biomes O' Plenty, Repurposed Structures, Dungeons and Taverns, Incendium, Nullscape (see 3.17.0 and 3.23.0)
 
 ## Downloads
-In `releases/3.26.5/26.2-26.3/` on master, one jar per build (CUDA, CPU, Windows) for both Minecraft versions. The CUDA and CPU jars are split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.26.5-cuda-jar.bat` (NVIDIA) or `get-3.26.5-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.26.5-jars.sh`, then check the jar against `SHA256SUMS-3.26.5.txt`.
+In `releases/3.26.6/26.2-26.3/` on master, one jar per build (CUDA, CPU, Windows) for both Minecraft versions. The CUDA and CPU jars are split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.26.6-cuda-jar.bat` (NVIDIA) or `get-3.26.6-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.26.6-jars.sh`, then check the jar against `SHA256SUMS-3.26.6.txt`.
 
-## Next update (not released yet)
+## 3.26.6 – Few and Far Between
+New worlds, or parts of a world nobody has visited yet. Players with a vanilla client see all of it.
+- **Underkingdoms are five times rarer.** The game tries one place in every 6,304 by 6,304 blocks instead of every 2,816 by 2,816, and two of those places are never closer than 3,728 blocks. `/locate structure terrain-diffusion-mc:underkingdom` still finds the nearest; on a CPU server that can take up to a minute the first time.
 - **The eight suits in the royal vault belonged to great warriors.** The books on the vault's shelves tell new stories: a quarryman who held off the caves, a captain of the chain guard, a hired archer who stayed, a tunnel fighter, a champion of the common court and others. Only Aldric was a king. The names are the same.
 - **Dawnkeeper is a bow** instead of a sword, with Power V, Punch II, Flame and Infinity. Every kill still heals two hearts, also when its fire finishes the target.
 - **One royal suit per player in each kingdom.** Right-click a stand in the royal vault, then right-click it again to take the whole suit with its weapon. The other stands of that kingdom are closed to you then, and the one you took stays empty for everyone. The stands cannot be broken, blown up or burned. The setting `kingdoms.royal_claims` (default 1) changes how many suits a player may claim.
