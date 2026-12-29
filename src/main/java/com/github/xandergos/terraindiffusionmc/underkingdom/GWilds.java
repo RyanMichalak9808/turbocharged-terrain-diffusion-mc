@@ -19,9 +19,9 @@ final class GWilds {
             p.add(GPart.local(p, "wilds", u, v, 0, 7, 7, false, build));
         }
         // small crystals sprout wherever the ground is open, so that nobody crosses it in the dark
-        int m = 12, q = p.Rw / m + 1;
+        int m = 9, q = p.Rw / m + 1;
         for (int gu = -q; gu <= q; gu++) for (int gv = -q; gv <= q; gv++) {
-            int u = gu * m + (int) (p.h(gu, 3, gv, 101) * 7) - 3, v = gv * m + (int) (p.h(gu, 4, gv, 101) * 7) - 3;
+            int u = gu * m + (int) (p.h(gu, 3, gv, 101) * 6) - 3, v = gv * m + (int) (p.h(gu, 4, gv, 101) * 6) - 3;
             if (Math.hypot(u, v) < p.Rw && p.bare(u, v)) p.add(GPart.local(p, "sprout", u, v, 0, 1, 1, false, GWilds::sprout));
         }
         List<int[]> lamps = new ArrayList<>();

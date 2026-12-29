@@ -35,7 +35,8 @@ final class GWall {
             int tu = (int) Math.round(Math.sin(a) * R), tv = (int) Math.round(Math.cos(a) * R), n = k;
             p.add(GPart.local(p, great ? "great watchtower" : "wall tower", tu, tv, 0, 24, 24, false, c -> tower(c, tu, tv, great, n)));
         }
-        p.add(GPart.local(p, "great gate", 0, R, 0, -GATE_U - 6, -30, GATE_U + 6, 72, false, GGate::gate));
+        GBallista.layout(p);
+        p.add(GPart.local(p, "great gate", 0, R, 0, -GATE_U - 6, -30, GATE_U + 6, 82, false, GGate::gate));
         p.add(GPart.local(p, "inner gate", 0, R, 0, -46, -GGate.INNER - 16, 46, -14, false, GGate::inner));
         // lone watchtowers on the open ground
         int[][] posts = {{326, 96}, {-352, 214}, {356, -170}, {-70, -404}, {-372, -96}, {300, 300}};
@@ -65,6 +66,14 @@ final class GWall {
     /** Half the thickness of the reinforced heart of the wall that no pick gets through: three blocks in all. */
     static final double CORE = 1.5;
 
+    /** How deep the heart goes under the plaza, so that nobody digs a way under the wall. */
+    static final int ROOT = 64;
+
+    /** The lowest block of the heart in the frame of a canvas on the plaza's level: never into the floor of the world. */
+    static int p0(GCanvas c) {
+        return Math.max(-ROOT, c.p.minY + 6 - c.p.F);
+    }
+
     /** Bays per full circle; each bay is a buttress and a recessed blind arch. */
     static final int BAYS = 288;
 
@@ -78,6 +87,7 @@ final class GWall {
         int g = c.ground(u, v);
         int id = (int) Math.floor(d);
         double foot = d > 0 ? 1.0 : 0.6;
+        for (int y = p0(c); y < g - 6 && Math.abs(d) <= CORE; y++) c.b(u, y, v, "reinforced_deepslate");
         for (int y = g - 6; y <= W; y++) {
             double batter = foot * 4 * Math.max(0, 1 - Math.max(0, y) / 16.0);
             double out = OUT + batter + (pier ? 2 : 0), in = IN - batter - (pier ? 1.5 : 0);
@@ -176,6 +186,7 @@ final class GWall {
             // the walkway runs through at right angles to the way back to the city
             double along = Math.abs(rel - Math.PI / 2);
             boolean reached = false;
+            if (d > R - 1.7 && d <= R - 0.8) for (int y = p0(c); y < g - 3; y++) c.b(u, y, v, "reinforced_deepslate");
             for (int y = g - 3; y <= Math.max(roof, top + 1); y++) {
                 double batter = 3.2 * Math.max(0, 1 - Math.max(0, y) / 14.0), rough = y > top - 14 ? 1.6 * (c.p.n2((c.x(u, v) + y) / 4.0, (c.z(u, v) - y) / 4.0, 151) - 0.5) : 0;
                 double out = R + batter + (y > DECK + 6 ? flare(roof - y) + rough : 0);

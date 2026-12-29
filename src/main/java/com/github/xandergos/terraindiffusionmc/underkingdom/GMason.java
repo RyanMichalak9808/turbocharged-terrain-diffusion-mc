@@ -44,6 +44,8 @@ final class GMason {
             if (u != 0 && Math.abs(u) <= w && y - 2 > h) c.b(u, y - 2, v, "dark_oak_planks");
             if (u == 0) c.beam(0, y - 1, v, 0, y - 1, v + 0, "stripped_dark_oak_log");
         }
+        // a torch on the outer face of every buttress
+        for (int v = -d; v <= d; v++) if (Math.floorMod(v + d, 7) == 0) for (int s = -1; s <= 1; s += 2) c.b((w + 2) * s, 4, v, "wall_torch[facing=" + c.dir(s > 0 ? 1 : 3) + "]");
         // tie beams with lamps
         for (int v = -d + 5; v <= d - 5; v += 7) {
             for (int u = -w + 2; u <= w - 2; u++) c.b(u, h + 1, v, "stripped_dark_oak_log[axis=" + c.axis('u') + "]");
@@ -211,7 +213,7 @@ final class GMason {
     /** Stair from a {@link #mouth} at (u, v) into a cellar whose near wall is at {@code wall}: the last stretch is a level passage. */
     static void wayDown(GCanvas c, int u, int v, int floor, int wall, String brick) {
         int foot = descent(c, u, v, floor, brick);
-        for (int b = foot; b >= wall - 3; b--) for (int o = -3; o <= 3; o++) for (int y = -1; y <= 6; y++) {
+        for (int b = foot - 1; b >= wall - 3; b--) for (int o = -3; o <= 3; o++) for (int y = -1; y <= 6; y++) {
             boolean in = Math.abs(o) <= 2 && y > 0 && y < 5;
             if (in) c.e(u + o, floor + y, b);
             else if (b > wall) c.b(u + o, floor + y, b, y == 0 && Math.abs(o) < 3 ? "@floor" : brick);

@@ -30,6 +30,8 @@ public final class GPreview {
     static byte[] warm, cold;
     static final List<String> NAMES = new ArrayList<>();
     static final Map<String, Short> INDEX = new HashMap<>();
+    /** Every spot the walk test reached. */
+    static java.util.BitSet reached;
 
     private GPreview() {
     }
@@ -126,6 +128,7 @@ public final class GPreview {
                 if (part.name.equals(System.getenv("SKIP")) || only != null && !part.name.matches(only)) continue;
                 GCanvas gc = new GCanvas(p);
                 part.build.accept(gc);
+                if (System.getenv("DARK") == null) GLight.part(gc, part.name);
                 c = gc;
                 if (gc.map.size() > 0 && (gc.minX < part.x0 || gc.maxX > part.x1 || gc.minZ < part.z0 || gc.maxZ > part.z1)) {
                     System.out.printf("OUTSIDE ITS AREA: %s %d,%d..%d,%d wrote %d,%d..%d,%d%n", part.name, part.x0, part.z0, part.x1, part.z1, gc.minX, gc.minZ, gc.maxX, gc.maxZ);
@@ -175,13 +178,23 @@ public final class GPreview {
         System.out.println("blocks per kind " + blocks);
         System.out.println("people " + mobs);
         clash.forEach((k, v) -> System.out.printf("overlap %s: cut away %d, replaced %d, filled %d%n", k, v[0], v[1], v[2]));
+        whose = owner;
         walk(p, gen, goals);
         ways(p);
         breach(p);
         if (a.length > 4 || System.getenv("LIGHT") != null) {
             light();
             brightness(p, m);
+            rooms(p, owner);
             Tex.load(Path.of(a[1]));
+            // BRIDGE=step shows the drawbridge on its way up
+            if (System.getenv("BRIDGE") != null) {
+                GCanvas c = KGate.frame(p);
+                for (int step : new int[]{0, Integer.parseInt(System.getenv("BRIDGE"))}) GGate.shape(c, GGate.BRIDGE, step).forEach((k, b) -> {
+                    int q = at(c.x(KMap.ux(k), KMap.uz(k)), c.y(KMap.uy(k)), c.z(KMap.ux(k), KMap.uz(k)));
+                    ids[q] = step == 0 ? 0 : id(b);
+                });
+            }
             for (int i = 4; i < a.length; i++) view(p, dir, a[i]);
         }
     }
@@ -196,6 +209,7 @@ public final class GPreview {
         } else if (t.startsWith("spawner:")) {
             if (!net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.containsKey(net.minecraft.resources.Identifier.withDefaultNamespace(t.substring(8)))) return "no creature " + t;
         } else if (t.startsWith("loot/") && GPreview.class.getResource("/data/terrain-diffusion-mc/loot_table/underkingdom/" + t.substring(5) + ".json") == null) return "no loot table";
+        else if (t.startsWith("stock:")) return KStock.check(t.substring(6));
         return null;
     }
 
@@ -244,6 +258,8 @@ public final class GPreview {
     }
 
     /** Fills every spot a walker can get to from the avenue without breaking or placing blocks, then lists goals (chests, doors, people) out of its reach. */
+    private static short[] whose;
+
     private static void walk(GPlan p, KGen gen, List<Object[]> goals) {
         byte[] kind = walkKinds();
         // whoever has the keys
@@ -254,6 +270,8 @@ public final class GPreview {
         q[tail++] = start;
         seen.set(start);
         int[] dirs = {1, -1, W, -W};
+        int[][] edges = {new int[1 << 20], new int[1 << 20]};
+        int made = 0;
         while (head < tail) {
             int c = q[head++];
             int[] next = new int[8];
@@ -272,7 +290,11 @@ public final class GPreview {
                     if (drop < 4 && kind[ids[t - up]] != 4) next[n++] = t;
                 } else if (kind[ids[t]] == 0 && free(kind, t + up) && free(kind, t + 2 * up) && free(kind, c + 2 * up)) next[n++] = t + up;
             }
-            for (int i = 0; i < n; i++) if (!seen.get(next[i])) {
+            for (int i = 0; i < n; i++) {
+                if (edges[0].length == made) for (int k = 0; k < 2; k++) edges[k] = Arrays.copyOf(edges[k], made * 2);
+                edges[0][made] = c;
+                edges[1][made++] = next[i];
+                if (seen.get(next[i])) continue;
                 seen.set(next[i]);
                 if (tail == q.length) q = Arrays.copyOf(q, q.length * 2);
                 q[tail++] = next[i];
@@ -292,6 +314,23 @@ public final class GPreview {
                 System.out.printf("%s%n", line);
             }
         }
+        reached = seen;
+        // where somebody can drop in but not climb out again: a stair that ends too low is one of those places
+        java.util.BitSet home = new java.util.BitSet(ids.length);
+        home.set(start);
+        for (boolean more = true; more; ) {
+            more = false;
+            for (int i = made - 1; i >= 0; i--) if (home.get(edges[1][i]) && !home.get(edges[0][i])) {
+                home.set(edges[0][i]);
+                more = true;
+            }
+        }
+        Map<String, Integer> stuck = new java.util.TreeMap<>();
+        for (int i = 0; i < tail; i++) if (!home.get(q[i])) {
+            int x = q[i] % W + X0, z = q[i] / W % D + Z0, o = whose[q[i] - up] - 1;
+            stuck.merge((o < 0 ? "ground" : o < p.parts.size() ? p.parts.get(o).name : "city") + " " + (q[i] / up + Y0 - p.F) + "@" + Math.floorDiv(p.u(x, z), 48) * 48 + "," + Math.floorDiv(p.v(x, z), 48) * 48, 1, Integer::sum);
+        }
+        System.out.println("NO WAY BACK from " + stuck.values().stream().mapToInt(k -> k).sum() + " spots: " + stuck.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(24).toList());
         Map<String, List<String>> lost = new java.util.TreeMap<>();
         Map<String, Integer> all = new java.util.TreeMap<>();
         for (Object[] g : goals) {
@@ -386,6 +425,38 @@ public final class GPreview {
         for (int k = 0; k < 4; k++) System.out.printf("light %s: %.1f on average, %.1f%% darker than 4, %d spots%n", what[k], n[k][1] / Math.max(1.0, n[k][0]), 100.0 * n[k][2] / Math.max(1, n[k][0]), n[k][0]);
     }
 
+    /**
+     * How bright every building is where people walk, under its roof and in the open, and a map of the light on the ground of the
+     * military base. ROOMS=name prints where in the buildings of that name the darkest spots are.
+     */
+    private static void rooms(GPlan p, short[] owner) throws Exception {
+        int up = W * D;
+        String ask = System.getenv("ROOMS");
+        Map<String, long[]> all = new java.util.TreeMap<>();
+        Map<String, Integer> where = new java.util.TreeMap<>();
+        for (int i = reached.nextSetBit(0); i >= 0; i = reached.nextSetBit(i + 1)) {
+            if (ids[i] != 0 && glow(NAMES.get(ids[i])) != 0 || owner[i - up] == 0) continue;
+            int o = owner[i - up] - 1;
+            String name = o < p.parts.size() ? p.parts.get(o).name : "city";
+            boolean in = false;
+            for (int k = 2; k < 34 && !in && i + k * up < ids.length; k++) in = ids[i + k * up] != 0 && owner[i + k * up] != 0;
+            int l = Math.max(warm[i], cold[i]);
+            long[] n = all.computeIfAbsent(name + (in ? " (inside)" : " (open)"), z -> new long[4]);
+            n[0]++;
+            n[1] += l;
+            if (l < 4) n[2]++;
+            if (l < 8) n[3]++;
+            if (l < 8 && name.equals(ask)) {
+                int x = i % W + X0, z = i / W % D + Z0, u = p.u(x, z), v = p.v(x, z);
+                where.merge((in ? "in " : "out ") + (i / up + Y0 - p.F) + ": " + Math.floorDiv(u, 6) * 6 + "," + Math.floorDiv(v, 6) * 6, 1, Integer::sum);
+            }
+        }
+        System.out.println("light where people walk: spots, average, % under 4, % under 8");
+        all.entrySet().stream().filter(e -> e.getValue()[0] > 40).sorted((a, b) -> Double.compare(b.getValue()[3] / (double) b.getValue()[0], a.getValue()[3] / (double) a.getValue()[0]))
+                .forEach(e -> System.out.printf("  %-34s %6d %5.1f %5.1f %5.1f%n", e.getKey(), e.getValue()[0], e.getValue()[1] / (double) e.getValue()[0], 100.0 * e.getValue()[2] / e.getValue()[0], 100.0 * e.getValue()[3] / e.getValue()[0]));
+        if (ask != null) System.out.println("dark in " + ask + ": " + where.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(40).toList());
+    }
+
     private static void tally(long[] n, int x, int y, int z) {
         if (!in(x, y, z)) return;
         int l = Math.max(warm[at(x, y, z)], cold[at(x, y, z)]);
@@ -394,26 +465,12 @@ public final class GPreview {
         if (l < 4) n[2]++;
     }
 
+    /** Light of a block for the pictures: below zero when it is blue. */
     static int glow(String n) {
-        if (n.contains("soul_lantern") || n.startsWith("soul_fire") || n.startsWith("soul_campfire") || n.startsWith("soul_torch") || n.startsWith("soul_wall")) return -11;
-        if (n.startsWith("sea_lantern") || n.startsWith("verdant") || n.startsWith("pearl") || n.startsWith("beacon")) return -14;
-        if (n.contains("copper_bulb[") && n.contains("lit=true")) return 13;
-        if (n.contains("lantern") || n.contains("froglight") || n.startsWith("shroomlight") || n.startsWith("lava") || n.startsWith("glowstone") || n.startsWith("jack") || n.startsWith("campfire") || n.startsWith("fire")) return 15;
-        if (n.contains("berries=true")) return 14;
-        if (n.contains("torch")) return 14;
-        if (n.startsWith("candle")) return 9;
-        if (n.contains("furnace") && n.contains("lit=true") || n.contains("smoker") && n.contains("lit=true")) return 13;
-        if (n.startsWith("magma") || n.startsWith("amethyst_cluster")) return 5;
-        if (n.startsWith("crying")) return -9;
-        return 0;
+        int l = GLight.glow(n);
+        return n.contains("soul") || n.startsWith("sea_lantern") || n.startsWith("verdant") || n.startsWith("pearl") || n.startsWith("beacon") || n.startsWith("crying") ? -l : l;
     }
 
-    static boolean opaque(String n) {
-        return !(n.equals("air") || n.contains("glass") || n.contains("lantern[") || n.contains("fire") || n.contains("chain") || n.contains("wall") || n.contains("fence") || n.contains("slab[type=b") || n.contains("slab[type=t")
-                || n.contains("stairs") || n.contains("torch") || n.contains("vine") || n.contains("bars") || n.contains("grate") || n.contains("water") || n.contains("rod") || n.contains("candle") || n.contains("cluster") || n.contains("ladder")
-                || n.contains("carpet") || n.contains("door") || n.contains("rail") || n.contains("leaves") || n.contains("shelf[") || n.contains("chest") || n.contains("spawner") || n.contains("scaffold") || n.contains("head") || n.contains("skull") || n.contains("pot[") || n.contains("bed[")
-                || n.contains("grass") || n.contains("mushroom") && !n.contains("block") && !n.contains("stem") || n.contains("fern") || n.contains("anvil") || n.contains("cauldron") || n.contains("lava") || n.contains("wheat") || n.contains("sign") || n.contains("button") || n.contains("lever") || n.contains("roots") || n.contains("fungus") || n.contains("grindstone") || n.contains("bell") || n.contains("banner") || n.contains("lectern") || n.contains("stonecutter") || n.contains("campfire"));
-    }
 
     static void light() {
         warm = new byte[ids.length];
@@ -422,7 +479,7 @@ public final class GPreview {
         boolean[] op = new boolean[n];
         int[] gl = new int[n];
         for (int i = 0; i < n; i++) {
-            op[i] = opaque(NAMES.get(i));
+            op[i] = GLight.opaque(NAMES.get(i));
             gl[i] = glow(NAMES.get(i));
         }
         IntStream.range(0, 2).parallel().forEach(k -> {

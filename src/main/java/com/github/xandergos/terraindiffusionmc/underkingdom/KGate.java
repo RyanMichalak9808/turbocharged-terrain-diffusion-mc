@@ -43,7 +43,7 @@ import java.util.Set;
 public final class KGate {
     private static final String[] NAME = {"drawbridge", "outer portcullis", "inner portcullis", "great door", "rear portcullis"};
     /** Ticks between two steps. */
-    private static final int[] PACE = {6, 3, 3, 7, 3};
+    private static final int[] PACE = {3, 3, 3, 7, 3};
     private static final List<Move> MOVES = new ArrayList<>();
     private static final List<Volley> VOLLEYS = new ArrayList<>();
     private static final Map<Arrow, Long> ARROWS = new HashMap<>();

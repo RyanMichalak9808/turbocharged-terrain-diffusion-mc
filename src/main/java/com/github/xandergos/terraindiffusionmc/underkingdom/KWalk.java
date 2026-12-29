@@ -99,7 +99,7 @@ final class KWalk {
                 int yt = feet;
                 while (bare(at(lx, yt + 1, lz)).equals("ladder")) yt++;
                 climbDown(lx, feet, lz);
-                for (int e = 0; e < 4; e++) for (int fy = yt; fy <= yt + 1; fy++) {
+                for (int e = 0; e < 4; e++) for (int fy = feet; fy <= yt + 1; fy++) {
                     int tp = top(lx + dx[e], fy - 1, lz + dz[e]);
                     if (tp != NONE && clear(lx + dx[e], Math.floorDiv(tp + 1, 2), lz + dz[e])) add(lx + dx[e], lz + dz[e], tp);
                 }
@@ -211,7 +211,7 @@ final class KWalk {
                 lootOk[b]++;
                 return;
             }
-            if (y > g.F + g.G1) System.out.println("   walk: chest out of reach at " + (x - g.cx) + "," + (y - g.F) + "," + (z - g.cz) + " radius " + (int) Math.hypot(x - g.cx, z - g.cz));
+            if (y > g.F + g.G1 && !c.palette.get(v & KCanvas.IDMASK).contains("#stock")) System.out.println("   walk: chest out of reach at " + (x - g.cx) + "," + (y - g.F) + "," + (z - g.cz) + " radius " + (int) Math.hypot(x - g.cx, z - g.cz));
         });
         int[] near = new int[3];
         for (int u = -g.rp; u <= g.rp; u++) for (int v = -g.rp; v <= g.rp; v++) for (int l = 0; l < 3; l++) {
@@ -232,6 +232,8 @@ final class KWalk {
             int x = KMap.ux(k), y = KMap.uy(k), z = KMap.uz(k);
             boolean ok = false;
             for (int d = 0; d < 4; d++) for (int e = -2; e <= 1; e++) ok |= w.reached(x + (d == 0 ? 1 : d == 1 ? -1 : 0), z + (d == 2 ? 1 : d == 3 ? -1 : 0), y + e);
+            if (ok && (n.contains("#stock") || n.contains("#rack") || n.contains("#sign") || n.contains("#history:shelf"))) return;
+            if (n.contains("#rack") || n.contains("#sign") || n.contains("#stock") && g.rad(x, z) > g.wallIn) return;
             tagged.append(n.substring(i)).append(ok ? " yes, " : " NO, ");
         });
         System.out.println("   walk: door of the vault reached " + w.reached(door[3] + 1, door[2] + 1, door[1]) + "; " + tagged);

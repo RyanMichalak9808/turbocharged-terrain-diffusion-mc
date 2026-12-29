@@ -45,26 +45,31 @@ public final class KGen {
         this.cz = pillarMode ? m.pillarZ : m.cz;
         this.Rc = Math.max(30, Math.min(84, m.r0 - 4 - (pillarMode ? shift : 0)));
         int hb = Math.min(m.ceilCentre, Math.max(m.ceilLow, 58));
-        this.S = Math.max(11, Math.min(16, (hb - 22) / 3));
+        double k = Rc / 84.0;
+        this.well = (int) Math.max(6, Math.min(11, Math.round(10 * k)));
+        this.wallT = (int) Math.max(12, Math.min(18, Math.round(Rc * 0.2)));
+        this.wallIn = Rc - wallT;
+        int unit = Math.max(11, Math.min(16, (hb - 22) / 3));
+        // rather a storey a little lower than a keep too narrow for rooms: the stair to the throne hall needs a block for every step
+        if (!pillarMode && Rc >= 54) unit = Math.max(11, Math.min(unit, wallIn - 4 - KRooms.least(well)));
+        this.S = unit;
         this.G1 = S + 6;
         this.G2 = 2 * S + 6;
         this.G3 = 3 * S + 6;
-        double k = Rc / 84.0;
         int aTop = (int) Math.max(14, Math.min(29, Math.round(30 * k)));
         // high floors need a wider keep, or the stair to the throne hall has no room
         while (Rc >= 56 && aTop < 24 && !KDecor.stairFits(aTop, S)) aTop++;
+        // the plaza keeps its size however far the keep reaches over it, and so does everything around it
+        this.rp = (pillarMode ? Math.max(aTop, Math.min(30, m.pillarR + 5)) : aTop) + 8;
         if (pillarMode) {
             // pillar-anchored spire: the tiers step DOWN toward the crown and the lowest one wraps the rock column
             this.a1 = Math.max(aTop, Math.min(30, m.pillarR + 5));
             this.a3 = Math.max(10, a1 - 8);
         } else {
-            this.a3 = aTop;
-            this.a1 = a3 - 5;
+            // the upper tier reaches as far over the plaza as the stair to the throne hall leaves room for
+            this.a3 = Math.max(aTop, Math.min(aTop + 11, wallIn - S - 3));
+            this.a1 = Math.max(aTop - 5, Math.min(rp - 2, a3 - 1));
         }
-        this.well = (int) Math.max(6, Math.min(11, Math.round(10 * k)));
-        this.rp = Math.max(a1, a3) + 8;
-        this.wallT = (int) Math.max(12, Math.min(18, Math.round(Rc * 0.2)));
-        this.wallIn = Rc - wallT;
         this.lava = (seed & 1) == 0;
     }
 
@@ -101,6 +106,7 @@ public final class KGen {
         decor.run();
         royal = new KRoyal(this);
         royal.run();
+        if (System.getenv("DARK") == null) GLight.city(c);
     }
 
     // ---- shared helpers ----

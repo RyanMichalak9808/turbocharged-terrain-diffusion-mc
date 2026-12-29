@@ -15,9 +15,12 @@ final class GGate {
     /** What the levers of the control room move. */
     static final int BRIDGE = 0, OUTER = 1, SECOND = 2, DOOR = 3, LAST = 4, PARTS = 5;
     /** Steps between open (0) and closed. */
-    static final int[] STEPS = {10, 16, 16, 8, 14};
-    /** Hinge of the drawbridge and its length. */
-    static final int HINGE = 24, SPAN = 14;
+    static final int[] STEPS = {24, 16, 16, 8, 14};
+    /**
+     * Hinge of the drawbridge, against the face of the gate, and its length: it spans the whole moat. It is made of two leaves of
+     * the same length that fold up against the gate, or it would be taller than the gate when it is up.
+     */
+    static final int HINGE = 13, SPAN = GPlan.MOAT_OUT + 18 - HINGE;
     /** Where the levers and the two buttons stand on the desk of the control room: {@code v} and the first {@code u}, three blocks apart. */
     static final int DESK_V = 13, DESK_U = -9;
 
@@ -41,16 +44,23 @@ final class GGate {
         Map<Long, String> out = new LinkedHashMap<>();
         switch (part) {
             case BRIDGE -> {
-                double a = step * Math.PI / 2 / STEPS[BRIDGE];
-                for (int k = 2; k <= 2 * SPAN; k++) {
-                    double r = k / 2.0;
-                    int v = HINGE + (int) Math.round(r * Math.cos(a)), y = (int) Math.round(r * Math.sin(a));
-                    for (int u = -7; u <= 7; u++) out.put(KMap.pack(u, y, v), Math.abs(u) == 7 || k >= 2 * SPAN - 1 ? "waxed_oxidized_cut_copper" : (k / 2) % 4 == 0 ? "dark_oak_log[axis=" + c.axis('u') + "]" : "spruce_planks");
+                // the inner leaf rises on its hinge, the outer one folds down in front of it and its end glides back over the moat
+                double a = step * Math.PI / 2 / STEPS[BRIDGE], leaf = SPAN / 2.0, jv = leaf * Math.cos(a), jy = leaf * Math.sin(a);
+                for (int k = 0; k <= 4 * SPAN; k++) {
+                    double r = k / 4.0;
+                    boolean outer = r > leaf;
+                    double along = outer ? 2 * jv - (SPAN - r) * Math.cos(a) : r * Math.cos(a), up = outer ? (SPAN - r) * Math.sin(a) : r * Math.sin(a);
+                    int v = HINGE + (int) Math.round(along) + (outer && step > STEPS[BRIDGE] / 2 ? 1 : 0), y = (int) Math.round(up), n = (int) r;
+                    for (int u = -7; u <= 7; u++) {
+                        int au = Math.abs(u);
+                        out.putIfAbsent(KMap.pack(u, y, v), au == 7 || n == 0 || n >= SPAN - 1 ? "waxed_oxidized_cut_copper" : au == 5 && n % 6 == 3 ? "waxed_copper_bulb[lit=true,powered=false]"
+                                : n % 4 == 0 ? "crimson_hyphae[axis=" + c.axis('u') + "]" : "crimson_planks");
+                    }
                 }
-                // the chains from the wheels on the posts to the end of the bridge
-                double ev = HINGE + SPAN * Math.cos(a), ey = SPAN * Math.sin(a), dv = ev - HINGE, dy = 17 - ey, len = Math.max(1, Math.max(Math.abs(dv), Math.abs(dy)));
+                // the chains from the wheels on the posts to the joint between the leaves
+                double ev = HINGE + 1 + jv, dv = ev - HINGE - 1, dy = WHEEL - jy, len = Math.max(1, Math.max(Math.abs(dv), Math.abs(dy)));
                 for (int s = -8; s <= 8; s += 16) for (int i = 0; i <= len; i++) {
-                    int v = HINGE + (int) Math.round(dv * i / len), y = 17 - (int) Math.round(dy * i / len);
+                    int v = HINGE + 1 + (int) Math.round(dv * i / len), y = WHEEL - (int) Math.round(dy * i / len);
                     if (y > 0) out.put(KMap.pack(s, y, v), "iron_chain[axis=" + (i % 2 == 0 || dv < 2 ? 'y' : c.axis('v')) + "]");
                 }
             }
@@ -87,6 +97,8 @@ final class GGate {
     static void gate(GCanvas c) {
         for (int u = -GWall.GATE_U; u <= GWall.GATE_U; u++) for (int v = -13; v <= 13; v++) {
             for (int y = -6; y <= 0; y++) c.b(u, y, v, y == 0 ? "@floor" : y < -3 ? "reinforced_deepslate" : "@rough");
+            // the heart of the wall goes on under the gate as deep as everywhere else
+            if (Math.abs(Math.hypot(u, c.p.Rw + v) - c.p.Rw) <= GWall.CORE) for (int y = GWall.p0(c); y < -6; y++) c.b(u, y, v, "reinforced_deepslate");
         }
         // curtain between the ring wall and the twin towers, with the walkway passing through
         for (int s = -1; s <= 1; s += 2) for (int u = 42; u <= GWall.GATE_U; u++) for (int v = -9; v <= 9; v++) {
@@ -263,6 +275,7 @@ final class GGate {
             int roof = c.roof(cu + u, v);
             boolean reached = false;
             double f = a * 8 / Math.PI, rib = Math.abs(f - Math.rint(f)) * d;
+            if (d > R - 2 && d <= R - 1) for (int y = GWall.p0(c); y < -6; y++) c.b(cu + u, y, v, "reinforced_deepslate");
             for (int y = -6; y <= Math.max(roof, top + 1); y++) {
                 double out = R + 4 * Math.max(0, 1 - Math.max(0, y) / 18.0) + (rib < 1.4 && y < DECK - 4 ? 1.3 : 0) + (y > DECK + 6 ? GWall.flare(roof - y) + 1.6 * (c.p.n2((c.x(cu + u, v) + y) / 4.0, (c.z(cu + u, v) - y) / 4.0, 151) - 0.5) : 0);
                 if (d > out) continue;
@@ -548,39 +561,38 @@ final class GGate {
 
     // ---- the bridge ----
 
-    /** The way over the moat: a bank before the gate, the drawbridge, and arches of stone from its far end to the other side. */
+    /** Height of the wheels over which the chains of the drawbridge run. */
+    static final int WHEEL = 26;
+
+    /** The way over the moat: the drawbridge from the foot of the gate to the other bank, and the paved head of the road there. */
     private static void bridge(GCanvas c) {
-        int end = HINGE + SPAN, far = GPlan.MOAT_OUT + 16 + 6;
-        for (int v = 12; v <= far; v++) for (int u = -10; u <= 10; u++) {
-            boolean bank = v <= HINGE;
-            if (!bank && v <= end) {
-                for (int y = 1; y <= 5; y++) c.e(u, y, v);
-                continue;
-            }
-            c.b(u, 0, v, Math.abs(u) == 10 ? "polished_blackstone_bricks" : Math.abs(u) == 9 || v == HINGE ? "waxed_weathered_cut_copper" : Math.abs(u) == 8 && v % 5 == 0 ? "ochre_froglight[axis=y]" : "@floor");
+        int end = HINGE + SPAN, far = end + 12;
+        // the sill: the gate's floor runs on to the hinge, and below it the wall goes straight down into the lava
+        for (int v = 10; v <= HINGE; v++) for (int u = -11; u <= 11; u++) {
+            c.leg(u, -6, v, "@wall");
+            for (int y = -6; y < 0; y++) c.b(u, y, v, "@wall");
+            c.b(u, 0, v, "@floor");
+        }
+        for (int v = HINGE + 1; v <= end; v++) for (int u = -8; u <= 8; u++) for (int y = 0; y <= 5; y++) c.e(u, y, v);
+        for (int v = end + 1; v <= far; v++) for (int u = -10; u <= 10; u++) {
+            int au = Math.abs(u);
+            c.leg(u, 0, v, "@wall");
+            c.b(u, 0, v, au == 10 || v == end + 1 ? "polished_blackstone_bricks" : au == 9 ? "waxed_weathered_cut_copper" : au == 8 && v % 5 == 0 ? "ochre_froglight[axis=y]" : "@floor");
             for (int y = 1; y <= 5; y++) c.e(u, y, v);
-            if (bank) c.leg(u, 0, v, "@wall");
-            else {
-                // three arches on piers that stand in the lava
-                int k = Math.floorMod(v - end - 1, 9);
-                boolean pier = k < 3;
-                int under = pier ? -10 : -1 - (int) Math.round(3 * (1 - GCanvas.arc((k - 5.5) / 3.5)));
-                for (int y = -1; y >= under; y--) c.b(u, y, v, "@wall");
-                if (pier) c.leg(u, -1, v, "@wall");
-                if (Math.abs(u) == 10) c.b(u, 1, v, k == 1 ? "chiseled_polished_blackstone" : "polished_blackstone_brick_wall");
-                if (Math.abs(u) == 10 && k == 1) c.lamp(u, 2, v, false, false);
-            }
+            if (au < 10) continue;
+            boolean post = (v - end) % 5 == 1;
+            c.b(u, 1, v, post ? "chiseled_polished_blackstone" : "polished_blackstone_brick_wall");
+            if (post) c.lamp(u, 2, v, false, false);
         }
         for (int s = -1; s <= 1; s += 2) {
-            // the posts with the wheels of the drawbridge's chains
-            for (int u = 9; u <= 11; u++) for (int v = HINGE - 3; v <= HINGE; v++) {
-                c.leg(s * u, 0, v, "@wall");
-                for (int y = 0; y <= 19; y++) c.b(s * u, y, v, y % 6 == 5 ? "polished_tuff" : u == 10 && v == HINGE && y % 6 == 2 ? "shroomlight" : "polished_blackstone_bricks");
+            // jambs beside the raised bridge, flush with it and with the towers, so that nobody slips past
+            for (int u = 8; u <= 12; u++) for (int v = 12; v <= HINGE + 1; v++) {
+                if (u == 8 && v > 12) continue;
+                c.leg(s * u, -6, v, "@wall");
+                for (int y = -6; y <= WHEEL + 3; y++) c.b(s * u, y, v, y % 6 == 5 ? "polished_tuff" : u == 10 && v == HINGE + 1 && y > 0 && y % 6 == 2 ? "shroomlight" : "polished_blackstone_bricks");
             }
-            for (int y = 16; y <= 19; y++) for (int v = HINGE - 1; v <= HINGE + 1; v++) if (y != 16 || v == HINGE) c.b(9 * s, y, v, y == 18 && v == HINGE ? "waxed_chiseled_copper" : "waxed_oxidized_cut_copper");
-            c.b(10 * s, 20, HINGE - 1, "chiseled_polished_blackstone");
-            c.soulFire(10 * s, 21, HINGE - 1);
-            for (int v : new int[]{end + 2, far}) {
+            for (int y = WHEEL - 1; y <= WHEEL + 1; y++) for (int v = HINGE; v <= HINGE + 2; v++) c.b(9 * s, y, v, y == WHEEL && v == HINGE + 1 ? "waxed_chiseled_copper" : "waxed_oxidized_cut_copper");
+            for (int v : new int[]{end + 3, far}) {
                 for (int y = 0; y <= 4; y++) c.ring(s * 15, y, y, v, -1, y == 0 ? 3.4 : 2.2, "@black");
                 for (int u = -3; u <= 3; u++) for (int o = -3; o <= 3; o++) if (Math.hypot(u, o) <= 3.4) c.leg(s * 15 + u, 0, v + o, "@rough");
                 GWall.bowl(c, s * 15, 5, v, 3.4, 4);

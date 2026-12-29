@@ -444,7 +444,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:silence_armor_trim_smithing_template",
-          "weight": 1
+          "weight": 16
         }
       ],
       "condition": {

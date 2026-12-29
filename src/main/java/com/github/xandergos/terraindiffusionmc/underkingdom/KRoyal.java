@@ -371,6 +371,16 @@ final class KRoyal {
                 c.set(x, b0 + y, cz + 10 * s, shelf ? "dark_oak_shelf[facing=" + in + "]#rack:" + SHOW[(int) (g.h3(x, y, cz * s, 173) * SHOW.length)] : "gilded_blackstone");
             }
         }
+        // beside the door, on both sides: who wore the armor, two kings to a shelf
+        for (int n = 0; n < 4; n++) {
+            int s = n < 2 ? -1 : 1, z = cz + s * (7 + (n & 1));
+            c.set(cx - 11, b0 + 2, z, KHistory.kings(3, n));
+            c.set(cx - 12, b0 + 1, z, "dark_oak_wall_sign[facing=west,waterlogged=false]#sign:" + KHistory.pair(n));
+        }
+        for (int s = -1; s <= 1; s += 2) {
+            for (int w = 6; w <= 9; w++) for (int y = 1; y <= 4; y++) if (y != 2 || w == 6 || w == 9) c.set(cx - 11, b0 + y, cz + w * s, w == 6 || w == 9 ? y == 4 ? "gilded_blackstone" : "dark_oak_log[axis=y]" : "bookshelf");
+            for (int w = 7; w <= 8; w++) c.set(cx - 11, b0 + 5, cz + w * s, "candle[candles=4,lit=true]");
+        }
         // the regalia behind the dais
         for (int z = -4; z <= 4; z++) for (int y = 3; y <= 5; y++) {
             boolean shelf = (z + y & 1) == 0;

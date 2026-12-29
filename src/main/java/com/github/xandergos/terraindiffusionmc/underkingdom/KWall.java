@@ -69,6 +69,7 @@ final class KWall {
                 column(x, z, u, v, d, tpos, bwE, bayIdx, T, isGate, r);
             }
         }
+        supplies();
         towers();
     }
 
@@ -121,16 +122,18 @@ final class KWall {
             }
             if (h == G1 || h == G2 || h == G3) {
                 c.set(x, y, z, ((x + z) & 1) == 0 ? "deepslate_tiles" : "polished_tuff");
+            } else if (alpha(u, v) >= STORES[0] - 0.6) {
+                mat = store(u, v, d, h, T, tpos, bwE, r);
+                if (mat == null) c.air(x, y, z);
+                else c.set(x, y, z, mat);
             } else if (isGate && h < G1 - 3) {
                 c.air(x, y, z);
-            } else if (partition(u, v, d, h)) {
-                c.set(x, y, z, "deepslate_bricks");
             } else {
                 c.air(x, y, z);
             }
         }
-        if (d >= 6 && d < back0 && !isGate && ((int) Math.floor(r) + x + z) % 5 == 0) {
-            for (int lv : new int[]{G1, G2, G3}) if (lv <= T) c.set(x, F + lv - 1, z, P.lantern(true));
+        if (d >= 5 && d < back0 && !isGate && Math.floorMod(u + 3 * v, 10) == 0) {
+            for (int h = 6; h < T; h++) if (c.solid(x, F + h + 1, z) && !c.solid(x, F + h, z) && !c.solid(x, F + h - 3, z)) c.set(x, F + h, z, P.lantern(true));
         }
         terrace(x, z, d, T, bayIdx, tpos, back0);
     }
@@ -145,13 +148,90 @@ final class KWall {
         return r < 0.35 ? "tuff_bricks" : r < 0.6 ? "deepslate_bricks" : r < 0.8 ? "polished_tuff" : "tuff";
     }
 
-    boolean partition(int u, int v, int d, int h) {
-        double th = Math.atan2(v, u);
-        double a = (th + Math.PI) / (2 * Math.PI) * 48;
-        boolean wall = Math.abs(a - Math.rint(a)) < 0.05 && Math.rint(a) % 3 == 0;
-        if (!wall) return false;
-        int hl = h < G1 ? h : h < G2 ? h - G1 : h - G2;
-        return hl > 4 || (d % 4 == 0);
+    /** Walls between the stores, in degrees from the axis; the roof steps down at the last two. */
+    private static final double[] STORES = {8, 22, 31, DISTRICT};
+    /** Height of the walk along the facade and of the stores behind it; lofts take the rest of every storey. */
+    private static final int WALK = 7;
+
+    /** Floors between two storeys, as heights: the ground storey is high enough for two lofts. */
+    private int[] lofts(int base) {
+        if (base > 0) return S - 1 - WALK >= 3 ? new int[]{base + WALK} : new int[0];
+        return G1 - 1 - WALK >= 9 ? new int[]{WALK, WALK + (G1 - WALK) / 2} : new int[]{WALK};
+    }
+
+    /**
+     * The inside of the ring wall: a low walk behind the facade, stores with one door each behind it and lofts on top of both,
+     * where the arches outside have only windows. Null is air.
+     */
+    private String store(int u, int v, int d, int h, int T, double tpos, double bwE, double r) {
+        int base = h < G1 ? 0 : h < G2 ? G1 : G2, hl = h - base;
+        double al = alpha(u, v), arc = Math.toRadians(1) * r;
+        for (int l : lofts(base)) if (l == h) return ((u + v) & 1) == 0 ? "dark_oak_planks" : "spruce_planks";
+        boolean loft = hl > WALK, side = false;
+        for (double p : STORES) side |= Math.abs(al - p) * arc < 0.6;
+        if (loft && lofts(base).length == 0) loft = false;
+        if (side && d >= (loft ? 5 : wallT >= 14 ? WALK : 99)) return hl % 6 == 0 ? "polished_tuff" : "deepslate_bricks";
+        if (!loft) {
+            // a thin wall has no room for a second one inside: there the goods stand along the walk
+            if (d != WALK || wallT < 14) return null;
+            for (int k = 0; k < 3; k++) if (hl <= 3 && Math.abs(al - (STORES[k] + STORES[k + 1]) / 2) * arc < (hl == 3 ? 0.6 : 1.1)) return null;
+            return hl == 4 ? "polished_tuff" : g.masonry(h, u, v);
+        }
+        if (d != 5) return null;
+        double mid = Math.abs(tpos - 1 - bwE / 2);
+        boolean pane = mid < 1.1 && !solidFloor(base, h - 1) && !solidFloor(base, h + 1) && h != T - 1;
+        return pane ? "yellow_stained_glass" : g.masonry(h, u, v);
+    }
+
+    private boolean solidFloor(int base, int h) {
+        for (int l : lofts(base)) if (l == h) return true;
+        return h == G1 || h == G2 || h == G3;
+    }
+
+    /** What lies in the stores: first index the store counted from the gate, then the storey. */
+    private static final String[][] GOODS = {{"stone/bricks/timber/ladders", "swords/shields/helmets/plates/greaves/boots", "bows/arrows/bolts/fletching/spears"},
+            {"bread/meat/fish/roots/grain", "torches/lanterns/coal/iron/chains", ""}, {"picks/shovels/buckets/rope", "", ""}};
+    private static final String[] HEAPS = {"tuff_bricks", "dark_oak_log[axis=x]", "hay_block", "barrel[facing=up,open=false]#stock:bread", "cobbled_deepslate", "dried_kelp_block", "stripped_spruce_log[axis=z]"};
+
+    /** Fills the stores and lofts along their back wall and puts a ladder into every one. */
+    private void supplies() {
+        int back0 = wallT - 3, R = wallIn + back0;
+        for (int u = -R; u <= R; u++) for (int v = -R; v <= R; v++) {
+            double r = Math.hypot(u, v), al = alpha(u, v), arc = Math.toRadians(1) * r;
+            if ((int) Math.floor(r - wallIn) != back0 - 1 || al < STORES[0] || al > STORES[3]) continue;
+            boolean alongU = Math.abs(u) > Math.abs(v);
+            int ou = alongU ? Integer.signum(u) : 0, ov = alongU ? 0 : Integer.signum(v);
+            if (Math.hypot(u + ou, v + ov) - wallIn < back0) continue;
+            int k = al < STORES[1] ? 0 : al < STORES[2] ? 1 : 2;
+            double from = Math.abs(al - STORES[k]) * arc, to = Math.abs(al - STORES[k + 1]) * arc;
+            if (Math.min(from, to) < 1.2) continue;
+            int T = topAt(al), along = (alongU ? v : u), face = alongU ? u > 0 ? 3 : 1 : v > 0 ? 0 : 2, x = cx + u, z = cz + v;
+            boolean ladder = from >= 1.2 && from < 2.2;
+            for (int s = 0; s < 3; s++) {
+                int base = s == 0 ? 0 : s == 1 ? G1 : G2;
+                if (base >= T) break;
+                int[] lofts = lofts(base);
+                if (ladder) {
+                    if (lofts.length > 0) for (int h = base + 1; h <= lofts[lofts.length - 1]; h++) c.set(x, F + h, z, "ladder[facing=" + P.DIRS[face] + ",waterlogged=false]");
+                    continue;
+                }
+                if (from < 3.4) continue;
+                String[] kinds = GOODS[k][s].split("/");
+                for (int f = 0; f <= lofts.length; f++) {
+                    int h = (f == 0 ? base : lofts[f - 1]) + 1;
+                    if (c.solid(x, F + h, z) || c.solid(x, F + h + 1, z)) continue;
+                    int q = Math.floorMod(along + f, 3);
+                    String what = kinds[Math.floorMod(Math.floorDiv(along + f, 3) + f * 2, kinds.length)];
+                    if (q == 0 || kinds[0].isEmpty()) {
+                        String heap = HEAPS[(int) (g.h3(x / 2, h, z / 2, 321) * HEAPS.length)];
+                        for (int n = 0; n <= (int) (g.h3(x, h, z, 322) * 2); n++) c.set(x, F + h + n, z, heap);
+                    } else if (q == 1) {
+                        c.set(x, F + h, z, "chest[facing=" + P.DIRS[face] + ",type=single]#stock:" + what);
+                        c.set(x, F + h + 1, z, "dark_oak_wall_sign[facing=" + P.DIRS[face] + ",waterlogged=false]#sign:" + KStock.label(what));
+                    } else for (int n = 0; n < 2; n++) c.set(x, F + h + n, z, "barrel[facing=" + P.DIRS[face] + ",open=false]#stock:" + what);
+                }
+            }
+        }
     }
 
     String gateBlock(int u, int v, int d, int h) {

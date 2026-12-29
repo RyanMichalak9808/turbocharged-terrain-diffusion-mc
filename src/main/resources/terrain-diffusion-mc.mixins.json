@@ -8,6 +8,8 @@
     "BiomeMixin",
     "ChunkGeneratorMixin",
     "FarLookupHeightMixin",
+    "GateExplosionMixin",
+    "GatePistonMixin",
     "GuestStructureMixin",
     "KingdomGrowthMixin",
     "KingdomPoolsMixin",

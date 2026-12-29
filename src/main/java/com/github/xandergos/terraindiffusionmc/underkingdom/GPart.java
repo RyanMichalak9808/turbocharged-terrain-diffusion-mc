@@ -10,6 +10,9 @@ final class GPart {
     final boolean ground;
     final Consumer<GCanvas> build;
 
+    /** The local direction in which the front looks. */
+    int face;
+
     GPart(String name, int x0, int z0, int x1, int z1, boolean ground, Consumer<GCanvas> build) {
         this.name = name;
         this.x0 = Math.min(x0, x1);
@@ -29,7 +32,9 @@ final class GPart {
         int w = p.gate + rot & 3, r = w + 1 & 3, ox = p.x(u, v), oz = p.z(u, v);
         int ax = ox + GPlan.DX[r] * u0 + GPlan.DX[w] * v0, az = oz + GPlan.DZ[r] * u0 + GPlan.DZ[w] * v0;
         int bx = ox + GPlan.DX[r] * u1 + GPlan.DX[w] * v1, bz = oz + GPlan.DZ[r] * u1 + GPlan.DZ[w] * v1;
-        return new GPart(name, ax, az, bx, bz, ground, c -> build.accept(c.at(ox, p.F, oz, w)));
+        GPart part = new GPart(name, ax, az, bx, bz, ground, c -> build.accept(c.at(ox, p.F, oz, w)));
+        part.face = rot & 3;
+        return part;
     }
 
     boolean touches(int minX, int minZ, int maxX, int maxZ) {

@@ -158,7 +158,8 @@ public class KPiece extends StructurePiece {
             String[] items = tag.substring(5).split(",");
             for (int i = 0; i < items.length && i < shelf.getContainerSize(); i++) shelf.setItem(i, new net.minecraft.world.item.ItemStack(
                     net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.withDefaultNamespace(items[i]))));
-        } else if (tag.startsWith("history:")) KHistory.fill(be, tag.substring(8));
+        } else if (tag.startsWith("stock:") && be instanceof net.minecraft.world.Container box) KStock.fill(box, tag.substring(6), rnd);
+        else if (tag.startsWith("history:")) KHistory.fill(be, tag.substring(8));
         else if (tag.startsWith("sign:") && be != null) KSigns.write(be, level.registryAccess(), tag.substring(5));
         else if (tag.startsWith("ledger:") && be instanceof net.minecraft.world.level.block.entity.LecternBlockEntity lectern) lectern.setBook(KVault.ledger(tag.substring(7)));
     }

@@ -28,7 +28,7 @@ final class GBase {
         }
         part(p, "base wall", -8, -D - 3, 8, -D + 1, c -> run(c, -8, 8, -1));
         part(p, "base gate", -12, D - 6, 12, D + 8, GBase::gate);
-        part(p, "base road", -7, -16, 7, D - 7, GBase::road);
+        part(p, "base road", -8, -18, 8, D - 7, GBase::road);
         part(p, "training yard", -66, 4, -8, 84, GBase::yard);
         part(p, "archery range", 8, 4, 57, 84, GBase::range);
         part(p, "barracks", -96, -39, -68, 3, c -> barracks(c.shift(-83, 0, -18, 1), true));
@@ -43,8 +43,10 @@ final class GBase {
         part(p, "siege yard", 60, 66, 97, 86, GBase::siegeYard);
         if (p.dig(20) != 0) {
             int floor = p.dig(20);
-            part(p, "underground barracks", -97, 6, -30, 86, c -> below(c, floor));
+            part(p, "underground barracks", -97, 6, -30, 88, c -> below(c, floor));
             GDeep.hide(p, GPlan.BASE_U, GPlan.BASE_V, 3, -95, 8, -32, 60, floor, floor + 9);
+            part(p, "supply room", -34, 6, 23, 60, c -> supplies(c, floor));
+            GDeep.hide(p, GPlan.BASE_U, GPlan.BASE_V, 3, -31, 8, 21, 58, floor, floor + 9);
         }
     }
 
@@ -272,6 +274,47 @@ final class GBase {
         for (int v = 9; v <= 15; v++) for (int u = 15; u <= 18; u++) for (int y = 1; y <= 5; y++) if (GCanvas.arch(v - 12, y - 1, 2, 2)) c.e(u, deck + y, v);
         c.chest(9, deck + 1, 18, 1, "base");
         GMason.goods(c, 10, deck + 1, 5, 0);
+        // galleries along both walls at the same level, joined by a bridge at each end
+        for (int v = -33; v <= 33; v++) for (int u = -14; u <= 14; u++) {
+            boolean side = Math.abs(u) >= 12, bridge = Math.abs(v) >= 31, have = u >= 8 && v >= 4 && v <= 20;
+            if (have || !side && !bridge) continue;
+            boolean hole = u >= 11 && u <= 13 && v > 20 && v < 20 + deck - 1;
+            if (hole) continue;
+            c.b(u, deck, v, side && !bridge && v % 7 == 0 ? "stripped_dark_oak_log[axis=" + c.axis('u') + "]" : "spruce_planks");
+            for (int y = 1; y <= 4; y++) c.e(u, deck + y, v);
+            if (!side && (Math.abs(v) == 31 || Math.abs(v) == 33) || side && Math.abs(u) == 12 && Math.abs(v) < 31 && !(u > 0 && (v == 3 || v == 21))) c.b(u, deck + 1, v, "dark_oak_fence");
+        }
+        for (int v = -28; v <= 28; v += 7) {
+            c.b(-14, deck + 1, v, v % 2 == 0 ? "barrel[facing=up,open=false]#plain" : "fletching_table");
+            c.rack(-14, deck + 3, v + 2, 1, v % 2 == 0 ? "iron_axe,shears,iron_pickaxe" : "crossbow,arrow,bow");
+            if (v < 0) c.b(14, deck + 1, v, v % 2 == 0 ? "loom[facing=" + c.dir(3) + "]" : "barrel[facing=up,open=false]#plain");
+        }
+        // the rafters: spare timber, wheels, bolts and sailcloth on planks over the tie beams
+        for (int s = -1; s <= 1; s += 2) for (int v = -32; v <= 30; v++) {
+            if (Math.floorMod(v + 33, 14) >= 8) continue;
+            for (int a = 5; a <= 12; a++) {
+                c.b(a * s, h + 1, v, "spruce_planks");
+                if (a == 5) c.b(a * s, h + 2, v, "dark_oak_fence");
+            }
+        }
+        int k0 = 0;
+        for (int s = -1; s <= 1; s += 2) for (int v = -30; v <= 26; v += 14, k0++) {
+            for (int a = 7; a <= 9; a++) for (int y = 0; y <= (k0 + a) % 2; y++) for (int o = -1; o <= 4; o++) c.b(a * s, h + 2 + y, v + o, k0 % 4 == 0 ? "stripped_spruce_log[axis=" + c.axis('v') + "]" : k0 % 4 == 1 ? (o % 2 == 0 ? "white_wool" : "red_wool") : k0 % 4 == 2 ? "hay_block[axis=" + c.axis('v') + "]" : "stripped_dark_oak_log[axis=" + c.axis('v') + "]");
+            c.b(6 * s, h + 2, v + 2, "lantern[hanging=false]");
+        }
+        // a ladder from the gallery to each side of the rafters
+        for (int s = -1; s <= 1; s += 2) {
+            for (int y = deck + 1; y <= h + 1; y++) {
+                c.b(14 * s, y, -31, "stripped_dark_oak_log[axis=y]");
+                c.b(13 * s, y, -31, "ladder[facing=" + c.dir(s > 0 ? 3 : 1) + ",waterlogged=false]");
+            }
+            for (int y = h + 2; y <= h + 3; y++) c.e(12 * s, y, -31);
+        }
+        // the great hoist over the middle: a beam with a trolley, its chain holding a ram's head
+        c.beam(-13, h - 1, -10, 13, h - 1, -10, "stripped_dark_oak_log");
+        c.box(-1, h - 2, -11, 1, h - 2, -9, "waxed_copper_block");
+        c.chain(0, h - 9, h - 3, -10);
+        c.box(-1, h - 11, -11, 1, h - 10, -9, "waxed_cut_copper");
     }
 
     private static void wheel(GCanvas c, int u, int y, int v) {
@@ -290,29 +333,191 @@ final class GBase {
         for (int k = 0; k < 4; k++) for (int y = 1; y <= 3 - k % 2; y++) c.box(77, y, 70 + k * 3, 78, y, 71 + k * 3, "cobbled_deepslate");
     }
 
-    /** The field hospital: a long ward with beds behind screens, a room for the surgeon and stores of remedies. */
+    /** Open ground between the buildings of the base: lamp posts wherever none of them stands. */
+    static void lamps(GPlan p) {
+        for (int u = -94; u <= 94; u += 9) for (int v = -86; v <= 86; v += 9) {
+            int[] o = GMason.r(3, u, v);
+            int pu = GPlan.BASE_U + o[0], pv = GPlan.BASE_V + o[1], x = p.x(pu, pv), z = p.z(pu, pv);
+            boolean free = p.road(pu, pv) > 0;
+            for (GPart a : p.parts) if (free && a.ground && a.near(x, z, a.name.equals("base wall") ? 0 : 1)) free = false;
+            if (free) p.add(GPart.local(p, "base lamp", pu, pv, 0, 1, 1, true, c -> GHouse.lampPost(c, 0, 0, false)));
+        }
+    }
+
+    /**
+     * The field hospital: a ward with beds along the walls behind screens and two rows down the middle, a surgery and an
+     * apothecary behind a partition, and a loft on the tie beams where the nurses sleep, herbs dry and linen hangs.
+     */
     private static void hospital(GCanvas c) {
-        int w = 14, d = 22, h = 9;
+        int w = 14, d = 22, h = 9, top = h + 1;
         GMason.hall(c, w, d, h, "@tuff", "waxed_oxidized_cut_copper", "light_blue_stained_glass", false);
-        for (int v = -14; v <= 16; v += 5) for (int s = -1; s <= 1; s += 2) {
+        String[] flowers = {"potted_blue_orchid", "potted_azure_bluet", "potted_allium", "potted_fern", "potted_oxeye_daisy"};
+        // the floor: pale tiles with a runner down the middle
+        for (int u = -12; u <= 12; u++) for (int v = -20; v <= 20; v++) c.b(u, 0, v, (u + v & 1) == 0 ? "polished_tuff" : "polished_andesite");
+        for (int v = -13; v <= 20; v++) for (int u = -1; u <= 1; u++) c.b(u, 1, v, u == 0 ? "white_carpet" : "red_carpet");
+        // beds along the walls, each in its own screened bay
+        for (int s = -1; s <= 1; s += 2) for (int v = -13; v <= 18; v += 4) {
+            if (s < 0 && v > 6) continue;
+            int n = Math.floorDiv(v + 13, 4);
             c.bed(11 * s, 1, v, s > 0 ? 1 : 3, "white");
-            c.b(12 * s, 1, v + 1, v % 2 == 0 ? "barrel[facing=up,open=false]#loot/barrel" : "potted_blue_orchid");
-            c.b(12 * s, 2, v + 1, v % 2 == 0 ? "candle[candles=2,lit=true]" : "minecraft:air");
-            for (int a = 9; a <= 12; a++) {
-                c.b(a * s, 1, v + 3, "white_wool");
-                c.b(a * s, 2, v + 3, "white_wool");
+            c.b(12 * s, 1, v + 1, n % 3 == 0 ? "barrel[facing=up,open=false]#loot/barrel" : n % 3 == 1 ? "bookshelf" : "barrel[facing=up,open=false]#plain");
+            c.b(12 * s, 2, v + 1, n % 2 == 0 ? "candle[candles=3,lit=true]" : flowers[n % 5]);
+            for (int a = 10; a <= 12; a++) for (int y = 1; y <= 2; y++) if (v + 2 <= 19) c.b(a * s, y, v + 2, a == 10 ? "birch_fence" : n % 2 == 0 ? "white_wool" : "light_gray_wool");
+            if (v + 2 <= 19) c.b(10 * s, 3, v + 2, "lantern[hanging=false]");
+        }
+        // two rows down the middle, a low cupboard behind every pair of heads
+        for (int s = -1; s <= 1; s += 2) for (int v = -12; v <= 18; v += 3) {
+            int n = Math.floorDiv(v + 12, 3);
+            c.bed(5 * s, 1, v, s > 0 ? 3 : 1, n % 4 == 3 ? "light_blue" : "white");
+            c.b(3 * s, 1, v, "barrel[facing=up,open=false]#" + (n % 5 == 2 ? "loot/barrel" : "plain"));
+            c.b(3 * s, 2, v, n % 3 == 0 ? "candle[candles=4,lit=true]" : n % 3 == 1 ? flowers[(n + 2) % 5] : "brewing_stand");
+            c.b(4 * s, 1, v + 1, n % 2 == 0 ? "birch_slab[type=top]" : "water_cauldron[level=3]");
+        }
+        // under the stair: wash place, linen, a stretcher
+        for (int v = 9; v <= 19; v++) c.b(-12, 1, v, v % 3 == 0 ? "water_cauldron[level=3]" : v % 3 == 1 ? "white_wool" : "barrel[facing=up,open=false]#plain");
+        for (int v = 9; v <= 19; v += 3) c.b(-12, 2, v + 1, v % 2 == 0 ? "light_gray_carpet" : "white_carpet");
+        // the partition, glazed above the wainscot
+        for (int u = -12; u <= 12; u++) for (int y = 1; y <= 6; y++) if (Math.abs(u) > 1 || y > 3) c.b(u, y, -15, y == 6 || y == 1 || Math.floorMod(u, 4) == 2 ? "stripped_birch_log[axis=y]" : y < 5 && Math.abs(u) > 2 ? "white_stained_glass" : "birch_planks");
+        // surgery on the left
+        for (int u = -8; u <= -6; u++) {
+            c.b(u, 1, -18, "smooth_quartz");
+            c.b(u, 2, -18, u == -7 ? "red_carpet" : "white_carpet");
+        }
+        for (int k = 8; k >= 6; k--) c.b(-7, k, -18, k == 6 ? "lantern[hanging=true]" : "iron_chain[axis=y]");
+        c.b(-7, 9, -18, "stripped_dark_oak_log[axis=" + c.axis('u') + "]");
+        c.rack(-9, 3, -20, 0, "shears,iron_axe,bone");
+        c.rack(-7, 3, -20, 0, "iron_sword,spyglass,shears");
+        c.rack(-5, 3, -20, 0, "glass_bottle,honey_bottle,glass_bottle");
+        stock(c, -10, 1, -20, 0, "bandages");
+        c.b(-4, 1, -20, "water_cauldron[level=3]");
+        c.b(-3, 1, -20, "grindstone[face=floor,facing=" + c.dir(0) + "]");
+        c.b(-12, 1, -16, "skeleton_skull[rotation=4]");
+        c.b(-12, 1, -17, "bone_block[axis=y]");
+        // the apothecary on the right
+        for (int u = 4; u <= 10; u++) {
+            c.b(u, 1, -18, "birch_planks");
+            c.b(u, 2, -18, u % 3 == 1 ? "brewing_stand" : u % 3 == 2 ? "candle[candles=2,lit=true]" : flowers[u % 5]);
+        }
+        stock(c, 4, 1, -20, 0, "herbs");
+        stock(c, 8, 1, -20, 0, "candles");
+        for (int u = 7; u <= 12; u += 5) for (int y = 1; y <= 3; y++) c.b(u, y, -20, y == 2 ? "bookshelf" : "chiseled_bookshelf[facing=" + c.dir(0) + "]");
+        c.b(12, 1, -17, "water_cauldron[level=3]");
+        c.chest(12, 1, -16, 3, "house");
+        // the loft: two galleries joined by two bridges, with a stair along the left row
+        for (int v = -20; v <= 20; v++) for (int u = -9; u <= 9; u++) {
+            boolean over = Math.abs(v + 10) <= 1 || Math.abs(v - 4) <= 1;
+            if (Math.abs(u) < 3 && !over) continue;
+            c.b(u, top, v, Math.abs(u) == 3 ? "stripped_dark_oak_log[axis=" + c.axis('v') + "]" : "spruce_planks");
+            boolean edge = Math.abs(u) == 3 && !over || Math.abs(u) < 3 && (Math.abs(v + 10) == 1 || Math.abs(v - 4) == 1);
+            if (edge) c.b(u, top + 1, v, "dark_oak_fence");
+        }
+        for (int k = 1; k <= top; k++) for (int u = -9; u <= -8; u++) {
+            c.stair(u, k, 20 - k, "spruce_planks", 2, false);
+            if (k > 1) c.b(u, k - 1, 20 - k, "spruce_slab[type=top]");
+            for (int y = k + 1; y <= k + 3; y++) c.e(u, y, 20 - k);
+        }
+        for (int v = 11; v <= 14; v++) c.b(-7, top + 1, v, "dark_oak_fence");
+        for (int u = -9; u <= -8; u++) c.b(u, top + 1, 14, "dark_oak_fence");
+        // right gallery: the nurses' beds; left gallery: herbs and remedies
+        for (int v = -18; v <= 18; v += 4) {
+            c.bed(7, top + 1, v, 1, v % 8 == 2 ? "red" : "white");
+            c.b(9, top + 1, v, "spruce_planks");
+            c.b(8, top + 1, v + 1, "barrel[facing=up,open=false]#" + (v == 2 ? "loot/barrel" : "plain"));
+            c.b(8, top + 2, v + 1, v % 8 == 2 ? "candle[candles=2,lit=true]" : flowers[Math.floorMod(v, 5)]);
+            if (v < 9) {
+                c.b(-8, top + 1, v, v % 8 == 2 ? "moss_block" : "composter[level=5]");
+                c.b(-8, top + 2, v, v % 8 == 2 ? "azalea" : "minecraft:air");
+                c.b(-8, top + 1, v + 1, "barrel[facing=up,open=false]#plain");
+                c.b(-8, top + 2, v + 1, v % 8 == 2 ? "brown_mushroom" : "candle[candles=2,lit=true]");
             }
         }
-        for (int u = -12; u <= 12; u++) for (int y = 1; y <= 5; y++) if (Math.abs(u) > 1 || y > 3) c.b(u, y, -17, "spruce_planks");
-        for (int u = -10; u <= 10; u += 2) c.b(u, 1, -19, u % 4 == 0 ? "brewing_stand" : "water_cauldron[level=3]");
-        c.chest(-12, 1, -19, 1, "base");
-        c.chest(12, 1, -19, 3, "house");
-        c.b(6, 1, -18, "red_carpet");
+        // linen on lines between the galleries, bundles of herbs on the collar beams
+        for (int v = -17; v <= 17; v += 6) {
+            if (Math.abs(v + 10) <= 2 || Math.abs(v - 4) <= 2) continue;
+            for (int u = -4; u <= 4; u++) c.b(u, top + 6, v, "iron_chain[axis=" + c.axis('u') + "]");
+            for (int s = -1; s <= 1; s += 2) c.b(5 * s, top + 6, v, "stripped_dark_oak_log[axis=" + c.axis('u') + "]");
+            for (int u = -3; u <= 3; u++) if (u % 2 != 0) for (int y = 4; y <= 5; y++) c.b(u, top + y, v, u % 3 == 0 ? "light_gray_wool" : "white_wool");
+            for (int s = -1; s <= 1; s += 2) c.b(5 * s, top + 5, v, "hanging_roots");
+        }
+        c.being(0, 1, 8, "villager:cleric");
+        c.being(-7, 1, -16, "villager:cleric");
+        c.being(5, top + 1, 6, "villager:cleric");
         // a red cross over the door
         for (int k = -2; k <= 2; k++) {
             c.b(k, h + 2, d + 1, "red_wool");
             c.b(0, h + 2 + k, d + 1, "red_wool");
         }
+    }
+
+    /** A double chest of one kind of supplies from (u, v) to the right as seen from inside it. */
+    private static void stock(GCanvas c, int u, int y, int v, int faces, String kind) {
+        int to = faces + 1 & 3;
+        c.b(u, y, v, "chest[facing=" + c.dir(faces) + ",type=left]#stock:" + kind);
+        c.b(u + (to == 1 ? 1 : to == 3 ? -1 : 0), y, v + (to == 0 ? 1 : to == 2 ? -1 : 0), "chest[facing=" + c.dir(faces) + ",type=right]#stock:" + kind);
+    }
+
+    /** What stands in the racks of the supply room, kept together the way a quartermaster would. */
+    private static final String[] STORES = {"swords", "axes", "spears", "shields", "bows", "arrows", "bolts", "fletching", "helmets", "plates", "greaves", "boots", "saddles", "leather", "cloth", "rope", "bandages", "herbs", "candles", "paper",
+            "bread", "meat", "fish", "roots", "fruit", "grain", "buckets", "torches", "lanterns", "coal", "iron", "chains", "picks", "shovels", "powder", "stone", "bricks", "timber", "ladders", "glass"};
+
+    /** The supply room of the whole army behind the armory: racks of chests, one kind of thing in each and its name on it, and the bulky goods between them. */
+    private static void supplies(GCanvas c, int floor) {
+        int u0 = -29, v0 = 10, u1 = 19, v1 = 56, h = 7, y = floor + 1;
+        GMason.cellar(c, u0, v0, u1, v1, floor, h, "@wall");
+        // the way in from the armory
+        for (int u = -33; u <= -30; u++) for (int o = -3; o <= 3; o++) for (int k = 0; k <= 5; k++) {
+            boolean in = GCanvas.arch(o, k - 1, 2, 2) && k > 0;
+            c.b(u, floor + k, 21 + o, in ? "minecraft:air" : k == 0 ? "@floor" : "polished_blackstone_bricks");
+        }
+        int kind = 0;
+        for (int line = 0; line < 6; line++) {
+            int p = u0 + 4 + line * 8;
+            for (int bay = 0; bay < 5; bay++) {
+                int v = v0 + 4 + bay * 8;
+                boolean way = bay == 0 && line == 0;
+                if (line % 2 == 0) {
+                    // a rack: chests on both sides of a frame, a sign and a sample over each
+                    for (int a = 1; a <= 7; a++) {
+                        for (int q = 0; q < 3; q++) c.b(p, y + q, v + a, a % 3 == 1 ? "stripped_dark_oak_log[axis=y]" : "spruce_planks");
+                        c.b(p, y + 3, v + a, a == 4 ? "barrel[facing=up,open=false]#plain" : "spruce_slab[type=bottom]");
+                    }
+                    for (int s = -1; s <= 1; s += 2) for (int k = 0; k < 2; k++) {
+                        String what = STORES[kind++ % STORES.length];
+                        int a = v + 2 + k * 3;
+                        stock(c, p + s, y, s < 0 ? a : a + 1, s < 0 ? 3 : 1, what);
+                        c.sign(p + s, y + 1, a, s < 0 ? 3 : 1, "|" + KStock.label(what));
+                        c.rack(p + s, y + 2, a, s < 0 ? 3 : 1, KStock.sample(what));
+                        c.b(p + s, y + 2, a + 1, "minecraft:air");
+                    }
+                    for (int s = -1; s <= 1; s += 2) {
+                        c.b(p + s, y, v + 4, "barrel[facing=up,open=false]#plain");
+                        c.b(p + s, y + 1, v + 4, "candle[candles=3,lit=true]");
+                        c.b(p + s, y, v + 1, "dark_oak_slab[type=bottom]");
+                        c.b(p + s, y, v + 7, "dark_oak_slab[type=bottom]");
+                    }
+                } else if ((line + bay) % 3 == 0) {
+                    // suits of armor in a row, ready to be handed out
+                    for (int a = 2; a <= 6; a += 2) for (int s = -1; s <= 1; s += 2) c.being(p + s, y, v + a, "stand:iron:" + c.yaw(s < 0 ? 3 : 1));
+                    for (int a = 1; a <= 7; a++) for (int q = 0; q < 3; q++) c.b(p, y + q, v + a, q == 0 ? "polished_blackstone" : "dark_oak_planks");
+                    for (int a = 1; a <= 7; a += 2) for (int s = -1; s <= 1; s += 2) c.rack(p + s, y + 2, v + a, s < 0 ? 3 : 1, a % 4 == 1 ? "iron_sword,shield,iron_axe" : "crossbow,arrow,bow");
+                } else {
+                    // what does not go into a chest
+                    for (int k = 0; k < 3; k++) {
+                        GMason.goods(c, p - 1, y, v + 1 + k * 2 + (k > 0 ? 1 : 0), (line * 5 + bay + k * 4) % 9);
+                    }
+                }
+            }
+        }
+        // crates and wool along the far walls, a hoist for the heavy ones
+        for (int v = v0 + 1; v < v1 - 2; v += 4) GMason.goods(c, u1 - 2, y, v, v / 4 % 9);
+        for (int u = u0 + 8; u < u1 - 4; u += 5) GMason.goods(c, u, y, v1 - 1, u + 40 >> 2);
+        // the quartermaster at his desk by the door
+        for (int v = 15; v <= 17; v++) c.b(-27, y, v, "dark_oak_planks");
+        c.b(-27, y + 1, 15, "candle[candles=4,lit=true]");
+        c.b(-27, y + 1, 17, "potted_blue_orchid");
+        c.b(-28, y, 14, "lectern[facing=" + c.dir(1) + ",has_book=false,powered=false]");
+        c.being(-28, y, 16, "villager:weaponsmith");
+        c.sign(-29, y + 2, 16, 1, "|Quartermaster");
     }
 
     /** The underground barracks: a stair down from the yard to a vaulted hall of bunks, a mess and an armory, enough for a whole company. */
@@ -328,7 +533,7 @@ final class GBase {
         c.lamp(-87, 6, 78, false, true);
         GMason.cellar(c, -93, 10, -34, 56, floor, 7, "@wall");
         int foot = GMason.descent(c, -84, 78, floor, "@wall");
-        for (int v = foot; v >= 55; v--) for (int o = -3; o <= 3; o++) for (int y = 0; y <= 5; y++) {
+        for (int v = foot - 1; v >= 55; v--) for (int o = -3; o <= 3; o++) for (int y = 0; y <= 5; y++) {
             boolean in = Math.abs(o) <= 2 && y > 0 && y < 5;
             if (in) c.e(-84 + o, floor + y, v);
             else if (v > 56) c.b(-84 + o, floor + y, v, "@wall");
@@ -337,13 +542,21 @@ final class GBase {
         // walls between dormitories, mess and armory
         for (int v = 10; v <= 56; v++) for (int y = 1; y <= 7; y++) if (Math.abs(v - 34) > 2 || y > 4) c.b(-62, floor + y, v, "@tuff");
         for (int u = -61; u <= -34; u++) for (int y = 1; y <= 7; y++) if (Math.abs(u + 48) > 2 || y > 4) c.b(u, floor + y, 33, "@tuff");
-        for (int row = 0; row < 3; row++) for (int v = 13; v <= 51; v += 2) {
-            int u = -92 + row * 9;
-            if (Math.abs(v - 34) < 3) continue;
-            c.bed(u, floor + 1, v, 3, row == 1 ? "black" : "red");
-            if (v % 4 == 1) c.b(u - 1, floor + 1, v + 1, "barrel[facing=up,open=false]#" + (v % 16 == 1 ? "loot/barrel" : "plain"));
-            c.bed(u + 3, floor + 1, v, 1, row == 1 ? "red" : "black");
+        // bunks back to back along every line of pillars, a soldier's locker between them
+        for (int line = 0; line < 4; line++) for (int s = -1; s <= 1; s += 2) for (int v = 11; v <= 55; v++) {
+            int p = -89 + line * 8, k = Math.floorMod(v - 14, 8);
+            if (line == 3 && s > 0 || k == 0 || Math.abs(v - 34) <= 2 || v > 52 && line < 2) continue;
+            if (s < 0) for (int y = 1; y <= 3; y++) c.b(p, floor + y, v, y == 3 ? "dark_oak_slab[type=bottom]" : "spruce_planks");
+            if (line == 3 && s < 0 || s < 0) c.b(p, floor + 4, v, k == 4 ? "candle[candles=2,lit=true]" : "minecraft:air");
+            if (k % 2 == 1) c.bunk(p + 2 * s, floor + 1, v, s < 0 ? 1 : 3, line % 2 == 0 ? "red" : "black");
+            else {
+                c.b(p + s, floor + 1, v, "barrel[facing=up,open=false]#" + (Math.floorMod(v + line * 3, 6) == 0 ? "stock:kit" : "plain"));
+                c.b(p + s, floor + 2, v, k == 4 ? "candle[candles=3,lit=true]" : "minecraft:air");
+                c.b(p + 2 * s, floor + 1, v, "dark_oak_slab[type=bottom]");
+            }
         }
+        // a bench and a rack on the walls at the ends of the rows
+        for (int v = 13; v <= 53; v += 4) if (Math.abs(v - 34) > 3) c.rack(-93, floor + 3, v, 1, v % 8 == 5 ? "iron_sword,shield,iron_spear" : "iron_helmet,iron_chestplate,iron_boots");
         for (int u = -58; u <= -38; u += 6) for (int v = 38; v <= 52; v++) {
             c.b(u, floor + 1, v, "dark_oak_slab[type=top]");
             c.stair(u - 1, floor + 1, v, "dark_oak_planks", 3, false);
@@ -354,8 +567,34 @@ final class GBase {
             c.rack(u, floor + 3, 10, 0, u % 2 == 0 ? "iron_sword,iron_spear,iron_axe" : "shield,crossbow,bow");
             c.b(u, floor + 1, 10, u % 2 == 0 ? "smithing_table" : "grindstone[face=floor,facing=" + c.dir(0) + "]");
         }
-        c.chest(-36, floor + 1, 20, 3, "base");
-        c.chest(-36, floor + 1, 26, 3, "base");
+        c.chest(-36, floor + 1, 27, 3, "base");
+        c.chest(-36, floor + 1, 29, 3, "base");
+        // racks of arms in the middle of the armory, suits on both sides
+        for (int k = 0; k < 2; k++) {
+            int p = -53 + k * 8;
+            for (int v = 15; v <= 29; v++) {
+                if (Math.abs(v - 22) <= 1) continue;
+                for (int y = 1; y <= 3; y++) c.b(p, floor + y, v, y == 1 ? "polished_blackstone" : v % 3 == 0 ? "stripped_dark_oak_log[axis=y]" : "spruce_planks");
+                for (int s = -1; s <= 1; s += 2) {
+                    if (v % 2 == 1) c.rack(p + s, floor + 3, v, s < 0 ? 3 : 1, v % 4 == 1 ? "iron_sword,shield,iron_axe" : "crossbow,arrow,iron_spear");
+                    if (v % 4 == 0) c.being(p + s, floor + 1, v, "stand:iron:" + c.yaw(s < 0 ? 3 : 1));
+                    if (v % 4 == 2) c.b(p + s, floor + 1, v, "barrel[facing=up,open=false]#stock:kit");
+                }
+            }
+        }
+        // the gatehouse in the yard is lit from all sides, the paving before it too
+        for (int s = -1; s <= 1; s += 2) {
+            GHouse.lampPost(c, -84 + 7 * s, 84, false);
+            for (int v = 64; v <= 80; v += 4) c.b(-84 + 7 * s, 4, v, "wall_torch[facing=" + c.dir(s > 0 ? 1 : 3) + "]");
+            c.b(-84 + 4 * s, 4, 83, "wall_torch[facing=" + c.dir(0) + "]");
+            c.b(-84 + 4 * s, 4, 80, "wall_torch[facing=" + c.dir(2) + "]");
+            c.lamp(-84 + 6 * s, 9, 82, false, false);
+            c.b(-84 + 6 * s, 8, 82, "deepslate_bricks");
+        }
+        for (int v = 83; v <= 87; v++) for (int u = -87; u <= -81; u++) {
+            c.leg(u, 0, v, "@rough");
+            c.b(u, 0, v, Math.abs(u + 84) == 3 && v % 2 == 1 ? "waxed_copper_bulb[lit=true,powered=false]" : "@floor");
+        }
     }
 
     private static void dummy(GCanvas c, int u, int v, int k) {

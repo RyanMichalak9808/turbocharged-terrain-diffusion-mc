@@ -139,7 +139,7 @@ public final class KDeeds {
         int x = pos.getX() - g.cx, z = pos.getZ() - g.cz, y = pos.getY() - g.F, d = -z;
         if (x >= -31 && x <= -11 && Math.abs(z) <= 10 && y >= -12 && y <= -4) return "vault";
         if (y > g.G3 && y < g.G3 + 9 && Math.abs(x) <= 8 && d > g.well + 3) return "throne";
-        if (y > g.G2 && y < g.G2 + 6 && d > g.well + 2 && d <= g.a3 - 4 && Math.abs(x) <= d) return "map_room";
+        if (y > g.G1 && y < g.G1 + 6 && x < -g.well - 3 && x >= -g.a1 && Math.abs(z) <= 4) return "map_room";
         return null;
     }
 
@@ -220,9 +220,9 @@ public final class KDeeds {
 
     // ---- the map on the wall ----
 
-    private static final int FRAMES = 3, SIZE = 128 * FRAMES;
+    private static final int FRAMES = 5, SIZE = 128 * FRAMES;
     /** Blocks per pixel, and the point of the gate's axis in the middle of the picture. */
-    private static final double SCALE = 3.1;
+    private static final double SCALE = 3.1 * 3 / FRAMES;
     private static final int MIDDLE = 75;
 
     /** Hangs the map once: the middle of the wall behind it is wool until then and quartz afterwards. */
@@ -230,7 +230,8 @@ public final class KDeeds {
         int[] at = KDecor.mapWall(g);
         BlockPos mark = new BlockPos(at[0] + 1, at[1], at[2]);
         if (!level.getBlockState(mark).is(Blocks.WOOL.white())) return;
-        for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) if (!level.getBlockState(new BlockPos(at[0], at[1] + a, at[2] + b)).isAir()) return;
+        int half = FRAMES / 2;
+        for (int a = -half; a <= half; a++) for (int b = -half; b <= half; b++) if (!level.getBlockState(new BlockPos(at[0], at[1] + a, at[2] + b)).isAir()) return;
         level.setBlock(mark, Blocks.SMOOTH_QUARTZ.defaultBlockState(), 3);
         byte[] picture = paint(p);
         for (int row = 0; row < FRAMES; row++) for (int col = 0; col < FRAMES; col++) {
@@ -240,7 +241,7 @@ public final class KDeeds {
             if (data == null) return;
             for (int x = 0; x < 128; x++) for (int y = 0; y < 128; y++) data.setColor(x, y, picture[(row * 128 + y) * SIZE + col * 128 + x]);
             map.set(DataComponents.ITEM_NAME, Component.literal("Map of the Kingdom"));
-            GlowItemFrame frame = new GlowItemFrame(level, new BlockPos(at[0], at[1] + 1 - row, at[2] - 1 + col), Direction.WEST);
+            GlowItemFrame frame = new GlowItemFrame(level, new BlockPos(at[0], at[1] + half - row, at[2] - half + col), Direction.WEST);
             frame.setItem(map, false);
             level.addFreshEntity(frame);
         }

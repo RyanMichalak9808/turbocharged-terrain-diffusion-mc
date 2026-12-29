@@ -22,19 +22,19 @@ final class KStands {
     private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     private static final String[] PIECES = {"helmet", "chestplate", "leggings", "boots"};
 
-    /** The name of a suit, its trim (pattern and material), what it holds and a special enchantment of every piece. */
-    private record Suit(String name, String base, String pattern, String metal, String weapon) {
+    /** The name of a suit, its trim (pattern and material) and the weapon it holds. */
+    private record Suit(String name, String base, String pattern, String metal, String weapon, KLegend.Arm arm) {
     }
 
     private static final Suit[] ROYAL = {
-            new Suit("Halvard's", "netherite", "wayfinder", "copper", "mace"),
-            new Suit("Aldric's", "netherite", "silence", "gold", "netherite_sword"),
-            new Suit("Maera's", "diamond", "bolt", "netherite", "trident"),
-            new Suit("Brand's", "netherite", "ward", "amethyst", "netherite_axe"),
-            new Suit("Ysmay's", "diamond", "spire", "gold", "diamond_sword"),
-            new Suit("Torvald's", "netherite", "rib", "redstone", "netherite_pickaxe"),
-            new Suit("Edda's", "diamond", "vex", "quartz", "diamond_spear"),
-            new Suit("Corwin's", "netherite", "eye", "emerald", "netherite_spear")};
+            new Suit("Halvard's", "netherite", "wayfinder", "copper", "mace", KLegend.Arm.MOUNTAINFALL),
+            new Suit("Aldric's", "netherite", "silence", "redstone", "netherite_sword", KLegend.Arm.LAST_SILENCE),
+            new Suit("Maera's", "diamond", "bolt", "netherite", "trident", KLegend.Arm.UNDERTOW),
+            new Suit("Brand's", "netherite", "ward", "amethyst", "netherite_axe", KLegend.Arm.EMBERFELL),
+            new Suit("Ysmay's", "diamond", "spire", "gold", "diamond_sword", KLegend.Arm.DAWNKEEPER),
+            new Suit("Torvald's", "netherite", "rib", "lapis", "netherite_pickaxe", KLegend.Arm.STONEBREAKER),
+            new Suit("Edda's", "diamond", "vex", "quartz", "diamond_spear", KLegend.Arm.WINTERFANG),
+            new Suit("Corwin's", "netherite", "eye", "emerald", "netherite_spear", KLegend.Arm.KINGSREACH)};
 
     private KStands() {
     }
@@ -51,7 +51,7 @@ final class KStands {
         for (int i = 0; i < 4; i++) {
             ItemStack piece = item((royal ? suit.base : k[0]) + "_" + PIECES[i]);
             if (royal) {
-                piece.set(DataComponents.CUSTOM_NAME, Component.literal(suit.name + " " + Character.toUpperCase(PIECES[i].charAt(0)) + PIECES[i].substring(1)));
+                piece.set(DataComponents.CUSTOM_NAME, Component.literal(suit.name + " " + Character.toUpperCase(PIECES[i].charAt(0)) + PIECES[i].substring(1)).withStyle(net.minecraft.ChatFormatting.GOLD));
                 enchant(level, piece, "protection", 4);
                 enchant(level, piece, "unbreaking", 3);
                 enchant(level, piece, "mending", 1);
@@ -72,9 +72,7 @@ final class KStands {
         }
         ItemStack weapon = item(royal ? suit.weapon : k[0] + "_sword");
         if (royal) {
-            weapon.set(DataComponents.CUSTOM_NAME, Component.literal(suit.name + " Pride"));
-            enchant(level, weapon, "unbreaking", 3);
-            enchant(level, weapon, "mending", 1);
+            KLegend.forge(weapon, suit.arm, KHistory.owner(suit.name));
             String own = suit.weapon;
             if (own.endsWith("pickaxe")) {
                 enchant(level, weapon, "efficiency", 5);
@@ -82,7 +80,6 @@ final class KStands {
             } else if (own.equals("trident")) {
                 enchant(level, weapon, "impaling", 5);
                 enchant(level, weapon, "loyalty", 3);
-                enchant(level, weapon, "channeling", 1);
             } else if (own.equals("mace")) {
                 enchant(level, weapon, "density", 5);
                 enchant(level, weapon, "wind_burst", 3);

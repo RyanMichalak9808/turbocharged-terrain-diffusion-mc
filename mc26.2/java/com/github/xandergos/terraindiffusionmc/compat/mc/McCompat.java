@@ -79,6 +79,11 @@ public final class McCompat {
         return state.is(SAPLINGS);
     }
 
+    /** Sends the new speed of an entity to the clients, its own player included. */
+    public static void sendSpeed(Entity entity) {
+        entity.hurtMarked = true;
+    }
+
     /** Ends the short time after a hit in which nothing else hurts a creature. */
     public static void endInvulnerableTime(Entity entity) {
         entity.invulnerableTime = 0;

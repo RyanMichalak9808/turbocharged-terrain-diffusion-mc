@@ -46,7 +46,10 @@ final class KPalace {
         flue();
         chimneys();
         if (spire) buttresses();
-        else trusses();
+        else {
+            trusses();
+            anchors();
+        }
         turrets(spire);
         sunStair();
     }
@@ -80,6 +83,7 @@ final class KPalace {
     /** One story: outer facade (5 thick), hall ring, inner arcade wall, floor and ceiling slabs. */
     void story(int s, int base, int a) {
         int lim = a + 1;
+        boolean rooms = KRooms.wide(g, a);
         double facetLen = 2 * a * Math.tan(Math.PI / 8);
         int bays = Math.max(2, (int) Math.round(facetLen / 6.0));
         double bwE = facetLen / bays;
@@ -145,7 +149,7 @@ final class KPalace {
                             if (hl == 1 && rho <= well + 1.7 && bin % 4 != 0) c.set(x, y, z, "iron_bars");
                             else c.air(x, y, z);
                         } else c.set(x, y, z, hl >= S - 4 ? "polished_tuff" : g.masonry(base + hl, x, z));
-                    } else if (Math.abs(Math.abs(u) - Math.abs(v)) == 0 && rho > well + 4) {
+                    } else if (!rooms && Math.abs(Math.abs(u) - Math.abs(v)) == 0 && rho > well + 4) {
                         // the wings meet under a high arch as wide as the hall, so nothing stands in the way
                         double edge = Math.min(rho - (well + 3.6), a - 4.6 - rho);
                         boolean door = hl >= 1 && hl <= S - 6 + Math.min(3, (int) edge);
@@ -156,12 +160,12 @@ final class KPalace {
                     }
                 }
                 // warm hanging light in the hall
-                if (d >= 6 && rho > well + 4 && ((u + 40) % 6 == 0) && ((v + 40) % 6 == 0)) {
+                if (!rooms && d >= 6 && rho > well + 4 && ((u + 40) % 6 == 0) && ((v + 40) % 6 == 0)) {
                     c.set(x, F + base + S - 2, z, P.lantern(true));
                 }
                 // 3.16.4: treasury chests along the hall ring (palette string without "waterlogged" marks palace loot)
                 // (against the outer wall, away from the passages: in the middle of a narrow hall they were in the way)
-                if (d == 5 && Math.abs(u) > 5 && Math.abs(v) > 5 && Math.abs(Math.abs(u) - Math.abs(v)) > 2 && g.h3(x, base, z, 77) < (s == 0 ? 0.05f : 0.09f)) {
+                if (!rooms && d == 5 && Math.abs(u) > 5 && Math.abs(v) > 5 && Math.abs(Math.abs(u) - Math.abs(v)) > 2 && g.h3(x, base, z, 77) < (s == 0 ? 0.05f : 0.09f)) {
                     c.set(x, F + base + 1, z, "chest[facing=" + P.DIRS[(int) (g.h3(x, base, z, 78) * 4) & 3] + ",type=single]");
                 }
             }
@@ -357,13 +361,18 @@ final class KPalace {
         return cy;
     }
 
+    /** How far the four chimneys stand from both axes: inside the slope of the roof. */
+    static int chimney(KGen g) {
+        return Math.max(g.well + 3, Math.min(g.a3 - 8, (int) ((g.a3 - 5) / 1.4143)));
+    }
+
     void chimneys() {
-        int o = Math.max(well + 3, a3 - 8);
+        int o = chimney(g);
         for (int sx = -1; sx <= 1; sx += 2) {
             for (int sz = -1; sz <= 1; sz += 2) {
                 int x0 = cx + sx * o, z0 = cz + sz * o;
                 int top = ceilAt(x0, z0);
-                int y0 = F + G3 + 2;
+                int y0 = F + G3 + (KRooms.wide(g, a3) ? 1 : 2);
                 for (int y = y0; y <= top - 1; y++) {
                     int rel = y - y0;
                     for (int u = -1; u <= 1; u++) {
@@ -392,7 +401,7 @@ final class KPalace {
                 double r0 = a3 * 0.92;
                 double x0 = cx + sx * r0 * 0.7071, z0 = cz + sz * r0 * 0.7071;
                 int y0 = F + G2 + 4;
-                double r1 = a3 + 18;
+                double r1 = Math.min(a3 + 18, g.Rc - 8);
                 double x1 = cx + sx * r1 * 0.7071, z1 = cz + sz * r1 * 0.7071;
                 int y1 = ceilAt((int) Math.round(x1), (int) Math.round(z1));
                 collar((int) Math.round(x1), (int) Math.round(z1), y1);
@@ -417,6 +426,36 @@ final class KPalace {
                     if (y < y1 + 3) c.set(ax + u, y, az + v, "polished_blackstone_bricks");
                     else if (Math.abs(u) < 2 && Math.abs(v) < 2) c.up(ax + u, y, az + v, "polished_blackstone_bricks");
                     else c.flare(ax + u, y, az + v, "polished_blackstone_bricks");
+                }
+            }
+        }
+    }
+
+    /** Eight great chains from the foot of the keel out to the ring wall, so that the keep cannot swing. */
+    private void anchors() {
+        for (int k = 0; k < 8; k++) {
+            double th = Math.toRadians(22.5 + 45 * k), ca = Math.cos(th), sa = Math.sin(th);
+            double r0 = well + 4 + (a1 - well - 3) * 0.35, r1 = g.wallIn + 0.5, y0 = G1 - KEEL + 2, y1 = G1 + 3;
+            for (int s = 0; s < 2; s++) {
+                // plates bolted to the keel and to the wall
+                double r = s == 0 ? r0 : r1, y = s == 0 ? y0 : y1;
+                for (int a = -2; a <= 2; a++) for (int h = -2; h <= 2; h++) for (int o = 0; o <= (s == 0 ? 3 : 2); o++) {
+                    if (Math.abs(a) == 2 && Math.abs(h) == 2) continue;
+                    int out = s == 0 ? -o : o;
+                    c.set(cx + (int) Math.round(ca * (r + out) - sa * a), F + (int) Math.round(y) + h, cz + (int) Math.round(sa * (r + out) + ca * a), Math.abs(a) == 2 || Math.abs(h) == 2 ? "waxed_oxidized_cut_copper" : "polished_blackstone_bricks");
+                }
+            }
+            int n = (int) Math.round((r1 - r0) * 2);
+            for (int i = 0; i <= n; i++) {
+                double t = i / (double) n, r = r0 + (r1 - r0) * t, y = y0 + (y1 - y0) * t - 3.2 * 4 * t * (1 - t) * 0.5;
+                // links in turn flat and upright, each six long and closed at both ends
+                int at = (int) Math.floor(r - r0), link = Math.floorMod(at, 8);
+                boolean flat = link < 5, close = link == 0 || link == 4, upright = link >= 4 || link == 0, shut = link == 4 || link == 0;
+                String iron = "waxed_oxidized_cut_copper", dark = "polished_deepslate";
+                for (int o = -1; o <= 1; o++) {
+                    int x = cx + (int) Math.round(ca * r - sa * o), z = cz + (int) Math.round(sa * r + ca * o), yy = F + (int) Math.round(y);
+                    if (flat && (o != 0 || close)) c.set(x, yy, z, dark);
+                    if (upright && o == 0) for (int h = -1; h <= 1; h++) if (h != 0 || shut) c.set(x, yy + h, z, h == 0 ? dark : iron);
                 }
             }
         }

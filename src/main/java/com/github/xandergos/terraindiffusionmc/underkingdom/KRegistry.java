@@ -31,6 +31,8 @@ public final class KRegistry {
         KVault.register();
         KDeeds.register();
         KGate.register();
+        KGuard.register();
+        KLegend.register();
         KLocks.register();
     }
 }

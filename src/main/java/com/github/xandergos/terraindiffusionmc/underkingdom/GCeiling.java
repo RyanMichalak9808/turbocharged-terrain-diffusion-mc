@@ -3,8 +3,8 @@ package com.github.xandergos.terraindiffusionmc.underkingdom;
 /** The roof of the outer cavern: hanging towers joined by bridges, the golden sun over the avenue, and glowing crystals and vines between them. */
 final class GCeiling {
     /** Where the four groups of hanging towers are (u, v) and which way their first bridge leads. */
-    private static final int[][] GROUPS = {{352, 24, 0}, {262, -300, 1}, {-352, -14, 2}, {-308, 262, 3}};
-    private static final int ARM = 34;
+    static final int[][] GROUPS = {{352, 24, 0}, {262, -300, 1}, {-352, -14, 2}, {-308, 262, 3}};
+    static final int ARM = 34;
 
     private GCeiling() {
     }
@@ -13,9 +13,19 @@ final class GCeiling {
         for (int[] g : GROUPS) {
             int cu = g[0], cv = g[1], turn = g[2];
             p.add(GPart.local(p, "sky stair", cu, cv, turn, 12, 12, true, GCeiling::spire));
-            for (int k = 0; k < 3; k++) {
+            int[] kinds = GHanging.KINDS[java.util.Arrays.asList(GROUPS).indexOf(g)];
+            for (int k = 0; k < 4; k++) {
                 int arm = k;
+                int[] o = GMason.r(turn + k, 0, ARM);
+                if (k == 3 && !GHanging.fits(p, cu + o[0], cv + o[1])) continue;
                 p.add(GPart.local(p, "hanging tower", cu, cv, turn + k, -13, 6, 13, ARM + 14, false, c -> hanging(c, arm)));
+            }
+            for (int k = 0; k < 4; k++) {
+                int[] o = GMason.r(turn + k, ARM, ARM), a = GMason.r(turn + k, 0, ARM), b = GMason.r(turn + k, ARM, 0);
+                if (!GHanging.fits(p, cu + o[0], cv + o[1])) continue;
+                boolean left = k < 3 || GHanging.fits(p, cu + a[0], cv + a[1]), back = k != 2 || GHanging.fits(p, cu + b[0], cv + b[1]);
+                int kind = kinds[k], id = cu * 7 + k;
+                if (left || back) p.add(GPart.local(p, GHanging.name(kind), cu, cv, turn + k, 9, 9, 50, 50, false, c -> GHanging.build(c, kind, id, left, back)));
             }
         }
         int sun = 296;
@@ -28,6 +38,9 @@ final class GCeiling {
             int u = gu * 14 + ((gv & 1) == 0 ? 0 : 7) + (int) (KShape.hash(gu, 3, gv, (int) p.seed) * 7) - 3, v = gv * 13 + (int) (KShape.hash(gu, 4, gv, (int) p.seed) * 7) - 3;
             if (Math.hypot(u, v) < p.Rc + 4 || Math.hypot(u, v) > p.Rc + 52 && Math.hypot((u - 62) / 1.18, v - 6) > 150) continue;
             if (Math.hypot(u - GGardens.U, v - GGardens.V) < 50 || Math.hypot(u - GHalls.MAGE_U, v - GHalls.MAGE_V) < 24) continue;
+            boolean built = false;
+            for (int[] g : GROUPS) if (Math.hypot(u - g[0], v - g[1]) < 74) built = true;
+            if (built) continue;
             p.add(GPart.local(p, "dome crystals", u, v, 0, 7, 7, false, GCeiling::light));
         }
         // crystals and vines on a loose grid
@@ -40,7 +53,7 @@ final class GCeiling {
             // the sky over the quarry belongs to its cranes
             boolean near = Math.hypot(u - GPlan.QUARRY_U, v - GPlan.QUARRY_V) < GPlan.QUARRY_R + 34;
             for (int[] g : GROUPS) {
-                if (Math.hypot(u - g[0], v - g[1]) < 54) near = true;
+                if (Math.hypot(u - g[0], v - g[1]) < 74) near = true;
             }
             if (near) continue;
             if (r < 0.45) p.add(GPart.local(p, "crystals", u, v, 0, 7, 7, false, GCeiling::crystals));
@@ -49,7 +62,7 @@ final class GCeiling {
     }
 
     /** Level of the bridges of a group, or 0 when the roof is too low there. */
-    private static int deck(GCanvas c) {
+    static int deck(GCanvas c) {
         int low = 200;
         for (int k = 0; k < 4; k++) low = Math.min(low, c.roof(GPlan.DX[k] * 20, GPlan.DZ[k] * 20));
         int d = Math.min(50, low - 18);
@@ -104,12 +117,18 @@ final class GCeiling {
 
     // ---- a tower that hangs from the roof ----
 
+    /** The lowest rock over a building that hangs at a point. */
+    static int low(GCanvas c, int cu, int cv) {
+        int low = 300;
+        for (int u = -10; u <= 10; u += 5) for (int v = -10; v <= 10; v += 5) low = Math.min(low, c.roof(cu + u, cv + v));
+        return low;
+    }
+
     /** Origin at the pillar; the tower is {@link #ARM} blocks ahead, at the far end of its bridge. */
     private static void hanging(GCanvas c, int n) {
         int deck = deck(c);
         if (deck == 0) return;
-        int low = 300;
-        for (int u = -10; u <= 10; u += 5) for (int v = -10; v <= 10; v += 5) low = Math.min(low, c.roof(u, ARM + v));
+        int low = low(c, 0, ARM);
         if (low < deck + 10) return;
         int tip = deck - 24, body = Math.min(low - 2, deck + 26);
         for (int u = -13; u <= 13; u++) for (int v = -13; v <= 13; v++) {

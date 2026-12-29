@@ -22,6 +22,7 @@ final class KDecor {
     /** Columns kept clear on the second hall's floor (stair, ladder and their approaches). */
     private final HashSet<Long> keep = new HashSet<>();
     private boolean attic;
+    private KRooms rooms;
     private int banners, chests;
 
     KDecor(KGen g) {
@@ -41,6 +42,25 @@ final class KDecor {
     }
 
     void run() {
+        rooms = new KRooms(g);
+        if (rooms.upper) {
+            attic = true;
+            rooms.run();
+            KRooms.mapWall(g);
+            crown();
+            if (!rooms.lower) {
+                KRooms.rails(g);
+                hallChests(G1, a1, 3);
+                chandeliers(G1, a1);
+                furnish(G1, a1, 0);
+                carpet(G1, a1);
+            }
+            for (int s = 0; s < 2; s++) hallBanners(s == 0 ? G1 : G2, s == 0 ? a1 : a3, s == 0 && !rooms.lower);
+            galleries();
+            return;
+        }
+        KRooms.rails(g);
+        KRooms.mapWall(g);
         attic = a3 - 1 - (well + 1.5) >= 2 && (hallStair() || (a3 - 8 > well ? hallLadder() : portalLadder()));
         if (attic) {
             atticRoom();
@@ -52,7 +72,7 @@ final class KDecor {
             chandeliers(base, a);
             furnish(base, a, s);
             carpet(base, a);
-            hallBanners(base, a);
+            hallBanners(base, a, true);
         }
         mapRoom();
         guardRoom();
@@ -377,11 +397,11 @@ final class KDecor {
     }
 
     /** Wall banners: two rows in the hall, one row round the atrium and one on the outer face, only on solid wall two blocks high. */
-    private void hallBanners(int base, int a) {
+    private void hallBanners(int base, int a, boolean inside) {
         for (int u = -a - 2; u <= a + 2; u++) {
             for (int v = -a - 2; v <= a + 2; v++) {
                 double rho = KShape.oct(u, v);
-                boolean outer = rho > a && rho <= a + 1.5, atrium = rho > well - 1 && rho <= well + 0.5, hall = rho > well + 3 && rho <= a - 3;
+                boolean outer = rho > a && rho <= a + 1.5, atrium = rho > well - 1 && rho <= well + 0.5, hall = inside && rho > well + 3 && rho <= a - 3;
                 if (!outer && !atrium && !hall) continue;
                 int x = cx + u, z = cz + v;
                 int[] rows = hall ? new int[]{5, S - 3} : new int[]{S - 3};
@@ -416,16 +436,12 @@ final class KDecor {
         c.set(x, F + G2 + 1 + h, z, m);
     }
 
-    /** Where the map of the kingdom hangs: x of the wall's face, y of its middle, z of its middle; the wall is three wide along z. */
+    /** Where the map of the kingdom hangs: x of the wall's face, y and z of its middle; it closes the west passage at the atrium. */
     static int[] mapWall(KGen g) {
-        return new int[]{g.cx + 8, g.F + g.G2 + 3, g.cz - g.well - 6};
+        return new int[]{g.cx - g.well - 4, g.F + g.G1 + 4, g.cz};
     }
 
-    private boolean mapFits() {
-        return KShape.oct(8, well + 7) <= a3 - 5;
-    }
-
-    /** The kingdom in miniature on a table, its map on a wall (hung by {@link KDeeds} when somebody first comes in), charts and books. */
+    /** The kingdom in miniature on a table, charts and books. */
     private void mapRoom() {
         int m = well + 6, back = a3 - 5;
         // the miniature stands against the outer wall, out of the way between the wings and the doors
@@ -436,7 +452,6 @@ final class KDecor {
             room(3, t, 1, d, a == 0 && b == 0 ? "waxed_copper_block" : a == 1 && b == 0 ? "potted_dark_oak_sapling" : a == -1 && b == 0 ? "gray_carpet"
                     : a == 0 && b == -1 ? "polished_blackstone_button[face=floor,facing=south,powered=false]" : "deepslate_brick_wall");
         }
-        if (mapFits()) for (int d = m - 1; d <= m + 1; d++) for (int h = 0; h < 5; h++) room(3, 9, h, d, h == 0 || h == 4 ? "dark_oak_planks" : "white_wool");
         for (int s = -1; s <= 1; s += 2) {
             if (s < 0) room(3, -4, 0, back, "lectern[facing=south,has_book=true]#history:map");
             else {
@@ -451,18 +466,8 @@ final class KDecor {
         }
     }
 
-    /** Bunks, chests and racks for the royal guard; nobody has moved in yet. */
+    /** Racks for the royal guard. */
     private void guardRoom() {
-        for (int s = -1; s <= 1; s += 2) for (int t = 5; t <= 14; t += 3) for (int k = 0; k < 2; k++) {
-            int d = k == 0 ? well + 5 : a3 - 7;
-            if (k == 1 && d < well + 9 || KShape.oct(t + 1, d + 1) > a3 - 5 || KShape.oct(t, d) <= well + 3.5 || Math.abs(t - d) <= 2) continue;
-            int x = cx - d, z = cz + t * s;
-            if (!free(x, F + G2 + 1, z) || !free(x - 1, F + G2 + 1, z) || kept(G2, x, z) || kept(G2, x - 1, z) || !full(x, F + G2, z) || !full(x - 1, F + G2, z)) continue;
-            c.set(x, F + G2 + 1, z, "red_bed[facing=west,part=foot,occupied=false]");
-            c.set(x - 1, F + G2 + 1, z, "red_bed[facing=west,part=head,occupied=false]");
-            room(2, (t + 1) * s, 0, d + 1, t % 2 == 0 ? "barrel[facing=up,open=false]" : "chiseled_polished_blackstone");
-            room(2, (t + 1) * s, 1, d + 1, t % 2 == 0 ? "candle[candles=2,lit=true]" : "lantern[hanging=false]");
-        }
         // weapon racks on every free stretch of wall
         for (int d = well + 4; d <= a3 - 5; d++) for (int t = -d; t <= d; t++) {
             if (Math.abs(t) < 5 || (t & 1) == 0) continue;
@@ -516,6 +521,7 @@ final class KDecor {
     }
 
     String summary() {
+        if (rooms.upper) return rooms.summary() + ", " + chests + " new chests, " + banners + " banners";
         return "attic " + (attic ? a3 - 8 > well ? keep.size() > 9 ? "by stair" : "by ladder" : "by portal ladder" : "none") + ", " + chests + " new chests, " + banners + " banners";
     }
 }

@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.26.4 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.26.5 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,9 +11,36 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer; Terralith, Biomes O' Plenty, Repurposed Structures, Dungeons and Taverns, Incendium, Nullscape (see 3.17.0 and 3.23.0)
 
 ## Downloads
-In `releases/3.26.4/26.2-26.3/` on master, one jar per build (CUDA, CPU, Windows) for both Minecraft versions. The CUDA and CPU jars are split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.26.4-cuda-jar.bat` (NVIDIA) or `get-3.26.4-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.26.4-jars.sh`, then check the jar against `SHA256SUMS-3.26.4.txt`.
+In `releases/3.26.5/26.2-26.3/` on master, one jar per build (CUDA, CPU, Windows) for both Minecraft versions. The CUDA and CPU jars are split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.26.5-cuda-jar.bat` (NVIDIA) or `get-3.26.5-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.26.5-jars.sh`, then check the jar against `SHA256SUMS-3.26.5.txt`.
+
+## 3.26.5 – Lamps and Legends
+Fixes and wishes from play. New worlds, or parts of a world nobody has visited yet. Players with a vanilla client see all of it.
+### Light
+- **Every spot people walk on was measured.** Lamplighters now go through every building, yard, tower, stair and street of the Underkingdom as it is built and hang torches, lanterns and paving lights wherever it is still dark. Inside the buildings of the military base the light level is 10 on average now; the siege works were at 0.6. The dungeon, the royal tombs and the assassins' den stay dim and blue on purpose.
+- Lamp posts stand all over the open ground of the military base and before the way down to the underground barracks.
+### The military base
+- **The field hospital** has a ward of 35 beds in screened bays, a surgery, an apothecary, and a loft in the rafters with the nurses' beds, herbs and drying linen.
+- **The underground barracks** hold 139 bunk beds, 278 places to sleep, with lockers between them, and a fuller armory.
+- **A supply room** behind that armory: 60 double chests, sorted by kind, with signs and samples over them and full stacks inside, and bulk goods, suits of armor and racks between them.
+- **The siege works** have galleries, a hoist and stores in the rafters, and the railway platform stands right against the building.
+- **War horses** run and jump as well as their hearts promise.
+### The keep
+- **Bigger inside:** five floors and an attic with 40 furnished rooms: royal bedchambers, guest rooms, a closed guard room with bunks, an armory with sorted chests and more. The loose beds and the gap in the floors are gone.
+- **The royal map** hangs in item frames on a wall in the middle of the keep.
+- The tall empty halls inside the keep's ring wall are lower now and hold military stores. Eight great chains tie the foot of the keep to that wall.
+### The royal vault
+- **Eight legendary weapons**, one on each royal suit, each with its own name, story and power: Mountainfall (a mace whose smash throws monsters back), Last Silence (a kill makes you unseen and swift), Undertow (a trident that drags its target to you), Emberfell (sets a group of monsters on fire), Dawnkeeper (heals on a kill), Stonebreaker (a pickaxe that digs three by three), Winterfang (freezes) and Kingsreach (strikes harder from the saddle). They never break, and their powers spare players, villagers and pets.
+- Shelves with books about the eight who once wore the armor. One netherite suit wears the silence trim in redstone, and silence trims can be found in the kingdom's treasure.
+### Gate and wall
+- **The drawbridge spans the whole moat** and starts inside the wall, so nobody can slip through beside it. Players in survival cannot break it or the portcullises, and explosions and pistons cannot either.
+- The unbreakable heart of the outer wall goes 64 blocks down, under the great gate too.
+- **Great ballistas** stand between the towers of the outer wall and aim out over the moat. They are for show for now.
+### Homes
+- About twice as many cottages, one in three with a villager, and a paved path with lanterns from every door to the nearest lane.
+- **A quarter under the roof:** between the hanging towers there are now homes, workshops, a tavern and gardens, some of timber and some cut into great dripstones, all joined by bridges and reached by the stairs in the pillars.
+- The stairs down to the cellars and underground halls are no longer one block too high.
 
 ## 3.26.4 – Bars and Barbs
 Fixes from play. New worlds, or parts of a world nobody has visited yet. Players with a vanilla client see all of it.

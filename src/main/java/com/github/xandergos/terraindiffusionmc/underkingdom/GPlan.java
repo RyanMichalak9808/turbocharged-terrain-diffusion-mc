@@ -56,7 +56,8 @@ final class GPlan {
     private final int salt;
     private IntBinaryOperator surface;
     private final Map<Long, Integer> roof = new ConcurrentHashMap<>();
-    private final List<double[]> pads = new ArrayList<>(), roads = new ArrayList<>();
+    private final List<double[]> pads = new ArrayList<>();
+    final List<double[]> roads = new ArrayList<>();
 
     GPlan(int cx, int cz, int F, int Rc, int gate, int minY, int boxX, int boxZ, int cityBox, long seed, IntBinaryOperator surface) {
         this.boxX = boxX;
@@ -253,6 +254,7 @@ final class GPlan {
             pad(river.side * GRiver.PORT_U, GRiver.PORT_V, GRiver.PORT_R + 12, 0);
             road(0, GRiver.PORT_V - 4, river.side * (GRiver.PORT_U - 28), GRiver.PORT_V - 4, 4);
         }
+        for (int[] g : GCeiling.GROUPS) pad(g[0], g[1], 16, 0);
         GCeiling.layout(this);
         GWall.layout(this);
         GAvenue.layout(this);
@@ -277,7 +279,29 @@ final class GPlan {
                 homeGrid.computeIfAbsent(cell(a * CELL, b * CELL), z -> new ArrayList<>()).add(h);
             }
         }
+        GBase.lamps(this);
+        GHomes.paths(this);
         GWilds.layout(this);
+    }
+
+    /** Footpaths from the doors of the homes, {u0, v0, u1, v1, half width}, by cell like the homes. */
+    final List<double[]> paths = new ArrayList<>();
+    private final Map<Long, List<double[]>> pathGrid = new java.util.HashMap<>();
+
+    void path(double[] s) {
+        paths.add(s);
+        int k = 7;
+        for (int a = Math.floorDiv((int) Math.min(s[0], s[2]) - k, CELL); a <= Math.floorDiv((int) Math.max(s[0], s[2]) + k, CELL); a++) for (int b = Math.floorDiv((int) Math.min(s[1], s[3]) - k, CELL); b <= Math.floorDiv((int) Math.max(s[1], s[3]) + k, CELL); b++) {
+            pathGrid.computeIfAbsent(cell(a * CELL, b * CELL), z -> new ArrayList<>()).add(s);
+        }
+    }
+
+    /** Distance to the edge of the nearest footpath, negative on it; only exact close by. */
+    double path(int u, int v) {
+        double best = 1e9;
+        List<double[]> near = pathGrid.get(cell(u, v));
+        if (near != null) for (double[] s : near) best = Math.min(best, segment(u, v, s) - s[4]);
+        return best;
     }
 
     /** Receives a street lamp: its place and the direction (one of the four) in which the lane lies. */
@@ -464,7 +488,8 @@ final class GPlan {
         double g = hill * (1 - flat);
         // the moat in front of the wall, with lava in it
         double m = r - Rw - bulge(u, v);
-        if (m > MOAT_IN && m < MOAT_OUT) g -= 9 * ease(Math.min(m - MOAT_IN, MOAT_OUT - m) / 4);
+        double bank = MOAT_IN - sill(u, v);
+        if (m > bank && m < MOAT_OUT) g -= 9 * ease(Math.min(m - bank, MOAT_OUT - m) / 4);
         return Math.max(minY + 6, F + (int) Math.round(g));
     }
 
@@ -479,10 +504,15 @@ final class GPlan {
         return v > 0 ? 16 * ease((76 - Math.abs(u)) / 24.0) : 0;
     }
 
+    /** How much nearer the moat comes between the gate's towers: under the drawbridge it reaches the foot of the gate itself. */
+    static double sill(int u, int v) {
+        return v > 0 ? 17 * ease((14 - Math.abs(u)) / 4.0) : 0;
+    }
+
     /** Whether a point is in the moat, so that everything open below {@link #LAVA} there is lava. */
     boolean moat(int x, int z) {
         double m = Math.hypot(x - cx, z - cz) - Rw - bulge(u(x, z), v(x, z));
-        return m > MOAT_IN && m < MOAT_OUT && ground(x, z) < F + LAVA;
+        return m > MOAT_IN - sill(u(x, z), v(x, z)) && m < MOAT_OUT && ground(x, z) < F + LAVA;
     }
 
     /** Lowest surface around a point of a 16 block grid, minus the rock that has to stay over the cavern. */
@@ -538,7 +568,7 @@ final class GPlan {
         double rd = road(u, v);
         float a = h(x, 0, z, 21);
         double m = Math.hypot(u, v) - Rw - bulge(u, v);
-        if (m > MOAT_IN + 0.5 && m < MOAT_OUT - 0.5) return a < 0.3 ? "blackstone" : a < 0.55 ? "smooth_basalt" : a < 0.8 ? "cobbled_deepslate" : a < 0.9 || !moat(x, z) ? "deepslate" : "magma_block";
+        if (m > MOAT_IN + 0.5 - sill(u, v) && m < MOAT_OUT - 0.5) return a < 0.3 ? "blackstone" : a < 0.55 ? "smooth_basalt" : a < 0.8 ? "cobbled_deepslate" : a < 0.9 || !moat(x, z) ? "deepslate" : "magma_block";
         int pit = u < 0 && v < 0 ? pit(u, v) : 0;
         if (pit > 0) return pit == -quarryFloor ? (a < 0.4 ? "gravel" : a < 0.7 ? "cobbled_deepslate" : "tuff") : a < 0.2 ? "gravel" : bed(x, F - pit, z);
         if (rd <= 0) {
@@ -554,6 +584,8 @@ final class GPlan {
             return a < 0.4 ? "tuff_bricks" : a < 0.6 ? "polished_tuff" : a < 0.75 ? "cobbled_deepslate" : a < 0.9 ? "cracked_deepslate_bricks" : "gravel";
         }
         if (rd < 2 && a < 0.4) return "gravel";
+        double path = path(u, v);
+        if (path <= 0) return a < 0.35 ? "cobbled_deepslate" : a < 0.6 ? "tuff_bricks" : a < 0.8 ? "gravel" : "polished_tuff";
         // the way to the quarry is worn by carts: rubble that spreads wider the nearer the pit is
         if (v < -120 && u < -12 && Math.abs(v - QUARRY_V) < 9 + (-12 - u) * 0.13 && a < 0.8) return a < 0.35 ? "gravel" : a < 0.55 ? "cobbled_deepslate" : a < 0.7 ? "tuff" : "cracked_deepslate_bricks";
         if (m > 7) return a < 0.4 ? "blackstone" : a < 0.7 ? "cobbled_deepslate" : a < 0.92 ? "tuff" : "gravel";
@@ -578,7 +610,7 @@ final class GPlan {
     boolean bare(int u, int v) {
         double r = Math.hypot(u, v);
         if (r < Rc + 8 || Math.abs(r - Rw) < 28 || v > 0 && Math.abs(u) < 14 || r < Rc + 30 && (Math.abs(u) < 9 || Math.abs(v) < 9)) return false;
-        if (road(u, v) < 5 || Math.hypot(u - QUARRY_U, v - QUARRY_V) < GQuarry.RING + 6) return false;
+        if (road(u, v) < 5 || path(u, v) < 2 || Math.hypot(u - QUARRY_U, v - QUARRY_V) < GQuarry.RING + 6) return false;
         for (GPart p : parts) {
             boolean stands = p.ground || p.name.equals("wilds") || p.name.equals("inner gate") || p.name.equals("quarry camp") || p.name.equals("village streets");
             if (stands && p.near(x(u, v), z(u, v), 2)) return false;
@@ -591,7 +623,7 @@ final class GPlan {
         double r = Math.hypot(u, v);
         if (r < Rc + 24 + margin || Math.abs(r - Rw) < 26 + margin) return false;
         if (v > 0 && Math.abs(u) < 44 && r > Rw - 80) return false;
-        if (road(u, v) < 4 + margin) return false;
+        if (road(u, v) < 4 + margin || path(u, v) < margin) return false;
         for (double[] p : pads) if (Math.hypot(u - p[0], v - p[1]) < p[2] + margin) return false;
         for (GPart p : parts) if (p.ground && p.near(x(u, v), z(u, v), margin)) return false;
         return true;

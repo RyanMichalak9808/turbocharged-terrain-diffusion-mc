@@ -92,7 +92,7 @@ final class GRail {
     }
 
     private static void stop(GPlan p, int t, boolean first, int side, int reach, int half, boolean tower) {
-        int far = tower ? 14 + reach + 6 : 20;
+        int far = tower ? 14 + reach + 6 : 22;
         p.add(GPart.local(p, "rail stop", first ? START : LINE_U, BASE_V, first ? 3 : 2, side > 0 ? 1 : -far, t - half - 2, side > 0 ? far : -1, t + half + 2, true, c -> stop(c.shift(-3 * side, 0, t, 0), side, reach == 0 ? 0 : reach + 3, half, tower)));
     }
 
@@ -115,7 +115,8 @@ final class GRail {
         GMason.goods(c, s > 0 ? 7 : -9, f + 1, -half + 1, 1);
         c.b(9 * s, f + 1, 4, "bell[attachment=floor,facing=" + c.dir(0) + ",powered=false]");
         // the way over the wall
-        int to = tower ? 10 + reach : 22;
+        // all the way to the wall of the siege works, whose door it meets
+        int to = tower ? 10 + reach : 25;
         for (int o = 11; o <= to; o++) for (int v = -2; v <= 2; v++) {
             c.b(o * s, f, v, Math.abs(v) == 2 ? "waxed_cut_copper" : "spruce_planks");
             c.b(o * s, f - 1, v, Math.abs(v) == 2 ? "stripped_dark_oak_log[axis=" + c.axis('u') + "]" : "minecraft:air");

@@ -87,7 +87,9 @@ public final class KBuilt {
         if (mine) {
             try {
                 GCanvas c = new GCanvas(plan);
-                plan.parts.get(index).build.accept(c);
+                GPart part = plan.parts.get(index);
+                part.build.accept(c);
+                GLight.part(c, part.name);
                 f.complete(build(c));
             } catch (Throwable t) {
                 synchronized (PARTS) {

@@ -76,7 +76,7 @@ final class KDistricts {
         sz = (q & 2) == 0 ? 1 : -1;
         L = len;
         W = depth;
-        for (a0 = plaza ? Math.max(g.a1, g.well + 1) + 2 : g.rp - 2; a0 + len <= g.Rc; a0++) {
+        for (a0 = plaza ? Math.max(Math.min(g.a1, g.rp - 13), g.well + 1) + 2 : g.rp - 2; a0 + len <= g.Rc; a0++) {
             boolean ok = true;
             for (int a = -1; a <= len && ok; a++) for (int b = 0; b <= depth && ok; b++) ok = free(x(a, b), z(a, b), plaza) && g.m.open(x(a, b), z(a, b));
             if (!ok) continue;

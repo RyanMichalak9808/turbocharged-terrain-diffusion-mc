@@ -18,8 +18,8 @@ final class GStores {
         p.add(GPart.local(p, "depot", DEPOT_U, DEPOT_V, 0, 43, 31, true, GStores::depot));
         GMason.compound(p, "depot", DEPOT_U, DEPOT_V, 0, 44, 32, 10, 2);
         if (deep <= -16) {
-            p.add(GPart.local(p, "storehouses", DEPOT_U, DEPOT_V, 2, -44, STAIR + deep - STORE - 4, 44, STAIR + 5, false, c -> storehouses(c, deep)));
-            GDeep.hide(p, DEPOT_U, DEPOT_V, 2, -42, STAIR + deep - STORE - 3, 42, STAIR, deep - 2, deep + 10);
+            p.add(GPart.local(p, "storehouses", DEPOT_U, DEPOT_V, 2, -44, STAIR + deep - STORE - 8, 44, STAIR + 5, false, c -> storehouses(c, deep)));
+            GDeep.hide(p, DEPOT_U, DEPOT_V, 2, -42, STAIR + deep - STORE - 7, 42, STAIR, deep - 2, deep + 10);
         }
         // food
         p.add(GPart.local(p, "food yard", FOOD_U, FOOD_V, 0, 35, 35, true, GStores::food));
@@ -86,11 +86,11 @@ final class GStores {
     }
 
     /** Where the stair to the storehouses starts in the depot, drawn from the back toward the wall, and how far the store reaches. */
-    private static final int STAIR = -12, STORE = 64;
+    private static final int STAIR = -12, STORE = 60;
 
     /** The way down opens toward the middle of the yard; from its foot a barred gate leads into the kingdom's reserve. */
     private static void storehouses(GCanvas c, int floor) {
-        int v1 = STAIR + floor - 1, v0 = v1 - STORE;
+        int v1 = STAIR + floor - 5, v0 = v1 - STORE;
         GMason.mouth(c, 0, STAIR);
         GMason.cellar(c, -40, v0, 40, v1, floor, 8, "@wall");
         GMason.wayDown(c, 0, STAIR, floor, v1, "@wall");
@@ -123,7 +123,7 @@ final class GStores {
         int floor = p.dig(24);
         if (floor > -16) return;
         GCanvas c = new GCanvas(p).at(p.x(DEPOT_U, DEPOT_V), p.F, p.z(DEPOT_U, DEPOT_V), p.gate + 2);
-        int v = STAIR + floor;
+        int v = STAIR + floor - 4;
         all.add(KLocks.lock(c, "store", -2, floor + 1, v, 2, floor + 4, v, p.F, 2));
     }
 
