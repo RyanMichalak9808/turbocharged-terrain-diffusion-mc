@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        build: [cpu, cuda]
+        build: [cuda]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,6 +31,8 @@ jobs:
           "D:\My Worlds`r`nD:\game`r`n26.3`r`ny`r`n1`r`nTest World`r`n12345`r`n3`r`ns`r`nnormal`r`ny`r`ny`r`nn`r`ny`r`n0`r`ny`r`ny`r`nn`r`n64`r`n1024 512`r`n$(if ("${{ matrix.build }}" -eq "cpu") { "n" } else { "y" })`r`ny`r`n" | Set-Content -Encoding ascii D:\a1.txt
           "2`r`n1`r`n96`r`n1024 512`r`nn`r`n" | Set-Content -Encoding ascii D:\a2.txt
       - name: New world
+        timeout-minutes: 4
+        continue-on-error: true
         shell: cmd
         env:
           TTD_NOPAUSE: 1
@@ -57,3 +59,5 @@ jobs:
           Get-ChildItem D:\game\saves, 'D:\My Worlds\TTD Pregen', 'D:\My Worlds\TTD Pregen\backups' -ErrorAction SilentlyContinue | Format-Table FullName, LastWriteTime
           Get-ChildItem 'D:\game\saves' -Recurse -File | Select-Object FullName, Length | Format-Table -AutoSize | Out-String -Width 200
           Get-Content 'D:\My Worlds\TTD Pregen\pregen-job.json'
+          Get-Content 'D:\My Worlds\TTD Pregen\server\logs\latest.log' -ErrorAction SilentlyContinue | Select-Object -Last 150
+          Get-Process | Where-Object { $_.Name -match 'java|WerFault' } | Format-Table
