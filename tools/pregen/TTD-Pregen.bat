@@ -630,8 +630,8 @@ function RunServer($job) {
                 elseif ($line -match 'Incompatible mods found|incompatible with the game|potential solution') { $problem = "Some mods in the mods folder do not work together or are for another Minecraft version. The lines above say which." }
                 if (-not $giveUp) { continue }
             }
-            # Without a graphics card the world never finishes loading, so the server cannot hear 'stop'. Nothing is generated yet.
-            if ($giveUp -and -not $ready -and (Get-Date) -gt $giveUp -and -not $proc.HasExited) { $proc.Kill(); $giveUp = $null }
+            # Without a graphics card the server hangs on 'stop'. Nothing is generated yet, and this is only the working copy.
+            if ($giveUp -and (Get-Date) -gt $giveUp -and -not $proc.HasExited) { $proc.Kill(); $giveUp = $null }
             $stopKey = $false
             try { while ([Console]::KeyAvailable) { $k = [Console]::ReadKey($true); if ($k.Key -eq 'S' -or ($k.Key -eq 'C' -and $k.Modifiers -band [ConsoleModifiers]::Control)) { $stopKey = $true } } } catch { }
             if ($env:TTD_PREGEN_STOPFILE -and (Test-Path -LiteralPath $env:TTD_PREGEN_STOPFILE)) { Remove-Item -LiteralPath $env:TTD_PREGEN_STOPFILE; $stopKey = $true }
