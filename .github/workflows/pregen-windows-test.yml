@@ -28,7 +28,7 @@ jobs:
             $v = Invoke-RestMethod "https://api.modrinth.com/v2/project/$m/version?loaders=%5B%22fabric%22%5D&game_versions=%5B%2226.3%22%5D"
             curl.exe -sL -o "$t\TTD Pregen\server\mods\$m.jar" $v[0].files[0].url
           }
-          "D:\My Worlds`r`nD:\game`r`n26.3`r`ny`r`n1`r`nTest World`r`n12345`r`n3`r`ns`r`nnormal`r`ny`r`ny`r`nn`r`ny`r`n0`r`ny`r`ny`r`nn`r`n64`r`n1024 512`r`nn`r`ny`r`n" | Set-Content -Encoding ascii D:\a1.txt
+          "D:\My Worlds`r`nD:\game`r`n26.3`r`ny`r`n1`r`nTest World`r`n12345`r`n3`r`ns`r`nnormal`r`ny`r`ny`r`nn`r`ny`r`n0`r`ny`r`ny`r`nn`r`n64`r`n1024 512`r`n$(if ("${{ matrix.build }}" -eq "cpu") { "n" } else { "y" })`r`ny`r`n" | Set-Content -Encoding ascii D:\a1.txt
           "2`r`n1`r`n96`r`n1024 512`r`nn`r`n" | Set-Content -Encoding ascii D:\a2.txt
       - name: New world
         shell: cmd

@@ -112,7 +112,7 @@ function CopyWorld($from, $to) {
     if ($OnWindows -and $free -lt $before.Bytes + 1GB) {
         Fail ("Not enough free space to copy the world: it needs {0:N1} GB and only {1:N1} GB is free. Free some space and run this again." -f ($before.Bytes / 1GB), ($free / 1GB))
     }
-    Say ("Copying {0:N0} files ({1:N1} GB)..." -f $before.Count, ($before.Bytes / 1GB))
+    Say ("Copying {0:N0} files ({1:N0} MB)..." -f $before.Count, ($before.Bytes / 1MB))
     MakeDir (Split-Path -Parent $to)
     Copy-Item -LiteralPath $from -Destination $to -Recurse -Force
     $lock = Join-Path $to 'session.lock'
@@ -576,6 +576,7 @@ function RunServer($job) {
     $resume = $job.stage -eq 'generating'
     $tasks = Join-Path (Join-Path $Config 'chunky') 'tasks'
     if (-not $resume -and (Test-Path -LiteralPath $tasks)) { Remove-Item -LiteralPath $tasks -Recurse -Force }
+    while (WorldInUse (Join-Path $Server $job.world)) { [void](Ask 'A server from an earlier run is still saving this world. Give it a minute, then press Enter') }
     WriteServerProperties $job
     $mb = ChooseMemory
     Step 'Generating'
@@ -633,7 +634,7 @@ function RunServer($job) {
             try { while ([Console]::KeyAvailable) { $k = [Console]::ReadKey($true); if ($k.Key -eq 'S' -or ($k.Key -eq 'C' -and $k.Modifiers -band [ConsoleModifiers]::Control)) { $stopKey = $true } } } catch { }
             if ($env:TTD_PREGEN_STOPFILE -and (Test-Path -LiteralPath $env:TTD_PREGEN_STOPFILE)) { Remove-Item -LiteralPath $env:TTD_PREGEN_STOPFILE; $stopKey = $true }
             if ($stopKey -and -not $stopping) {
-                Say 'Saving and stopping. This can take a minute...' 'White'
+                Say 'Saving and stopping. The server finishes the chunks it is working on first, so this can take a few minutes. Please wait.' 'White'
                 $result = 'paused'; $stopping = $true
                 & $send @('stop')
             }
