@@ -228,7 +228,11 @@ function ChooseRoot {
     $memo = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'ttd-pregen-folder.txt'
     if (Test-Path -LiteralPath $memo) {
         $last = [IO.File]::ReadAllText($memo).Trim()
-        if ($last -and (Test-Path -LiteralPath (Join-Path $last 'pregen-settings.json')) -and (AskYes "Use the setup in $last ?")) { UseRoot $last; return }
+        if ($last -and (Test-Path -LiteralPath (Join-Path $last 'pregen-settings.json')) -and (AskYes "Use the setup in $last ?")) {
+            UseRoot $last
+            if ($self) { Copy-Item -LiteralPath $self -Destination (Join-Path $Root 'TTD-Pregen.bat') -Force }
+            return
+        }
     }
     Step 'Where should everything go?'
     Say 'Pick a folder on a drive with at least 20 GB free. Big worlds need more.'
@@ -583,6 +587,8 @@ function RunServer($job) {
         if (Test-Path -LiteralPath $half) { Remove-Item -LiteralPath $half -Recurse -Force }
     }
     WriteServerProperties $job
+    # The game is closed, so all three AI models fit on an 8 GB card. Swapping them costs about a second each time.
+    if ($Build -eq 'cuda') { SetTtdConfig @{ 'inference.offload_models' = 'false' } }
     $mb = ChooseMemory
     Step 'Generating'
     Say "Keep Minecraft closed while this runs. The first start takes a few minutes."
