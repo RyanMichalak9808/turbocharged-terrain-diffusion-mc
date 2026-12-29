@@ -590,7 +590,7 @@ function RunServer($job) {
     $info.RedirectStandardInput = $true
     $info.RedirectStandardOutput = $true
     $start = @('chunky world minecraft:overworld', 'chunky shape square', $(if ($job.center -eq 'spawn') { 'chunky spawn' } else { "chunky center $($job.center)" }), "chunky radius $($job.radius)", 'chunky start')
-    $result = ''; $problem = ''; $ready = $false; $stopping = $false; $oldCtrlC = $null
+    $result = ''; $problem = ''; $ready = $false; $stopping = $false; $giveUp = $null; $oldCtrlC = $null
     try { $oldCtrlC = [Console]::TreatControlCAsInput; [Console]::TreatControlCAsInput = $true } catch { }
     KeepAwake $true
     $proc = [Diagnostics.Process]::Start($info)
@@ -625,11 +625,13 @@ function RunServer($job) {
                     $stopping = $true; & $send @('stop')
                 } elseif ($Build -eq 'cuda' -and -not $stopping -and $line -match 'CUDA not available|no GPU provider|No GPU provider loaded') {
                     $problem = "Terrain Diffusion could not use your graphics card, so the server was stopped. Check that CUDA 12 and cuDNN 8.9.7 are on your PATH (see CUDA_INSTALL.md)."
-                    $stopping = $true; & $send @('stop')
+                    $giveUp = (Get-Date).AddSeconds(20); $stopping = $true; & $send @('stop')
                 } elseif ($line -match 'OutOfMemoryError') { $problem = 'The server ran out of memory. Close other programs and run this again to carry on.' }
                 elseif ($line -match 'Incompatible mods found|incompatible with the game|potential solution') { $problem = "Some mods in the mods folder do not work together or are for another Minecraft version. The lines above say which." }
-                continue
+                if (-not $giveUp) { continue }
             }
+            # Without a graphics card the world never finishes loading, so the server cannot hear 'stop'. Nothing is generated yet.
+            if ($giveUp -and -not $ready -and (Get-Date) -gt $giveUp -and -not $proc.HasExited) { $proc.Kill(); $giveUp = $null }
             $stopKey = $false
             try { while ([Console]::KeyAvailable) { $k = [Console]::ReadKey($true); if ($k.Key -eq 'S' -or ($k.Key -eq 'C' -and $k.Modifiers -band [ConsoleModifiers]::Control)) { $stopKey = $true } } } catch { }
             if ($env:TTD_PREGEN_STOPFILE -and (Test-Path -LiteralPath $env:TTD_PREGEN_STOPFILE)) { Remove-Item -LiteralPath $env:TTD_PREGEN_STOPFILE; $stopKey = $true }
