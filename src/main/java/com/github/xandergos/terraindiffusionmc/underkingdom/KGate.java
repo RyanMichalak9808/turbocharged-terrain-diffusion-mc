@@ -204,7 +204,7 @@ public final class KGate {
         Bolt(ServerLevel level, double x, double y, double z) {
             super(level, x, y, z, new ItemStack(Items.ARROW), null);
             setBaseDamage(4);
-            addEffect(new MobEffectInstance(MobEffects.WITHER, 200, 1));
+            addEffect(new MobEffectInstance(MobEffects.WITHER, 300, 1));
         }
 
         @Override
