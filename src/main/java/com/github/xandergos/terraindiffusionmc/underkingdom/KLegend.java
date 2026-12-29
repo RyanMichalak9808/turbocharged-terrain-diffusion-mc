@@ -2,41 +2,40 @@ package com.github.xandergos.terraindiffusionmc.underkingdom;
 
 import com.github.xandergos.terraindiffusionmc.compat.mc.McCompat;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
-import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemLore;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * The weapons of the eight great warriors and what each of them can do that no other weapon can. The powers live on the server and show
  * themselves with vanilla particles, sounds and effects, so a client needs nothing. Whatever reaches further than the target
- * only touches monsters: no player, villager or pet is ever hit by it.
+ * only touches monsters: no player, villager or pet is ever hit by it. Wallkeeper answers whoever strikes it, players too.
  */
 final class KLegend {
     private static final String TAG = "ttd_legend";
@@ -48,9 +47,10 @@ final class KLegend {
         UNDERTOW("Undertow", ChatFormatting.AQUA, "What it catches comes home.", "Hit: drags the target back to whoever threw it."),
         EMBERFELL("Emberfell", ChatFormatting.RED, "The wall was closed by its light.", "Hit: sets the target and the monsters around it on fire."),
         DAWNKEEPER("Dawnkeeper", ChatFormatting.YELLOW, "The only morning the kingdom ever had.", "Kill: heals two hearts."),
-        STONEBREAKER("Stonebreaker", ChatFormatting.LIGHT_PURPLE, "It opened the way down to the fire.", "Mines three by three. Sneak to mine one block."),
+        STONEBREAKER("Stonebreaker", ChatFormatting.LIGHT_PURPLE, "It opened the way down to the fire.", "Goes through stone as if it were not there."),
         WINTERFANG("Winterfang", ChatFormatting.BLUE, "Cold as a verdict.", "Hit: freezes and slows the target."),
-        KINGSREACH("Kingsreach", ChatFormatting.GREEN, "It came back out of the dark alone.", "Charge from the saddle: strikes half as hard again.");
+        KINGSREACH("Kingsreach", ChatFormatting.GREEN, "It came back out of the dark alone.", "Charge from the saddle: strikes half as hard again."),
+        WALLKEEPER("Wallkeeper", ChatFormatting.GOLD, "The wall they stood behind.", "Block: throws back whoever strikes it.");
 
         final String title, story, power;
         final ChatFormatting colour;
@@ -63,8 +63,14 @@ final class KLegend {
         }
     }
 
-    /** Set while a power does its own damage or digging, which must not call the power again. */
+    /** Set while a power does its own damage, which must not call the power again. */
     private static boolean busy;
+
+    /** Who set a creature alight with an arrow of Dawnkeeper, and when: a kill by that fire counts as well. */
+    private record Shot(LivingEntity archer, long time) {
+    }
+
+    private static final Map<LivingEntity, Shot> SHOTS = new WeakHashMap<>();
 
     private KLegend() {
     }
@@ -80,7 +86,7 @@ final class KLegend {
         stack.set(DataComponents.LORE, new ItemLore(List.of(
                 Component.literal("\"" + arm.story + "\"").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC),
                 Component.literal(arm.power).withStyle(s -> s.withColor(arm.colour).withItalic(false)),
-                Component.literal("Carried by " + owner + ". There is no other.").withStyle(s -> s.withColor(ChatFormatting.DARK_GRAY).withItalic(false)))));
+                Component.literal("Carried by " + owner + ", one of the Eight.").withStyle(s -> s.withColor(ChatFormatting.DARK_GRAY).withItalic(false)))));
     }
 
     private static Arm arm(ItemStack stack) {
@@ -95,7 +101,9 @@ final class KLegend {
 
     static void register() {
         ServerLivingEntityEvents.AFTER_DAMAGE.register((target, source, base, taken, blocked) -> {
-            if (!busy && !blocked && taken > 0) guarded(() -> hit(target, source, taken));
+            if (busy) return;
+            if (blocked) guarded(() -> block(target, source));
+            else if (taken > 0) guarded(() -> hit(target, source, taken));
         });
         ServerLivingEntityEvents.AFTER_DEATH.register((target, source) -> {
             if (busy) return;
@@ -104,9 +112,6 @@ final class KLegend {
                 hit(target, source, 0);
                 kill(target, source);
             });
-        });
-        PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, entity) -> {
-            if (!busy && level instanceof ServerLevel server && player instanceof ServerPlayer p && !p.isShiftKeyDown() && arm(p.getMainHandItem()) == Arm.STONEBREAKER) guarded(() -> dig(server, p, pos, state));
         });
     }
 
@@ -165,6 +170,9 @@ final class KLegend {
                 show(level, ParticleTypes.FLAME, at.x, mid, at.z, 30, 0.4, 0.08);
                 sound(level, target, SoundEvents.FIRECHARGE_USE, 0.9f, 0.8f);
             }
+            case DAWNKEEPER -> {
+                if (target.isAlive()) SHOTS.put(target, new Shot(user, level.getGameTime()));
+            }
             case WINTERFANG -> {
                 target.setTicksFrozen(target.getTicksRequiredToFreeze() + 200);
                 target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 100, 2), user);
@@ -184,8 +192,29 @@ final class KLegend {
         }
     }
 
+    /** Wallkeeper answers a blow about as hard as a sword with Knockback II. */
+    private static void block(LivingEntity holder, DamageSource source) {
+        if (!(holder.level() instanceof ServerLevel level) || !(source.getDirectEntity() instanceof LivingEntity foe) || foe == holder) return;
+        // an axe has already lowered the shield by now, so the hands count then
+        ItemStack up = holder.getUseItem();
+        if (up.isEmpty() ? arm(holder.getOffhandItem()) != Arm.WALLKEEPER && arm(holder.getMainHandItem()) != Arm.WALLKEEPER : arm(up) != Arm.WALLKEEPER) return;
+        Vec3 away = foe.position().subtract(holder.position()).multiply(1, 0, 1);
+        away = away.lengthSqr() < 1e-4 ? holder.getLookAngle().multiply(1, 0, 1).normalize() : away.normalize();
+        double force = 1.0 * (1 - Math.min(1, foe.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)));
+        if (force > 0) {
+            foe.setDeltaMovement(away.x * force, Math.max(foe.getDeltaMovement().y, 0.4 * force), away.z * force);
+            McCompat.sendSpeed(foe);
+        }
+        show(level, ParticleTypes.CRIT, (foe.getX() + holder.getX()) / 2, holder.getY() + 1.1, (foe.getZ() + holder.getZ()) / 2, 14, 0.25, 0.25);
+        sound(level, holder, SoundEvents.ANVIL_LAND, 0.35f, 1.5f);
+    }
+
     private static void kill(LivingEntity target, DamageSource source) {
-        if (!(target.level() instanceof ServerLevel level) || !(source.getEntity() instanceof LivingEntity user) || user == target) return;
+        if (!(target.level() instanceof ServerLevel level)) return;
+        Shot shot = SHOTS.remove(target);
+        if (source.getEntity() == null && source.is(DamageTypeTags.IS_FIRE) && shot != null && shot.archer != target && level.getGameTime() - shot.time <= 120) heal(level, target, shot.archer);
+        if (!(source.getEntity() instanceof LivingEntity user) || user == target) return;
+        // for an arrow this is the bow that shot it, whatever the archer holds by now
         Arm arm = arm(source.getWeaponItem());
         if (arm == Arm.LAST_SILENCE) {
             user.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 120, 0, false, false, true));
@@ -194,36 +223,20 @@ final class KLegend {
             for (Mob m : level.getEntitiesOfClass(Mob.class, user.getBoundingBox().inflate(24))) if (m.getTarget() == user) m.setTarget(null);
             show(level, ParticleTypes.SMOKE, user.getX(), user.getY() + 1, user.getZ(), 40, 0.4, 0.02);
             sound(level, user, SoundEvents.ILLUSIONER_MIRROR_MOVE, 0.7f, 0.6f);
-        } else if (arm == Arm.DAWNKEEPER) {
-            user.heal(4);
-            show(level, ParticleTypes.HEART, user.getX(), user.getY() + 2, user.getZ(), 4, 0.4, 0);
-            show(level, ParticleTypes.END_ROD, target.getX(), target.getY() + 0.8, target.getZ(), 25, 0.3, 0.06);
-            sound(level, user, SoundEvents.AMETHYST_BLOCK_CHIME, 1.2f, 1.2f);
-        }
+        } else if (arm == Arm.DAWNKEEPER) heal(level, target, user);
+    }
+
+    private static void heal(ServerLevel level, LivingEntity target, LivingEntity user) {
+        if (!user.isAlive() || user.level() != level) return;
+        user.heal(4);
+        show(level, ParticleTypes.HEART, user.getX(), user.getY() + 2, user.getZ(), 4, 0.4, 0);
+        show(level, ParticleTypes.END_ROD, target.getX(), target.getY() + 0.8, target.getZ(), 25, 0.3, 0.06);
+        sound(level, user, SoundEvents.AMETHYST_BLOCK_CHIME, 1.2f, 1.2f);
     }
 
     /** The monsters around a target. */
     private static List<LivingEntity> around(ServerLevel level, LivingEntity target, LivingEntity user, double reach) {
         return level.getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(reach, 3, reach), e -> e instanceof Enemy && e != target && e != user && e.isAlive() && e.distanceTo(target) <= reach);
-    }
-
-    /** The eight blocks around a mined one, across the way the miner looks. Each goes through the game's own rules for digging. */
-    private static void dig(ServerLevel level, ServerPlayer p, BlockPos pos, BlockState mined) {
-        ItemStack pick = p.getMainHandItem();
-        if (!pick.isCorrectToolForDrops(mined)) return;
-        Direction.Axis axis = Direction.getApproximateNearest(p.getLookAngle()).getAxis();
-        float most = Math.max(3, mined.getDestroySpeed(level, pos) * 1.5f);
-        int broken = 0;
-        for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) {
-            if (a == 0 && b == 0) continue;
-            BlockPos q = axis == Direction.Axis.Y ? pos.offset(a, 0, b) : axis == Direction.Axis.X ? pos.offset(0, a, b) : pos.offset(a, b, 0);
-            BlockState s = level.getBlockState(q);
-            float hard = s.getDestroySpeed(level, q);
-            // nothing with contents, nothing much harder than the block that was mined
-            if (s.isAir() || hard < 0 || hard > most || s.hasBlockEntity() || !pick.isCorrectToolForDrops(s)) continue;
-            if (p.gameMode.destroyBlock(q)) broken++;
-        }
-        if (broken > 0) show(level, ParticleTypes.CRIT, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 12, 0.6, 0.1);
     }
 
     private static void show(ServerLevel level, ParticleOptions what, double x, double y, double z, int n, double wide, double speed) {

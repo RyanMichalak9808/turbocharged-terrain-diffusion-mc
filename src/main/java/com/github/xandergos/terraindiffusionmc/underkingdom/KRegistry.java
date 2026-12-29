@@ -33,6 +33,7 @@ public final class KRegistry {
         KGate.register();
         KGuard.register();
         KLegend.register();
+        KClaims.register();
         KLocks.register();
     }
 }

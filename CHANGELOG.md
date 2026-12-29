@@ -16,7 +16,12 @@ In `releases/3.26.5/26.2-26.3/` on master, one jar per build (CUDA, CPU, Windows
 - Linux/macOS: `join-3.26.5-jars.sh`, then check the jar against `SHA256SUMS-3.26.5.txt`.
 
 ## Next update (not released yet)
-- **The eight suits in the royal vault belonged to great warriors.** The books on the vault's shelves tell new stories: a quarryman who held off the caves, a captain of the chain guard, a sellsword who stayed, a tunnel fighter, a champion of the common court and others. Only Aldric was a king. Names, weapons and powers are the same.
+- **The eight suits in the royal vault belonged to great warriors.** The books on the vault's shelves tell new stories: a quarryman who held off the caves, a captain of the chain guard, a hired archer who stayed, a tunnel fighter, a champion of the common court and others. Only Aldric was a king. The names are the same.
+- **Dawnkeeper is a bow** instead of a sword, with Power V, Punch II, Flame and Infinity. Every kill still heals two hearts, also when its fire finishes the target.
+- **One royal suit per player in each kingdom.** Right-click a stand in the royal vault, then right-click it again to take the whole suit with its weapon. The other stands of that kingdom are closed to you then, and the one you took stays empty for everyone. The stands cannot be broken, blown up or burned. The setting `kingdoms.royal_claims` (default 1) changes how many suits a player may claim.
+- **Winterfang is a crossbow** instead of a spear, with Quick Charge V and Multishot: it loads as soon as you draw it and shoots three bolts. Every bolt freezes and slows what it hits.
+- **A shield for the first suit.** Wallkeeper is unbreakable, and whoever strikes it while it is raised, monster or player, is thrown back as far as by Knockback II.
+- **Stonebreaker mines block by block**, with Efficiency VIII instead of digging three by three: stone breaks at a touch, and deepslate does with a Haste II beacon.
 
 ## 3.26.5 – Lamps and Legends
 Fixes and wishes from play. New worlds, or parts of a world nobody has visited yet. Players with a vanilla client see all of it.

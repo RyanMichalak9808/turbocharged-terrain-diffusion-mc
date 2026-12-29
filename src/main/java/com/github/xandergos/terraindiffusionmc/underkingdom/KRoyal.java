@@ -363,7 +363,7 @@ final class KRoyal {
             for (int i = 0; i < 4; i++) {
                 int x = cx - 12 - 5 * i;
                 c.set(x, b0 + 1, cz + 5 * s, "chiseled_polished_blackstone");
-                c.mob(x, b0 + 2, cz + 5 * s, "stand:royal:" + (s > 0 ? 180 : 0) + ":" + (i + (s > 0 ? 4 : 0)));
+                c.mob(x, b0 + 2, cz + 5 * s, "stand:royal:" + (s > 0 ? 180 : 0) + ":" + (i + (s > 0 ? 4 : 0)) + ":" + cx + "," + cz);
             }
             // the crown's valuables on show along both long walls, between gilded panels
             for (int x = cx - 30; x <= cx - 12; x++) for (int y = 4; y <= 5; y++) {

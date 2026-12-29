@@ -805,6 +805,11 @@ public final class TerrainDiffusionConfig {
         return readBoolean("kingdoms.titles", true);
     }
 
+    /** How many of the eight royal suits of armor a player may claim in each Underkingdom. */
+    public static int royalClaims() {
+        return Math.max(0, Math.min(8, readInt("kingdoms.royal_claims", 1)));
+    }
+
     /** No Underkingdom starts closer than this to 0,0 (blocks). */
     public static int kingdomMinDistance() {
         return Math.max(0, Math.min(100000, readInt("kingdoms.min_distance", 800)));

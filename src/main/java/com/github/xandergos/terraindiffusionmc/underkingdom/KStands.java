@@ -31,15 +31,15 @@ final class KStands {
             new Suit("Aldric's", "netherite", "silence", "redstone", "netherite_sword", KLegend.Arm.LAST_SILENCE),
             new Suit("Maera's", "diamond", "bolt", "netherite", "trident", KLegend.Arm.UNDERTOW),
             new Suit("Brand's", "netherite", "ward", "amethyst", "netherite_axe", KLegend.Arm.EMBERFELL),
-            new Suit("Ysmay's", "diamond", "spire", "gold", "diamond_sword", KLegend.Arm.DAWNKEEPER),
+            new Suit("Ysmay's", "diamond", "spire", "gold", "bow", KLegend.Arm.DAWNKEEPER),
             new Suit("Torvald's", "netherite", "rib", "lapis", "netherite_pickaxe", KLegend.Arm.STONEBREAKER),
-            new Suit("Edda's", "diamond", "vex", "quartz", "diamond_spear", KLegend.Arm.WINTERFANG),
+            new Suit("Edda's", "diamond", "vex", "quartz", "crossbow", KLegend.Arm.WINTERFANG),
             new Suit("Corwin's", "netherite", "eye", "emerald", "netherite_spear", KLegend.Arm.KINGSREACH)};
 
     private KStands() {
     }
 
-    /** {@code kind} is a material or "royal", then the direction it faces, then the number of the royal suit. */
+    /** {@code kind} is a material or "royal", then the direction it faces, then the number of the royal suit and its kingdom. */
     static void place(WorldGenLevel level, BlockPos pos, String kind) {
         String[] k = kind.split(":");
         ArmorStand stand = EntityTypes.ARMOR_STAND.create(level.getLevel(), EntitySpawnReason.STRUCTURE);
@@ -75,20 +75,34 @@ final class KStands {
             KLegend.forge(weapon, suit.arm, KHistory.owner(suit.name));
             String own = suit.weapon;
             if (own.endsWith("pickaxe")) {
-                enchant(level, weapon, "efficiency", 5);
+                enchant(level, weapon, "efficiency", 8);
                 enchant(level, weapon, "fortune", 3);
+            } else if (own.equals("bow")) {
+                enchant(level, weapon, "power", 5);
+                enchant(level, weapon, "punch", 2);
+                enchant(level, weapon, "flame", 1);
+                enchant(level, weapon, "infinity", 1);
+            } else if (own.equals("crossbow")) {
+                // the highest level that still loads: the string is drawn at once
+                enchant(level, weapon, "quick_charge", 5);
+                enchant(level, weapon, "multishot", 1);
             } else if (own.equals("trident")) {
                 enchant(level, weapon, "impaling", 5);
                 enchant(level, weapon, "loyalty", 3);
             } else if (own.equals("mace")) {
                 enchant(level, weapon, "density", 5);
                 enchant(level, weapon, "wind_burst", 3);
+                ItemStack shield = item("shield");
+                KLegend.forge(shield, KLegend.Arm.WALLKEEPER, KHistory.owner(suit.name));
+                shield.set(DataComponents.BASE_COLOR, net.minecraft.world.item.DyeColor.ORANGE);
+                stand.setItemSlot(EquipmentSlot.OFFHAND, shield);
             } else {
                 enchant(level, weapon, "sharpness", 5);
                 if (!own.endsWith("axe")) enchant(level, weapon, "looting", 3);
             }
         } else stand.setItemSlot(EquipmentSlot.OFFHAND, item("shield"));
         stand.setItemSlot(EquipmentSlot.MAINHAND, weapon);
+        if (royal) KClaims.mark(stand, k.length > 3 ? k[3] : "");
         stand.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, Float.parseFloat(k[1]), 0f);
         level.addFreshEntity(stand);
     }

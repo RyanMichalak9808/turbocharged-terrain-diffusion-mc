@@ -73,7 +73,7 @@ Since 3.25 the city is only the middle of a **great kingdom**, and since 3.26 th
 - **Railway and river:** a two-track railway on pillars from the base to the quarry, a cargo lift down to the forge, and, for kingdoms under the ocean, a river that runs in from a cave on an island.
 - **Advancements and titles** for the sights you find, from Guest to Heir.
 - **Quarry:** a terraced pit about 100 blocks deep with cranes, scaffolding and a stair winding down its side.
-- **The royal vault's eight legendary weapons:** each has its own name, story and power, such as a pickaxe that digs three by three or a trident that drags its target to you, and books tell who carried them.
+- **The royal vault's eight legendary weapons:** each has its own name, story and power, such as a mace that throws monsters back or a trident that drags its target to you, and books tell who carried them.
 - **Lit from end to end:** torches, lanterns and paving lights in every building, yard, tower and street.
 - **Roof of the cavern:** hanging towers with homes, workshops, a tavern and gardens between them, a golden sun and glowing vines, and over the keep a sky of glowing violet, blue and white crystals bright enough to show anyone who comes down from above.
 - **Street lamps** along every road and lane.

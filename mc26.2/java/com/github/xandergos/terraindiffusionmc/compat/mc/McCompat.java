@@ -89,6 +89,11 @@ public final class McCompat {
         entity.invulnerableTime = 0;
     }
 
+    /** Makes an entity that only creative players and commands can hurt. */
+    public static void neverHurt(Entity entity) {
+        entity.setInvulnerable(true);
+    }
+
     /** Any overworld or Nether ore. */
     public static boolean isOre(BlockState state) {
         for (TagKey<Block> t : ORES) {
