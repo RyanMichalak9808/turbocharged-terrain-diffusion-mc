@@ -9,8 +9,9 @@ Built on the SIGGRAPH 2026 *InfiniteDiffusion* research by `xandergos`, this edi
 
 ## Recent Updates
 
-This README is kept short on version history. **Every release, with its fixes and settings, is in [CHANGELOG.md](CHANGELOG.md).** The current version is **3.26.6 (Few and Far Between)**. The headline additions since 3.5.4:
+This README is kept short on version history. **Every release, with its fixes and settings, is in [CHANGELOG.md](CHANGELOG.md).** The current version is **3.26.7 (No Gaps Behind)**. The headline additions since 3.5.4:
 
+* **3.26.7 No Gaps Behind:** Voxy's far terrain keeps up when you fly fast, so there are no more square holes behind you, and it fills in much sooner after joining.
 * **3.26.6 Few and Far Between:** Underkingdoms are five times rarer, each player may claim one of the eight royal suits in each kingdom, new stories about the great warriors who wore them, and a bow, a crossbow and a shield among the legendary weapons.
 * **3.26.5 Lamps and Legends:** light in every room, yard, street and stair of the Underkingdom, a bigger keep with 40 furnished rooms and a map wall, a military base with a proper hospital, 139 bunk beds and a supply room, eight legendary weapons with powers of their own in the royal vault, homes and gardens hanging from the cavern's roof, ballistas on the outer wall, and a drawbridge that spans the whole moat.
 * **3.26.4 Bars and Barbs:** wither bolts in the great gate's arrow traps, barred stone windows in its control room, a stair from the rear gate's wall walk to the ground, a high vault instead of a rock face over the entrance, and mineshafts that end above a kingdom instead of being cut off by it.
@@ -72,15 +73,15 @@ Several sections below were written for 3.6 to 3.8 and are kept as they are. Whe
 
 ## Downloads
 
-The current version on `master` is **3.26.6 for Minecraft 26.3 and 26.2** (Fabric Loader 0.20.1+, Fabric API, **Java 25**). **The same jar works on both Minecraft versions.** The CUDA build still uses ONNX Runtime 1.18.0 (CUDA 12 + cuDNN 8), so it works on older NVIDIA cards such as the GTX 1070.
+The current version on `master` is **3.26.7 for Minecraft 26.3 and 26.2** (Fabric Loader 0.20.1+, Fabric API, **Java 25**). **The same jar works on both Minecraft versions.** The CUDA build still uses ONNX Runtime 1.18.0 (CUDA 12 + cuDNN 8), so it works on older NVIDIA cards such as the GTX 1070.
 
 | Build | Jar | Setup |
 |-------|-----|-------|
-| **CUDA** (NVIDIA) | `terrain-diffusion-mc-3.26.6-cuda+26.2-26.3.jar` | CUDA 12.x + **cuDNN 8.9.7**, see [CUDA_INSTALL.md](CUDA_INSTALL.md) |
-| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.26.6-windows+26.2-26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.26.6/26.2-26.3/terrain-diffusion-mc-3.26.6-windows%2B26.2-26.3.jar) | None |
-| **CPU** (any machine, slower) | `terrain-diffusion-mc-3.26.6-cpu+26.2-26.3.jar` | None |
+| **CUDA** (NVIDIA) | `terrain-diffusion-mc-3.26.7-cuda+26.2-26.3.jar` | CUDA 12.x + **cuDNN 8.9.7**, see [CUDA_INSTALL.md](CUDA_INSTALL.md) |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.26.7-windows+26.2-26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.26.7/26.2-26.3/terrain-diffusion-mc-3.26.7-windows%2B26.2-26.3.jar) | None |
+| **CPU** (any machine, slower) | `terrain-diffusion-mc-3.26.7-cpu+26.2-26.3.jar` | None |
 
-On Windows, download [`get-3.26.6-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.26.6/26.2-26.3/cuda/get-3.26.6-cuda-jar.bat) (or [`get-3.26.6-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.26.6/26.2-26.3/cpu/get-3.26.6-cpu-jar.bat)) and double-click it. It downloads the jar's parts from [`releases/3.26.6/26.2-26.3/`](releases/3.26.6/26.2-26.3/), joins them and checks the result. You can also build a jar yourself with `./gradlew build` (Java 25); that one is for Minecraft 26.3 only, or for 26.2 only with `-Pmc=26.2`. Put the jar in your Minecraft `mods/` folder.
+On Windows, download [`get-3.26.7-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.26.7/26.2-26.3/cuda/get-3.26.7-cuda-jar.bat) (or [`get-3.26.7-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.26.7/26.2-26.3/cpu/get-3.26.7-cpu-jar.bat)) and double-click it. It downloads the jar's parts from [`releases/3.26.7/26.2-26.3/`](releases/3.26.7/26.2-26.3/), joins them and checks the result. You can also build a jar yourself with `./gradlew build` (Java 25); that one is for Minecraft 26.3 only, or for 26.2 only with `-Pmc=26.2`. Put the jar in your Minecraft `mods/` folder.
 
 Every earlier build is kept in [`releases/archived releases/`](releases/archived%20releases/); see [`releases/README.md`](releases/README.md).
 
