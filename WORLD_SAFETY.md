@@ -37,7 +37,7 @@ defaults, never changed ones; Overboost buildings are saved as templates, so a c
 
 ## Limits
 
-The fitting covers the surface. Caves are cut by the code of the day, so if cave code changes, a tunnel can end at the edge
+The fitting covers the surface; inside old land, everything that asks for heights gets the ground that is really there. Caves are cut by the code of the day, so if cave code changes, a tunnel can end at the edge
 of old land.
 
 ## How to test

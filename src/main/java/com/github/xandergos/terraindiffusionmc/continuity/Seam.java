@@ -24,6 +24,9 @@ import java.util.concurrent.CompletableFuture;
  * <p>It works on the tile itself ({@code LocalTerrainProvider}), so caves, structures, biomes and far-terrain mods all see
  * the same fitted land. Each stretch of edge is measured once and saved, so a tile that is built again is the same
  * tile, whatever players have dug or built in the meantime.
+ *
+ * <p>Inside old land a tile shows the ground that is really there, for everything that asks for heights without looking at
+ * chunks: far terrain, structures on both sides of the edge, the roof of a kingdom.
  */
 public final class Seam {
     /** Old and new land are one over this many blocks. */
@@ -41,6 +44,16 @@ public final class Seam {
     /** One chunk of edge: position in the group, whether biomes differ, 16 height differences, 16 biomes. */
     private static final int RECORD = 2 + 2 * OldChunk.SAMPLES;
 
+    /** Old land is known to match today's terrain once this many chunks of a group were looked at. */
+    private static final int[] PROBE = {2 * 16 + 2, 2 * 16 + 9, 6 * 16 + 13, 7 * 16 + 6, 9 * 16 + 1, 10 * 16 + 10, 13 * 16 + 5, 14 * 16 + 14};
+    /** The last few groups of old land that were read as a whole. */
+    private static final Map<String, List<int[]>> INSIDE = java.util.Collections.synchronizedMap(new java.util.LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, List<int[]>> e) {
+            return size() > 24;
+        }
+    });
+
     /** Groups known to hold no edge at all; forgotten with the world. */
     private static final Set<String> CLEAR = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
@@ -54,6 +67,7 @@ public final class Seam {
 
     static void reset() {
         CLEAR.clear();
+        INSIDE.clear();
     }
 
     /** Fits a freshly built tile in place. Called on the inference thread only, so the edge is measured once. */
@@ -73,7 +87,14 @@ public final class Seam {
                     differs |= g.length % RECORD == 0;
                 }
             }
-            if (differs) blend(tile, z0, x0, z1, x1, groups);
+            // spots of old land under the tile: {x, z, height difference, biome}
+            List<int[]> inside = new ArrayList<>();
+            for (int gz = Math.floorDiv(z0, size); gz <= Math.floorDiv(z1 - 1, size); gz++) {
+                for (int gx = Math.floorDiv(x0, size); gx <= Math.floorDiv(x1 - 1, size); gx++) {
+                    inside.addAll(inside(h, gx, gz, (a, b, c, d) -> a == z0 && b == x0 && c == z1 && d == x1 ? tile : raw.at(a, b, c, d)));
+                }
+            }
+            if (differs || !inside.isEmpty()) blend(tile, z0, x0, z1, x1, groups, inside);
         } catch (RuntimeException e) {
             WorldHistory.LOG.warn("Land at {},{} could not be fitted to the older land beside it: {}", x0, z0, e.toString());
         }
@@ -99,6 +120,42 @@ public final class Seam {
         h.state.seams.put(key, g);
         h.state.setDirty();
         return g;
+    }
+
+    /** What the ground in old land really is, or nothing where today's terrain is the same. */
+    private static List<int[]> inside(WorldHistory h, int gx, int gz, Raw raw) {
+        Map<String, long[]> land = h.state.terrainLand;
+        String key = "in " + gx + "," + gz;
+        int[] verdict = h.state.seams.get(key);
+        if (verdict != null && verdict[0] == 0) return List.of();
+        List<int[]> known = INSIDE.get(key);
+        if (known != null) return known;
+        List<int[]> all = new ArrayList<>(), probe = new ArrayList<>();
+        for (int i = 0; i < GROUP * GROUP; i++) if (LandMap.has(land, gx * GROUP + i % GROUP, gz * GROUP + i / GROUP)) all.add(new int[]{i % GROUP, i / GROUP});
+        if (all.isEmpty()) return List.of();
+        int size = GROUP * 16, bx = gx * size, bz = gz * size;
+        HeightmapData now = raw.at(bz, bx, bz + size, bx + size);
+        if (verdict == null) {
+            for (int i : PROBE) if (LandMap.has(land, gx * GROUP + i % GROUP, gz * GROUP + i / GROUP)) probe.add(new int[]{i % GROUP, i / GROUP});
+            Sample s = sample(h, gx, gz, probe, now);
+            if (s.count == 0) s = sample(h, gx, gz, all, now);
+            if (s.count == 0) return List.of();
+            boolean same = s.flat && s.biomeChunks == 0;
+            h.state.seams.put(key, new int[]{same ? 0 : 1});
+            h.state.setDirty();
+            if (same) return List.of();
+        }
+        List<int[]> out = new ArrayList<>();
+        int[] rec = sample(h, gx, gz, all, now).out;
+        for (int at = 0; at < rec.length; at += RECORD) {
+            for (int s = 0; s < OldChunk.SAMPLES; s++) {
+                int biome = rec[at + 2 + OldChunk.SAMPLES + s];
+                if (biome < 0) continue;  // nothing was found there
+                out.add(new int[]{bx + rec[at] % GROUP * 16 + OldChunk.AT[s & 3], bz + rec[at] / GROUP * 16 + OldChunk.AT[s >> 2], rec[at + 2 + s], biome});
+            }
+        }
+        INSIDE.put(key, out);
+        return out;
     }
 
     /** The finished chunks in a group that touch land which is not finished. */
@@ -147,21 +204,26 @@ public final class Seam {
                 .filter(j -> j >= 0).toArray();
     }
 
-    private static int[] measure(WorldHistory h, int gx, int gz, List<int[]> edge, Raw raw) {
-        int size = GROUP * 16, bx = gx * size, bz = gz * size;
-        HeightmapData now = raw.at(bz, bx, bz + size, bx + size);
+    /** Old chunks compared with today's terrain; {@code out} holds one {@link #RECORD} for each. */
+    private record Sample(int[] out, int count, int same, int median, int biomeChunks, boolean flat) {
+    }
+
+    private static Sample sample(WorldHistory h, int gx, int gz, List<int[]> which, HeightmapData now) {
         List<CompletableFuture<Optional<OldChunk>>> chunks = new ArrayList<>();
-        for (int[] c : edge) chunks.add(h.read(gx * GROUP + c[0], gz * GROUP + c[1]));
-        int[] out = new int[edge.size() * RECORD];
-        int count = 0, same = 0, differ = 0, biomeChunks = 0;
+        int[] out = new int[which.size() * RECORD];
+        int count = 0, same = 0, biomeChunks = 0;
         List<Integer> spread = new ArrayList<>();
-        for (int k = 0; k < edge.size(); k++) {
-            int[] c = edge.get(k);
+        for (int k = 0; k < which.size(); k++) {
+            int[] c = which.get(k);
             int at = k * RECORD;
             out[at] = c[1] * GROUP + c[0];
             Arrays.fill(out, at + 2 + OldChunk.SAMPLES, at + RECORD, -1);
-            Optional<OldChunk> old = chunks.get(k).join();
-            if (old.isEmpty()) continue;
+            // a few dozen at a time, so that a whole group of unpacked chunks never sits in memory
+            for (int next = chunks.size(); next < Math.min(which.size(), k + 32); next++) {
+                chunks.add(h.read(gx * GROUP + which.get(next)[0], gz * GROUP + which.get(next)[1]));
+            }
+            Optional<OldChunk> old = chunks.set(k, null).join();
+            if (old.isEmpty() || !old.get().hasTerrain()) continue;
             int[] ground = old.get().ground();
             String[] biome = old.get().surfaceBiomes(ground);
             int other = 0, asked = 0;
@@ -173,7 +235,6 @@ public final class Seam {
                 spread.add(d);
                 count++;
                 if (Math.abs(d) <= SAME) same++;
-                else differ++;
                 if (biome[s] == null) continue;
                 String today = h.biomes.keyOf(now.biomeIds[lz & ~3][lx & ~3]);
                 out[at + 2 + OldChunk.SAMPLES + s] = h.biomes.indexOf(biome[s]);
@@ -188,6 +249,15 @@ public final class Seam {
         spread.sort(null);
         int median = spread.isEmpty() ? 0 : spread.get(spread.size() / 2);
         boolean flat = count == 0 || Math.abs(median) <= SAME && 2 * same >= count;
+        return new Sample(out, count, same, median, biomeChunks, flat);
+    }
+
+    private static int[] measure(WorldHistory h, int gx, int gz, List<int[]> edge, Raw raw) {
+        int size = GROUP * 16, bx = gx * size, bz = gz * size;
+        Sample m = sample(h, gx, gz, edge, raw.at(bz, bx, bz + size, bx + size));
+        int[] out = m.out;
+        int count = m.count, same = m.same, median = m.median, biomeChunks = m.biomeChunks;
+        boolean flat = m.flat;
         WorldHistory.LOG.info("Edge of older land around {},{}: {} chunks, {} of {} spots match today's terrain (median {} blocks), {} chunks with other biomes{}",
                 bx + size / 2, bz + size / 2, edge.size(), same, count, median, biomeChunks,
                 flat && biomeChunks == 0 ? "; nothing to fit" : "; new land is fitted to it");
@@ -219,7 +289,7 @@ public final class Seam {
 
     // ---- bending new land ----
 
-    private static void blend(HeightmapData tile, int z0, int x0, int z1, int x1, List<int[]> groups) {
+    private static void blend(HeightmapData tile, int z0, int x0, int z1, int x1, List<int[]> groups, List<int[]> inside) {
         // every spot along the edge near this tile: x, z, height difference, biome, whether the biome runs on
         List<int[]> spots = new ArrayList<>();
         for (int i = 0; i < groups.size(); i += 2) {
@@ -238,16 +308,40 @@ public final class Seam {
         }
         boolean any = false;
         for (int[] s : spots) any |= s[2] != 0 || s[4] != 0;
-        if (!any) return;
+        if (!any && inside.isEmpty()) return;
+        // chunks of old land, each with its own spots and its neighbours'
+        Map<Long, List<int[]>> old = new HashMap<>();
+        Set<Long> there = new HashSet<>();
+        for (int[] s : inside) {
+            there.add(ChunkPos.pack(s[0] >> 4, s[1] >> 4));
+            for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) {
+                old.computeIfAbsent(ChunkPos.pack((s[0] >> 4) + dx, (s[1] >> 4) + dz), k -> new ArrayList<>()).add(s);
+            }
+        }
         int H = z1 - z0, W = x1 - x0;
         // the difference is worked out on a 4 block lattice in world coordinates, so neighbouring tiles agree
         int lx0 = Math.floorDiv(x0, 4), lz0 = Math.floorDiv(z0, 4), lw = Math.floorDiv(x1 - 1, 4) + 2 - lx0, lh = Math.floorDiv(z1 - 1, 4) + 2 - lz0;
         double[] lift = new double[lw * lh];
-        int[] nearest = new int[lw * lh];
+        int[] nearest = new int[lw * lh], ground = new int[lw * lh];
+        java.util.Arrays.fill(ground, -1);
         double[] distance = new double[lw * lh];
         for (int j = 0; j < lh; j++) for (int i = 0; i < lw; i++) {
             int x = (lx0 + i) * 4, z = (lz0 + j) * 4;
             double sum = 0, weight = 0, best = 1e18;
+            if (there.contains(ChunkPos.pack(x >> 4, z >> 4))) {
+                for (int[] s : old.get(ChunkPos.pack(x >> 4, z >> 4))) {
+                    double dx = s[0] - x, dz = s[1] - z, d2 = dx * dx + dz * dz, w = 1 / ((d2 + 0.5) * (d2 + 0.5));
+                    if (d2 < best) {
+                        best = d2;
+                        ground[j * lw + i] = s[3];
+                    }
+                    sum += w * s[2];
+                    weight += w;
+                }
+                lift[j * lw + i] = sum / weight;
+                nearest[j * lw + i] = -1;
+                continue;
+            }
             int who = -1;
             for (int k = 0; k < spots.size(); k++) {
                 int[] s = spots.get(k);
@@ -273,6 +367,11 @@ public final class Seam {
             double up = (lift[k] * (1 - fx) + lift[k + 1] * fx) * (1 - fz) + (lift[k + lw] * (1 - fx) + lift[k + lw + 1] * fx) * fz;
             int was = HeightConverter.convertToMinecraftHeight(tile.heightmap[r][c], scale), now = was + (int) Math.round(up);
             if (now != was) tile.heightmap[r][c] = metres(now, scale);
+            if (ground[k] >= 0) {
+                tile.biomeIds[r][c] = (short) ground[k];
+                continue;
+            }
+            if (nearest[k] < 0) continue;
             int[] near = spots.get(nearest[k]);
             if (near[3] < 0) continue;
             // land lifted out of the sea, or sunk into it, cannot keep a biome made for the other
