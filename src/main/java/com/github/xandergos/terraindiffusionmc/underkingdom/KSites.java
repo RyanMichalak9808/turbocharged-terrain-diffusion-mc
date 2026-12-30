@@ -67,6 +67,7 @@ public final class KSites {
         seed = level.getSeed();
         INDEX.clear();
         LOCATE.clear();
+        OldKingdoms.clear();
         StructureSet set = level.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET).getValue(SET_ID);
         placement = set != null && set.placement() instanceof RandomSpreadStructurePlacement p ? p : null;
         if (placement != null) LOG.info("Underkingdom sites: every {} chunks, measured in the background", placement.spacing());
@@ -124,7 +125,7 @@ public final class KSites {
     /** Whether a kingdom's grounds come within {@code reach} blocks of a place. Searches over land nobody has generated are not held up by it. */
     public static boolean kingdomNear(long worldSeed, int x, int z, int reach, int minY) {
         if (!TerrainDiffusionConfig.kingdomGrounds() || LocalTerrainProvider.inFarLookup()) return false;
-        return groundsAt(worldSeed, x - reach, z - reach, 2 * reach, minY) != null;
+        return kingdomAt(worldSeed, x - reach, z - reach, 2 * reach, minY) != null;
     }
 
     /**
@@ -133,19 +134,18 @@ public final class KSites {
      */
     public static int roofUnder(long worldSeed, int x0, int z0, int size, int minY) {
         if (LocalTerrainProvider.inFarLookup()) return Integer.MIN_VALUE;
-        GPlan plan = groundsAt(worldSeed, x0, z0, size, minY);
-        if (plan == null) return Integer.MIN_VALUE;
-        int high = Integer.MIN_VALUE;
-        for (int x = x0; x <= x0 + size; x += 4) for (int z = z0; z <= z0 + size; z += 4) {
-            if (Math.hypot(x - plan.cx, z - plan.cz) <= plan.Rc + 8) high = Math.max(high, plan.F + KDome.TOP + 6);
-            else if (plan.inside(x, z) > -4) high = Math.max(high, plan.roof(x, z));
-            else for (GPart part : plan.parts) if (part.near(x, z, 6)) return Integer.MAX_VALUE;
-        }
-        return high;
+        var plan = kingdomAt(worldSeed, x0, z0, size, minY);
+        return plan == null ? Integer.MIN_VALUE : plan.roofUnder(x0, z0, size);
     }
 
     /** The plan of the kingdom whose grounds reach into a square area, or null. Measures a site only when it is near enough to matter. */
-    static @Nullable GPlan groundsAt(long worldSeed, int x0, int z0, int size, int minY) {
+    static com.github.xandergos.terraindiffusionmc.continuity.@Nullable BegunKingdom kingdomAt(long worldSeed, int x0, int z0, int size, int minY) {
+        // one that was begun before the last update is finished from the plan it was begun with
+        var begun = OldKingdoms.reaching(x0, z0, size, minY);
+        return begun != null ? begun : groundsAt(worldSeed, x0, z0, size, minY);
+    }
+
+    private static @Nullable GPlan groundsAt(long worldSeed, int x0, int z0, int size, int minY) {
         RandomSpreadStructurePlacement p = placement;
         if (p == null) return null;
         int mx = x0 + size / 2, mz = z0 + size / 2, sp = p.spacing(), reach = GPlan.REACH + size / 2 + KSampler.MAX_SHIFT + 16;
@@ -166,7 +166,7 @@ public final class KSites {
                     plan = GGround.shared(GPlan.of(KGen.of(m, citySeed), m.gate, minY, TerrainColumns::surfaceY));
                     m.grounds = plan;
                 }
-                if (!plan.reaches(x0, z0, size)) continue;
+                if (!plan.reaches(x0, z0, size) || OldKingdoms.cut(plan)) continue;
                 best = plan;
                 near = d;
             }

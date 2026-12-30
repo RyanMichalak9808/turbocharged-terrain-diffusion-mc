@@ -59,6 +59,7 @@ public class TerrainDiffusionMc implements ModInitializer {
         com.github.xandergos.terraindiffusionmc.pass.PassRegistry.register();
         com.github.xandergos.terraindiffusionmc.pass.PassSites.register();
         com.github.xandergos.terraindiffusionmc.underkingdom.KRegistry.register();
+        com.github.xandergos.terraindiffusionmc.continuity.FrozenStructures.register();
         com.github.xandergos.terraindiffusionmc.underkingdom.KSites.register();
 
         ModelAssetManager.ensureAssetsReady();
@@ -86,6 +87,7 @@ public class TerrainDiffusionMc implements ModInitializer {
                                 WorldScaleManager.getCurrentScale(), WorldScaleManager.getHorizontalScale()),
                         com.github.xandergos.terraindiffusionmc.world.BiomeCompression.describe());
                 LocalTerrainProvider.init(world.getSeed());
+                com.github.xandergos.terraindiffusionmc.continuity.WorldHistory.open(world);
                 ScaledCarvers.bindWorld(world);
                 configureUnderlands(world);
                 com.github.xandergos.terraindiffusionmc.compat.structures.GuestStructures.bind(world);
@@ -96,6 +98,7 @@ public class TerrainDiffusionMc implements ModInitializer {
             }
         });
 
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> com.github.xandergos.terraindiffusionmc.continuity.WorldHistory.close());
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             ExplorerServer.stop();
             com.github.xandergos.terraindiffusionmc.compat.compass.CompassSearch.cancelAll();

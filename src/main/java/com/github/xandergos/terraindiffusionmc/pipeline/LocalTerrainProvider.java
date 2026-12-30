@@ -604,9 +604,12 @@ public final class LocalTerrainProvider {
             boolean background = PENDING_LOW.containsKey(key);
             long[] modelBefore = InferenceTelemetry.modelNanos();
             long computedWindowCountBefore = pipeline.getTotalComputedWindowCount();
-            HeightmapData data = scale <= 1
-                    ? handle1x(i1, j1, i2, j2)
-                    : handleUpsampled(i1, j1, i2, j2, Math.max(1, horizontal), scale);
+            com.github.xandergos.terraindiffusionmc.continuity.Seam.Raw raw = (z0, x0, z1, x1) -> scale <= 1
+                    ? handle1x(z0, x0, z1, x1)
+                    : handleUpsampled(z0, x0, z1, x1, Math.max(1, horizontal), scale);
+            HeightmapData data = raw.at(i1, j1, i2, j2);
+            // Beside land made by an older version, the tile is bent to meet it.
+            com.github.xandergos.terraindiffusionmc.continuity.Seam.fit(data, i1, j1, i2, j2, raw);
             long computedWindowCountAfter = pipeline.getTotalComputedWindowCount();
 
             long newlyComputedWindowCount = computedWindowCountAfter - computedWindowCountBefore;

@@ -108,6 +108,20 @@ public class TerrainDiffusionBiomeSource extends FarLookupBiomeSource {
         }
     }
 
+    /** The biome a catalog index stands for in this game, or null. */
+    public String keyOf(short index) {
+        requireBiomeIndexMap();
+        Holder<Biome> h = index >= 0 && index < biomeByIndex.length ? biomeByIndex[index] : null;
+        return h == null ? null : h.unwrapKey().map(k -> k.identifier().toString()).orElse(null);
+    }
+
+    /** A catalog index that gives this biome, or -1 when there is none. */
+    public int indexOf(String key) {
+        requireBiomeIndexMap();
+        for (short i = 0; i < biomeByIndex.length; i++) if (key.equals(keyOf(i))) return i;
+        return -1;
+    }
+
     private Holder<Biome> resolveBiome(TerrainBiomeSettlement settlement) {
         Holder<Biome> primary = resolveBiomeKey(settlement.key());
         if (primary != null) return primary;

@@ -1,0 +1,130 @@
+// Keeps existing worlds safe across updates. See WORLD_SAFETY.md.
+//
+//  1. Writes world-safety.properties into the jar: a hash of the code that shapes terrain and biomes. A world made with
+//     another hash gets its new land fitted to the old (continuity/Seam.java). Nobody has to raise a number.
+//  2. Fails the build when something changed that an existing world still depends on and that the game cannot sort out
+//     by itself: names and heights saved in worlds, and the blueprints of structures that are rebuilt from a few saved
+//     numbers. gradle/world-safety.lock holds the released state; the message says what to do.
+
+import java.security.MessageDigest
+
+def java = file('src/main/java/com/github/xandergos/terraindiffusionmc')
+def data = file('src/main/resources/data/terrain-diffusion-mc')
+def lockFile = file('gradle/world-safety.lock')
+
+def digest = { Collection<File> files ->
+    MessageDigest md = MessageDigest.getInstance('SHA-256')
+    files.sort { rootDir.toPath().relativize(it.toPath()).toString().replace('\\', '/') }.each { f ->
+        md.update(rootDir.toPath().relativize(f.toPath()).toString().replace('\\', '/').getBytes('UTF-8'))
+        // Line endings do not matter (Windows checkouts); binary files are read as they are.
+        md.update(f.name.endsWith('.nbt') ? f.bytes : f.getText('UTF-8').replace('\r\n', '\n').getBytes('UTF-8'))
+    }
+    md.digest().encodeHex().toString().substring(0, 24)
+}
+
+def terrainFiles = {
+    def out = []
+    ['pipeline', 'infinitetensor', 'hydrology', 'biome'].each { out.addAll(fileTree("${java}/${it}").files) }
+    out.removeAll { it.name in ['PipelineTest.java', 'ModelAssetManager.java', 'OnnxModel.java', 'PipelineModels.java', 'SpawnSelector.java'] }
+    out.addAll(fileTree("${java}/biomev2").files.findAll { !(it.name in ['LithologySurfacePass.java', 'MountainErosion3D.java', 'StructureChunkSurface.java', 'ZoneCommands.java']) })
+    ['ocean/OceanBathymetry', 'ocean/OceanGeography', 'ocean/OceanTags', 'ocean/FjordReach', 'world/HeightConverter', 'world/BiomeCompression',
+     'world/WorldCompression', 'world/TerrainColumns', 'world/TerrainDiffusionBiomeSource'].each { out << new File(java, "${it}.java") }
+    out << file('src/main/resources/biome_catalog.json') << file('src/main/resources/ttd/modded_zone_biomes.json')
+    out
+}
+
+// Blueprints of earlier releases, see tools/freeze-structure.py.
+sourceSets.main.java.srcDir 'src/frozen/java'
+
+def signatureDir = layout.buildDirectory.dir('generated/world-safety')
+tasks.register('worldSafetySignature') {
+    def files = terrainFiles()
+    inputs.files(files)
+    inputs.property('models', project.ext.has('ttdModelRevision') ? project.ext.ttdModelRevision : '')
+    outputs.dir(signatureDir)
+    doLast {
+        def out = signatureDir.get().file('world-safety.properties').asFile
+        out.parentFile.mkdirs()
+        out.setText("terrain=${digest(files)}-${inputs.properties.models}\n", 'UTF-8')
+    }
+}
+tasks.named('processResources') {
+    dependsOn 'worldSafetySignature'
+    from(signatureDir)
+}
+
+// Structures whose saved pieces hold only the numbers the plan is made from. Chunks of one that is half built when the mod
+// is updated are finished by today's code, so changed code means a visible cut unless the old copy is kept.
+def blueprints = [
+        underkingdom: ['underkingdom'], harbor: ['ocean/harbor'], pass: ['pass'], shaft: ['shaft'],
+]
+// Sites and drivers may change: they only decide where something new goes, or run no part of a building.
+def notBlueprint = ['KSites', 'OldKingdoms', 'KStructure', 'GStructure', 'KPreview', 'GPreview', 'KSampler', 'KClaims', 'KLegend',
+                    'HarborSites', 'HarborStructure', 'PassSites', 'PassStructure', 'ShaftTowerStructure', 'ShaftCommands', 'ShaftEncounters', 'ShaftState']
+
+def released = {
+    def lines = new TreeMap<String, String>()
+    blueprints.each { name, dirs ->
+        def files = dirs.collectMany { fileTree("${java}/${it}").files }.findAll { !(it.name - '.java' in notBlueprint) }
+        lines["blueprint ${name}"] = digest(files)
+    }
+    // World height: a world saved with one floor cannot be opened with another.
+    fileTree("${data}/dimension_type").files.each { f ->
+        def j = new groovy.json.JsonSlurper().parse(f)
+        lines["height ${f.name - '.json'}"] = "${j.min_y}/${j.height}"
+    }
+    // Everything a world refers to by name.
+    ['worldgen/biome', 'worldgen/structure', 'worldgen/noise_settings', 'worldgen/world_preset', 'dimension_type', 'loot_table'].each { kind ->
+        def dir = new File(data, kind)
+        if (dir.isDirectory()) fileTree(dir).files.each { lines["name ${kind}/${dir.toPath().relativize(it.toPath()).toString().replace('\\', '/') - '.json'}"] = 'kept' }
+    }
+    // Registered types and saved-data files, by the text of their identifiers.
+    (fileTree(java).files + fileTree('src/frozen/java').files).each { f ->
+        def m = f.getText('UTF-8') =~ /(?:Identifier\.fromNamespaceAndPath\(\s*(?:TerrainDiffusionMc\.)?(?:MOD_ID|"terrain-diffusion-mc")\s*,\s*|\bid\()"([a-z0-9_\/]+)"\s*\)/
+        def register = f.text.contains('Registry.register') || f.text.contains('SavedDataType')
+        if (register) m.each { lines["name id/${it[1]}"] = 'kept' }
+    }
+    // A structure's grid decides where the rest of one that was begun is looked for.
+    fileTree("${data}/worldgen/structure_set").files.each { f ->
+        def p = new groovy.json.JsonSlurper().parse(f).placement
+        if (f.name.contains('underkingdom')) lines["grid ${f.name - '.json'}"] = "${p.type} ${p.salt} ${p.spacing} ${p.separation}"
+    }
+    lines
+}
+
+def advice = [
+        blueprint: 'The blueprint of a structure changed. Kingdoms and buildings that are half built in an existing world must be finished by the old code.\n' +
+                '      Run: python3 tools/freeze-structure.py <name>   (keeps the released code as a frozen copy for old worlds)',
+        height   : 'The floor or height of a dimension changed. Existing worlds of that scale would break. Undo it, or add a new dimension type and preset.',
+        name     : 'A name that existing worlds refer to is gone. Keep it registered, even if nothing new uses it.',
+        grid     : 'The grid of the kingdoms changed. A kingdom whose city was not generated yet would lose it. Keep the old grid for them, or leave the grid alone.',
+]
+
+tasks.register('worldSafetyAccept') {
+    group = 'verification'
+    description = 'Records the current state as released, after everything old worlds need was kept.'
+    doLast {
+        lockFile.setText('# Written by ./gradlew worldSafetyAccept. What existing worlds depend on; see WORLD_SAFETY.md.\n'
+                + released().collect { k, v -> "${k} = ${v}" }.join('\n') + '\n', 'UTF-8')
+    }
+}
+
+tasks.register('worldSafetyCheck') {
+    group = 'verification'
+    description = 'Fails if existing worlds would break with this version.'
+    mustRunAfter 'worldSafetyAccept'
+    doLast {
+        def now = released()
+        def bad = [:].withDefault { [] }
+        lockFile.eachLine('UTF-8') { line ->
+            if (line.startsWith('#') || !line.contains(' = ')) return
+            def (k, v) = line.split(' = ', 2)
+            if (now[k] != v) bad[k.split(' ')[0]] << (now[k] == null ? "${k} is gone" : "${k}: was ${v}, is ${now[k]}")
+        }
+        if (bad) {
+            throw new GradleException('This version would damage worlds that already exist:\n' + bad.collect { kind, what ->
+                "  - ${what.join('\n    ')}\n      ${advice[kind]}" }.join('\n') + '\nThen run: ./gradlew worldSafetyAccept   (WORLD_SAFETY.md explains each case)')
+        }
+    }
+}
+tasks.named('check') { dependsOn 'worldSafetyCheck' }

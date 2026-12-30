@@ -37,6 +37,18 @@ public class KStructure extends Structure {
         } else {
             m = KSites.get(seed, chunkX, chunkZ).model();
         }
+        if (!LocalTerrainProvider.inFarLookup() && com.github.xandergos.terraindiffusionmc.config.TerrainDiffusionConfig.kingdomGrounds()) {
+            // a city begun before an update stands where its grounds expect it, as it was planned then
+            var begun = OldKingdoms.centredNear(chunkX, chunkZ, context.heightAccessor().getMinY());
+            if (begun != null) {
+                int low = Math.max(context.heightAccessor().getMinY() + 1, begun.plaza() - 16), high = Math.min(context.heightAccessor().getMaxY() - 1, begun.plaza() + 136);
+                if (begun.city(low, high) != null) {
+                    return Optional.of(new GenerationStub(new BlockPos(begun.centreX(), begun.plaza(), begun.centreZ()), builder -> builder.addPiece(begun.city(low, high))));
+                }
+            } else if (m != null && KSites.kingdomAt(seed, m.cx - 8, m.cz - 8, 16, context.heightAccessor().getMinY()) == null) {
+                return Optional.empty();  // no grounds, no city: old land would cut this kingdom off
+            }
+        }
         if (m == null) return Optional.empty();
         KModel model = m;
         return Optional.of(new GenerationStub(new BlockPos(model.cx, model.f, model.cz), builder -> {

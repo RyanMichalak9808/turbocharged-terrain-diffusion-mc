@@ -298,7 +298,9 @@ String sha256Hex(byte[] fileBytes) {
     return hexBuilder.toString()
 }
 
+ext.ttdModelRevision = modelRepositoryRevision
 apply from: 'gradle/gpu-guardrail.gradle'
+apply from: 'gradle/world-safety.gradle'
 if (mc == '26.2') apply from: 'gradle/mc-26.2.gradle'
 
 // Compares the underlands ONNX graph (ONNX Runtime CPU provider) with the Java fallback, bit for bit.

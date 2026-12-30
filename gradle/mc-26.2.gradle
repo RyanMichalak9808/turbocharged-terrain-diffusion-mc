@@ -51,6 +51,8 @@ tasks.register('mergeMc262Sources', Sync) {
         }
     }
     from overlay
+    // Kept blueprints of earlier releases (tools/freeze-structure.py).
+    from('src/frozen/java')
     filteringCharset = 'UTF-8'
 }
 

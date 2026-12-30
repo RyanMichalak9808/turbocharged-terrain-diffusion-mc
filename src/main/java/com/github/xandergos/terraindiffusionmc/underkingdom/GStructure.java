@@ -38,10 +38,10 @@ public class GStructure extends Structure {
         if (!TerrainDiffusionConfig.kingdomGrounds() || LocalTerrainProvider.inFarLookup()) return Optional.empty();
         int x0 = context.chunkPos().getMinBlockX(), z0 = context.chunkPos().getMinBlockZ(), size = TILE * 16;
         int minY = context.heightAccessor().getMinY();
-        GPlan plan = KSites.groundsAt(context.seed(), x0, z0, size, minY);
+        var plan = KSites.kingdomAt(context.seed(), x0, z0, size, minY);
         if (plan == null) return Optional.empty();
-        int top = Math.min(context.heightAccessor().getMaxY() - 1, Math.max(plan.F + 140, plan.river == null ? 0 : GPlan.SEA + 40));
-        return Optional.of(new GenerationStub(new BlockPos(x0 + size / 2, plan.F, z0 + size / 2), builder ->
-                builder.addPiece(new GPiece(plan, new BoundingBox(x0, minY + 1, z0, x0 + size - 1, top, z0 + size - 1)))));
+        int top = Math.min(context.heightAccessor().getMaxY() - 1, plan.top());
+        return Optional.of(new GenerationStub(new BlockPos(x0 + size / 2, plan.plaza(), z0 + size / 2), builder ->
+                builder.addPiece(plan.tile(new BoundingBox(x0, minY + 1, z0, x0 + size - 1, top, z0 + size - 1)))));
     }
 }

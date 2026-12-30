@@ -16,7 +16,7 @@ import java.util.function.IntBinaryOperator;
  *
  * <p>Local coordinates: {@code v} runs from the city toward the great gate, {@code u} to the right of it.</p>
  */
-final class GPlan {
+final class GPlan implements com.github.xandergos.terraindiffusionmc.continuity.BegunKingdom {
     static final int[] DX = {0, 1, 0, -1}, DZ = {-1, 0, 1, 0};
     /** Depth the plaza needs above the world floor for the forge and the dungeon. */
     static final int LOWER_DEPTH = 46;
@@ -53,13 +53,15 @@ final class GPlan {
     final GRiver river;
 
     final List<GPart> parts = new ArrayList<>();
+    /** The measured cavern the city stands in; null for a plan read from a tile saved before it was kept there. */
+    private KModel model;
     private final int salt;
     private IntBinaryOperator surface;
     private final Map<Long, Integer> roof = new ConcurrentHashMap<>();
     private final List<double[]> pads = new ArrayList<>();
     final List<double[]> roads = new ArrayList<>();
 
-    GPlan(int cx, int cz, int F, int Rc, int gate, int minY, int boxX, int boxZ, int cityBox, long seed, IntBinaryOperator surface) {
+    GPlan(int cx, int cz, int F, int Rc, int gate, int minY, int boxX, int boxZ, int cityBox, long seed, IntBinaryOperator surface, int[] savedRiver) {
         this.boxX = boxX;
         this.boxZ = boxZ;
         this.cityBox = cityBox;
@@ -81,22 +83,33 @@ final class GPlan {
             forgeFloor = deep ? -62 : -(avail - 3 - levelHeight);
         } else forgeFloor = levels = levelHeight = 0;
         quarryFloor = Math.max(-104, -avail);
-        river = GRiver.find(this);
+        river = savedRiver == null ? GRiver.find(this) : GRiver.load(this, savedRiver);
         layout();
     }
 
     static GPlan of(KGen g, int gate, int minY, IntBinaryOperator surface) {
-        return new GPlan(g.cx, g.cz, g.F, g.Rc, gate, minY, g.m.cx, g.m.cz, KPiece.boxRadius(g.m), g.seed, surface);
+        GPlan p = new GPlan(g.cx, g.cz, g.F, g.Rc, gate, minY, g.m.cx, g.m.cz, KPiece.boxRadius(g.m), g.seed, surface, null);
+        p.model = g.m;
+        return p;
     }
 
     void save(CompoundTag t) {
         t.putIntArray("plan", new int[]{cx, cz, F, Rc, gate, minY, boxX, boxZ, cityBox});
         t.putLong("seed", seed);
+        t.putIntArray("river", GRiver.save(river));
+        if (model != null) {
+            // whichever tile an update leaves behind, the city can still be built as it was planned
+            CompoundTag m = new CompoundTag();
+            model.save(m);
+            t.put("city", m);
+        }
     }
 
     static GPlan load(CompoundTag t, IntBinaryOperator surface) {
         int[] p = t.getIntArray("plan").orElse(new int[9]);
-        return new GPlan(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], t.getLongOr("seed", 0L), surface);
+        GPlan plan = new GPlan(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], t.getLongOr("seed", 0L), surface, t.getIntArray("river").orElse(null));
+        plan.model = t.getCompound("city").map(KModel::load).orElse(null);
+        return plan;
     }
 
     long key() {
@@ -143,8 +156,55 @@ final class GPlan {
 
     // ---- layout ----
 
+    @Override
+    public int centreX() {
+        return cx;
+    }
+
+    @Override
+    public int centreZ() {
+        return cz;
+    }
+
+    @Override
+    public int worldFloor() {
+        return minY;
+    }
+
+    @Override
+    public int plaza() {
+        return F;
+    }
+
+    @Override
+    public int top() {
+        return Math.max(F + 140, river == null ? 0 : SEA + 40);
+    }
+
+    @Override
+    public GPiece tile(net.minecraft.world.level.levelgen.structure.BoundingBox box) {
+        return new GPiece(this, box);
+    }
+
+    @Override
+    public KPiece city(int minY, int maxY) {
+        return model == null ? null : new KPiece(model, seed, minY, maxY, this.minY);
+    }
+
+    @Override
+    public int roofUnder(int x0, int z0, int size) {
+        int high = Integer.MIN_VALUE;
+        for (int x = x0; x <= x0 + size; x += 4) for (int z = z0; z <= z0 + size; z += 4) {
+            if (Math.hypot(x - cx, z - cz) <= Rc + 8) high = Math.max(high, F + KDome.TOP + 6);
+            else if (inside(x, z) > -4) high = Math.max(high, roof(x, z));
+            else for (GPart part : parts) if (part.near(x, z, 6)) return Integer.MAX_VALUE;
+        }
+        return high;
+    }
+
     /** Whether anything of this kingdom reaches into an area. */
-    boolean reaches(int x0, int z0, int size) {
+    @Override
+    public boolean reaches(int x0, int z0, int size) {
         for (int x = x0; x <= x0 + size; x += 8) for (int z = z0; z <= z0 + size; z += 8) if (inside(x, z) > -14) return true;
         for (GPart p : parts) if (p.touches(x0, z0, x0 + size - 1, z0 + size - 1)) return true;
         return false;

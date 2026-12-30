@@ -13,7 +13,7 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 
 /** One 8 by 8 chunk tile of a Great Kingdom. It only stores the numbers the plan is made from. */
-public class GPiece extends StructurePiece {
+public class GPiece extends StructurePiece implements com.github.xandergos.terraindiffusionmc.continuity.BegunKingdom.Tile {
     private final GPlan plan;
 
     GPiece(GPlan plan, BoundingBox box) {
@@ -26,6 +26,11 @@ public class GPiece extends StructurePiece {
         super(KRegistry.GROUNDS_PIECE, tag);
         this.plan = GGround.shared(GPlan.load(tag, TerrainColumns::surfaceY));
         this.setOrientation(null);
+    }
+
+    @Override
+    public GPlan kingdom() {
+        return plan;
     }
 
     GPlan plan() {

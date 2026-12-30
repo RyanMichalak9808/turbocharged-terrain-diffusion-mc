@@ -34,6 +34,9 @@ final class GRiver {
     /** Where the river leaves the island, local coordinates. */
     int seaU, seaV;
 
+    /** For every fourth block along the river whether rock is wanted there; kept with the plan, see {@link #save}. */
+    private java.util.BitSet risen;
+
     private GRiver(int side, int step) {
         this.side = side;
         this.step = step;
@@ -50,11 +53,38 @@ final class GRiver {
         return null;
     }
 
+    /**
+     * What the river took from the terrain, so that a kingdom half built keeps the same river in a later version, and
+     * loading one never has to ask for terrain.
+     */
+    static int[] save(GRiver r) {
+        if (r == null) return new int[]{0};
+        long[] bits = r.risen == null ? new long[0] : r.risen.toLongArray();
+        int[] out = new int[2 + 2 * bits.length];
+        out[0] = r.side;
+        out[1] = r.step;
+        for (int i = 0; i < bits.length; i++) {
+            out[2 + 2 * i] = (int) bits[i];
+            out[3 + 2 * i] = (int) (bits[i] >>> 32);
+        }
+        return out;
+    }
+
+    static GRiver load(GPlan p, int[] saved) {
+        if (saved.length < 2) return null;
+        GRiver r = new GRiver(saved[0], saved[1]);
+        r.trace(p);
+        long[] bits = new long[(saved.length - 2) / 2];
+        for (int i = 0; i < bits.length; i++) bits[i] = saved[2 + 2 * i] & 0xFFFFFFFFL | (long) saved[3 + 2 * i] << 32;
+        r.risen = java.util.BitSet.valueOf(bits);
+        return r;
+    }
+
     int level(Run r, int t) {
         return r.y + Math.max(0, Math.min(r.drops, Math.floorDiv(t - REST, step) + 1));
     }
 
-    private boolean plot(GPlan p) {
+    private void trace(GPlan p) {
         int top = GPlan.SEA - p.F, y = -1, u = side * MOUTH_U, v = LINE_V, k = 0;
         // upstream: right, toward +v, left, back, and round again (mirrored on the other side)
         int[] dirs = {side > 0 ? 1 : 3, 0, side > 0 ? 3 : 1, 2};
@@ -71,7 +101,11 @@ final class GRiver {
         }
         seaU = u;
         seaV = v;
-        if (Math.hypot(u, v) > GPlan.REACH - 24) return false;
+    }
+
+    private boolean plot(GPlan p) {
+        trace(p);
+        if (Math.hypot(seaU, seaV) > GPlan.REACH - 24) return false;
         // open water in front of the cave and round the island
         Run r = runs.getLast();
         for (int t = r.len - 24; t <= r.len + 16; t += 8) for (int o = -16; o <= 16; o += 16) {
@@ -200,9 +234,14 @@ final class GRiver {
         int u0 = 9999, v0 = 9999, u1 = -9999, v1 = -9999;
         Run last = runs.getLast();
         int peak = REST + last.drops * step + 6;
+        boolean ask = risen == null;
+        java.util.BitSet up = ask ? new java.util.BitSet() : risen;
+        int at = -1;
         for (Run r : runs) for (int t = 0; t <= (r == last ? r.len - 24 : r.len); t += 4) {
             int u = r.u(t), v = r.v(t), y = level(r, t) + p.F;
-            if (y + 14 < p.surface(p.x(u, v), p.z(u, v)) - 2) continue;
+            at++;
+            if (ask) up.set(at, y + 14 >= p.surface(p.x(u, v), p.z(u, v)) - 2);
+            if (!up.get(at)) continue;
             boolean mount = r == last && t > peak - 26;
             spots.add(new double[]{u, v, y + (mount ? 17 : 14), mount ? 34 : 19, mount ? Math.abs(t - peak) : 0});
             u0 = Math.min(u0, u - 38);
@@ -210,6 +249,7 @@ final class GRiver {
             u1 = Math.max(u1, u + 38);
             v1 = Math.max(v1, v + 38);
         }
+        risen = up;
         for (int u = u0; u <= u1; u += 32) for (int v = v0; v <= v1; v += 32) {
             int a = u, b = v;
             p.add(GPart.local(p, "island", 0, 0, 0, a, b, a + 31, b + 31, false, c -> rock(c, spots, a, b)));
