@@ -15,17 +15,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Links the bridge to Voxy and to the server tick. Once a second it checks whether a Voxy instance is
+ * Links the bridge to Voxy and to the server tick. It checks whether a Voxy instance is
  * running in this JVM (Voxy creates one when the local player joins a world) and, if so, hands the
  * overworld players' positions to {@link VoxyLodFeeder}, which queues LOD columns around them.
  */
 final class VoxyHooks {
     private static final Logger LOG = LoggerFactory.getLogger("TTD-Voxy");
-    private static final int TICK_INTERVAL = 20;
-
     private static volatile VoxyLodFeeder feeder;
     private static volatile boolean voxySeen;
-    private static int tick;
 
     private VoxyHooks() {
     }
@@ -48,7 +45,6 @@ final class VoxyHooks {
     }
 
     private static void onTick(MinecraftServer server) {
-        if (++tick % TICK_INTERVAL != 0) return;
         ServerLevel overworld = server.overworld();
         if (overworld == null) return;
         if (!VoxyLodFeeder.voxyRunning()) {

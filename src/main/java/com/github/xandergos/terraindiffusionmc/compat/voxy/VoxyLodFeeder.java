@@ -63,8 +63,10 @@ final class VoxyLodFeeder {
     private static final int SURFACE_DEPTH = 4;
     /** Extra stone under the lowest surface of a column, so cliff faces and shores have no gaps. */
     private static final int BAND_MARGIN = 8;
-    /** Back off when Voxy's own ingest queue holds this many sections. */
-    private static final int VOXY_QUEUE_LIMIT = 1024;
+    /** Back off when Voxy's own ingest queue holds this many sections, so real chunks don't wait behind LODs. */
+    private static final int VOXY_QUEUE_LIMIT = 512;
+    /** A finished walk looks again for columns that could not be built, at most this often (ticks). */
+    private static final int RETRY_TICKS = 200;
     private static final int MAX_SUBMIT_PER_TICK = 48;
     /** A player who moved this many columns (32 blocks each) starts a new ring walk. */
     private static final int RECENTER_COLUMNS = 4;
@@ -99,6 +101,9 @@ final class VoxyLodFeeder {
     private final AtomicInteger consecutiveFailures = new AtomicInteger();
     private volatile String stoppedReason;
     private volatile int lastRing;
+    private int lastInnerRing;
+    /** Set when a column went back to unplanned, so finished walks know to look again. */
+    private volatile boolean unbuilt;
     private volatile boolean seedWarned;
 
     VoxyLodFeeder(ServerLevel level) {
@@ -124,6 +129,7 @@ final class VoxyLodFeeder {
     private static final class Cursor {
         final int cx, cz;
         int ring, idx;
+        int finishedTicks;
         boolean seen;
 
         Cursor(int cx, int cz, int ring) {
@@ -133,11 +139,19 @@ final class VoxyLodFeeder {
         }
     }
 
-    /** Called about once a second on the server thread with the overworld players' block positions. */
+    /**
+     * Called every tick on the server thread with the overworld players' block positions. Only a few
+     * columns are in flight at a time, so this has to come round often: a flying player leaves tens
+     * of columns behind per second, and the nearest ones should be next.
+     */
     void tick(List<long[]> playerBlocks, int viewDistanceChunks) {
         if (closed) return;
         int innerRing = Math.max(1, (viewDistanceChunks + 2) / 2);
         if (innerRing > outerRing) return;
+        if (innerRing != lastInnerRing) {
+            lastInnerRing = innerRing;
+            cursors.clear();
+        }
 
         for (Cursor c : cursors) c.seen = false;
         for (long[] p : playerBlocks) {
@@ -150,7 +164,7 @@ final class VoxyLodFeeder {
                 }
             }
             if (match == null) {
-                match = new Cursor(cx, cz, innerRing);
+                match = new Cursor(cx, cz, firstRing(innerRing));
                 cursors.add(match);
             }
             match.seen = true;
@@ -180,8 +194,11 @@ final class VoxyLodFeeder {
 
     /** Next unplanned column of a cursor's ring walk, or Long.MIN_VALUE when the walk is complete. */
     private long nextColumn(Cursor c, int innerRing) {
-        if (c.ring < innerRing) {
-            c.ring = innerRing;
+        if (c.ring > outerRing) {
+            if (++c.finishedTicks < RETRY_TICKS || !unbuilt) return Long.MIN_VALUE;
+            unbuilt = false;
+            c.finishedTicks = 0;
+            c.ring = firstRing(innerRing);
             c.idx = 0;
         }
         while (c.ring <= outerRing) {
@@ -201,6 +218,8 @@ final class VoxyLodFeeder {
                 case 2 -> { dx = r - off; dz = r; }
                 default -> { dx = -r; dz = r - off; }
             }
+            // The game loads a circle of chunks, not a square, so the corners belong to this feeder.
+            if (dx * dx + dz * dz < innerRing * innerRing) continue;
             long key = pack(c.cx + dx, c.cz + dz);
             boolean fresh;
             synchronized (planned) {
@@ -214,6 +233,11 @@ final class VoxyLodFeeder {
         return Long.MIN_VALUE;
     }
 
+    /** The first square ring with a corner outside the circle of {@code innerRing} columns. */
+    private static int firstRing(int innerRing) {
+        return Math.max(1, (int) Math.floor(innerRing / Math.sqrt(2)));
+    }
+
     private static long pack(int x, int z) {
         return ((long) x << 32) | (z & 0xffffffffL);
     }
@@ -222,6 +246,7 @@ final class VoxyLodFeeder {
         synchronized (planned) {
             planned.remove(key);
         }
+        unbuilt = true;
     }
 
     private final class Job implements Runnable {
