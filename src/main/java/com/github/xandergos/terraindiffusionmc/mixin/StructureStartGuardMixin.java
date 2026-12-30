@@ -19,8 +19,9 @@ public abstract class StructureStartGuardMixin {
     @Shadow
     public abstract BiomeSource getBiomeSource();
 
+    // by name only: 26.3 passes a climate sampler that 26.2 does not
     @ModifyExpressionValue(method = "tryGenerateStructure", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/level/levelgen/structure/Structure;generate(Lnet/minecraft/core/Holder;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/world/level/biome/BiomeSource;Lnet/minecraft/world/level/biome/Climate$Sampler;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;JLnet/minecraft/world/level/ChunkPos;ILnet/minecraft/world/level/LevelHeightAccessor;Ljava/util/function/Predicate;)Lnet/minecraft/world/level/levelgen/structure/StructureStart;"))
+            target = "Lnet/minecraft/world/level/levelgen/structure/Structure;generate"))
     private StructureStart terrainDiffusion$notCutInHalf(StructureStart start) {
         if (!start.isValid() || !(getBiomeSource() instanceof TerrainDiffusionBiomeSource)) return start;
         WorldHistory history = WorldHistory.current();
