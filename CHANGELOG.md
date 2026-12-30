@@ -1,8 +1,8 @@
-# Changelog: Turbocharged Terrain Diffusion 3.26.7 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.26.8 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
-> **Beta.** Built and tested on a headless CPU-only server. It has not yet been played on a real GPU or with a full client. Please start a **new world**. Do not open 2.2.0 worlds with it.
+> **Beta.** Built and tested on a headless CPU-only server. It has not yet been played on a real GPU or with a full client. **You can update a world you already have**: from 3.26.8 on, every update keeps the land that is there and fits new land to it. Make a backup first, as always. Do not open 2.2.0 worlds with it.
 
 ## Requirements
 - Minecraft **26.3** or **26.2** (the same jar works on both), Fabric Loader **0.20.1+**, Fabric API, **Java 25**
@@ -11,9 +11,19 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer; Terralith, Biomes O' Plenty, Repurposed Structures, Dungeons and Taverns, Incendium, Nullscape (see 3.17.0 and 3.23.0)
 
 ## Downloads
-In `releases/3.26.7/26.2-26.3/` on master, one jar per build (CUDA, CPU, Windows) for both Minecraft versions. The CUDA and CPU jars are split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.26.7-cuda-jar.bat` (NVIDIA) or `get-3.26.7-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.26.7-jars.sh`, then check the jar against `SHA256SUMS-3.26.7.txt`.
+In `releases/3.26.8/26.2-26.3/` on master, one jar per build (CUDA, CPU, Windows) for both Minecraft versions. The CUDA and CPU jars are split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.26.8-cuda-jar.bat` (NVIDIA) or `get-3.26.8-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.26.8-jars.sh`, then check the jar against `SHA256SUMS-3.26.8.txt`.
+
+## 3.26.8 – Common Ground
+For worlds you already have, and for every update from now on. Nothing to set up: update the jar and open the world.
+- **Land that exists is never changed, and new land lines up with it.** When an update (or a terrain setting, or a biome mod) changes how land is made, the mod compares the edge of your old land with the new terrain. Where they differ, new land starts at the old height and turns into its own over 112 blocks, and the old biomes run on a little way with an uneven border. Where nothing changed, nothing is touched.
+- **No more structures cut in half by an update.** A building from any mod that would reach into land made before the update, where its other part could never appear, is not placed there.
+- **An Underkingdom at the edge of the land you generated is finished as it was begun**, from the plan saved in the old part. A new one is not started where old land would cut it off.
+- Works for normal worlds and for worlds packed with Intercooler, on servers and in single player. The first start after an update reads which chunks exist, not the chunks themselves.
+- **Fixed: a server could freeze for minutes** when it loaded a chunk at an Underkingdom made after this update, because the way of the underground river was searched for again. It is now saved with the kingdom. Kingdoms from before still search once.
+- Known limit: caves are not fitted. If an update changes how caves are made, a tunnel can end at the edge of old land.
+- For developers: the build stops when a change would damage existing worlds, and says what to do. See WORLD_SAFETY.md.
 
 ## 3.26.7 – No Gaps Behind
 Works in worlds you already have.

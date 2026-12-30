@@ -4,7 +4,7 @@
 
 Turbocharged Terrain Diffusion (TTD) is a Fabric mod built on [Terrain Diffusion](https://github.com/xandergos/terrain-diffusion) by xandergos, research accepted to SIGGRAPH 2026. Instead of noise, a diffusion model trained on real elevation data draws the land: continents, mountain ranges, valleys, coastlines and islands that look like real places. TTD takes that terrain and builds a full world around it.
 
-> **Beta.** Start a **new world** and **back up** anything you care about. Much of this version has been tested on a server but not yet in long play sessions. Please report bugs.
+> **Beta.** Updates keep the worlds you already have: existing land stays as it is, and new land is fitted to it. Still, **back up** anything you care about. Much of this version has been tested on a server but not yet in long play sessions. Please report bugs.
 
 ---
 
