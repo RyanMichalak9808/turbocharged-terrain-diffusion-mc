@@ -25,8 +25,8 @@ import java.util.Optional;
 import java.util.Properties;
 import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.TimeUnit;
 
 /**
  * Keeps a world whole when the mod that made it is updated. Land that is already there is never touched by Minecraft;
@@ -43,13 +43,13 @@ import java.util.concurrent.TimeUnit;
  */
 public final class WorldHistory {
     static final Logger LOG = LoggerFactory.getLogger("TTD-World-History");
-    private static final int READ_SECONDS = 60;
 
     private static volatile @Nullable WorldHistory current;
 
     final ServerLevel level;
     final WorldHistoryState state;
     final TerrainDiffusionBiomeSource biomes;
+    private final SavedChunks saved;
     /** Chunks read this session; the part of a chunk anyone asks for is worked out by the reader. */
     private final Map<Long, CompletableFuture<Optional<Seen>>> seen = new ConcurrentHashMap<>();
 
@@ -61,6 +61,7 @@ public final class WorldHistory {
         this.level = level;
         this.state = state;
         this.biomes = biomes;
+        this.saved = new SavedChunks(level);
     }
 
     public static @Nullable WorldHistory current() {
@@ -80,6 +81,15 @@ public final class WorldHistory {
             WorldHistoryState st = level.getDataStorage().computeIfAbsent(WorldHistoryState.TYPE);
             String mods = hash(mods(false)), terrain = hash(terrain());
             boolean newMods = !mods.equals(st.mods), newTerrain = !terrain.equals(st.terrain);
+            if (!newTerrain && st.format < WorldHistoryState.FORMAT) {
+                // 3.26.8 could take old chunks for unfinished when reading them took too long, and saved that.
+                newTerrain = !st.terrainLand.isEmpty();
+                if (newTerrain) LOG.info("The edge of older land is measured again: 3.26.8 may have missed parts of it");
+            }
+            if (st.format != WorldHistoryState.FORMAT) {
+                st.format = WorldHistoryState.FORMAT;
+                st.setDirty();
+            }
             if (newMods || newTerrain) {
                 long t0 = System.nanoTime();
                 Path folder = DimensionType.getStorageFolder(level.dimension(), level.getServer().getWorldPath(LevelResource.ROOT)).resolve("region");
@@ -153,21 +163,19 @@ public final class WorldHistory {
 
     // ---- reading old chunks ----
 
-    /** Asks the storage for a chunk as it was saved. Never loads it into the world and never waits for the server thread. */
+    /** Asks the storage for a chunk as it was saved. Never loads it into the world and never waits for the server
+     *  thread or a chunk worker. Fails, instead of coming back empty, when the chunk may be there but cannot be had now. */
     CompletableFuture<Optional<OldChunk>> read(int chunkX, int chunkZ) {
-        return level.getChunkSource().chunkMap.read(new ChunkPos(chunkX, chunkZ)).orTimeout(READ_SECONDS, TimeUnit.SECONDS)
-                .handle((tag, e) -> {
-                    if (e != null) {
-                        LOG.warn("Old chunk {},{} could not be read: {}", chunkX, chunkZ, e.toString());
-                        return Optional.empty();
-                    }
-                    return tag.map(OldChunk::new);
-                });
+        return saved.read(chunkX, chunkZ).thenApply(tag -> tag.map(OldChunk::new));
     }
 
     CompletableFuture<Optional<Seen>> look(int chunkX, int chunkZ) {
         if (seen.size() > 200_000) seen.clear();
-        return seen.computeIfAbsent(ChunkPos.pack(chunkX, chunkZ), k -> read(chunkX, chunkZ).thenApply(c -> c.map(chunk -> {
+        long key = ChunkPos.pack(chunkX, chunkZ);
+        var known = seen.get(key);
+        // one that could not be had is asked for again
+        if (known != null && known.isCompletedExceptionally()) seen.remove(key, known);
+        return seen.computeIfAbsent(key, k -> read(chunkX, chunkZ).thenApply(c -> c.map(chunk -> {
             Map<String, CompoundTag> starts = new LinkedHashMap<>();
             CompoundTag all = chunk.structureStarts();
             for (String id : all.keySet()) if (id.startsWith("terrain-diffusion-mc:underkingdom")) starts.put(id, all.getCompoundOrEmpty(id).copy());
@@ -198,7 +206,15 @@ public final class WorldHistory {
         for (int x = box.minX() >> 4; x <= box.maxX() >> 4; x++) for (int z = box.minZ() >> 4; z <= box.maxZ() >> 4; z++) {
             if (hadChunk(x, z)) asked.add(look(x, z));
         }
-        for (var f : asked) if (f.join().map(Seen::structures).orElse(false)) return true;
+        for (var f : asked) {
+            try {
+                if (f.join().map(Seen::structures).orElse(false)) return true;
+            } catch (CompletionException e) {
+                // Better one structure fewer than one cut in half.
+                LOG.warn("Not known whether a new structure would reach into old land, so it is left out: {}", e.getCause().getMessage());
+                return true;
+            }
+        }
         return false;
     }
 

@@ -29,13 +29,18 @@ final class WorldHistoryState extends SavedData {
             Codec.STRING.optionalFieldOf("terrain", "").forGetter(s -> s.terrain),
             LAND.optionalFieldOf("structure_land", Map.of()).forGetter(s -> new HashMap<>(s.structureLand)),
             LAND.optionalFieldOf("terrain_land", Map.of()).forGetter(s -> new HashMap<>(s.terrainLand)),
-            SEAMS.optionalFieldOf("seams", Map.of()).forGetter(s -> new HashMap<>(s.seams))
+            SEAMS.optionalFieldOf("seams", Map.of()).forGetter(s -> new HashMap<>(s.seams)),
+            Codec.INT.optionalFieldOf("format", 0).forGetter(s -> s.format)
     ).apply(i, WorldHistoryState::new));
+
+    /** Raised when what an earlier version saved here can no longer be trusted. 1: 3.26.9. */
+    static final int FORMAT = 1;
 
     static final SavedDataType<WorldHistoryState> TYPE = new SavedDataType<>(
             Identifier.fromNamespaceAndPath(TerrainDiffusionMc.MOD_ID, "world_history"),
             WorldHistoryState::new, CODEC, DataFixTypes.LEVEL);
 
+    volatile int format;
     /** Every loaded mod and its version, as a hash; empty for a world this record does not know yet. */
     volatile String mods = "";
     /** The terrain generator and the settings that shape it, as a hash. */
@@ -51,7 +56,8 @@ final class WorldHistoryState extends SavedData {
     }
 
     private WorldHistoryState(String mods, String terrain, Map<String, long[]> structureLand,
-                              Map<String, long[]> terrainLand, Map<String, int[]> seams) {
+                              Map<String, long[]> terrainLand, Map<String, int[]> seams, int format) {
+        this.format = format;
         this.mods = mods;
         this.terrain = terrain;
         this.structureLand.putAll(structureLand);

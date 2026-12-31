@@ -72,7 +72,13 @@ final class OldKingdoms {
     }
 
     private static void look(WorldHistory h, int tx, int tz) {
-        CompoundTag start = h.oldStart(tx * GStructure.TILE, tz * GStructure.TILE, TILE);
+        CompoundTag start;
+        try {
+            start = h.oldStart(tx * GStructure.TILE, tz * GStructure.TILE, TILE);
+        } catch (java.util.concurrent.CompletionException e) {
+            LOG.warn("Could not look for a kingdom in old land yet: {}", e.getCause().getMessage());
+            return;  // asked again the next time
+        }
         CompoundTag tag = start == null ? null : start.getListOrEmpty("Children").getCompound(0).orElse(null);
         if (tag != null) {
             int[] plan = tag.getIntArray("plan").orElse(new int[0]);

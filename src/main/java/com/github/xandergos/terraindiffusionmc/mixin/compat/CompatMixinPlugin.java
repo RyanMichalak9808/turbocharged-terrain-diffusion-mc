@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 import java.util.List;
 import java.util.Set;
 
-/** Applies the mixins into other mods only when that mod is installed. */
+/** Applies the mixins into other mods only when that mod is installed, and those that another mod replaces only without it. */
 public final class CompatMixinPlugin implements IMixinConfigPlugin {
     @Override
     public void onLoad(String mixinPackage) {
@@ -22,7 +22,9 @@ public final class CompatMixinPlugin implements IMixinConfigPlugin {
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         String name = mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1);
-        String mod = name.startsWith("NaturesCompass") ? "naturescompass"
+        // Intercooler keeps its own, locked list of region files.
+        if (name.equals("RegionFileStorageLockMixin")) return !FabricLoader.getInstance().isModLoaded("intercooler");
+        String mod = name.startsWith("C2me") ? "c2me" : name.startsWith("NaturesCompass") ? "naturescompass"
                 : name.startsWith("ExplorersCompass") ? "explorerscompass" : null;
         return mod != null && FabricLoader.getInstance().isModLoaded(mod);
     }

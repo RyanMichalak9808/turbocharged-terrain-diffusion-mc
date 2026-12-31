@@ -11,6 +11,7 @@
     "GateExplosionMixin",
     "GatePistonMixin",
     "GuestStructureMixin",
+    "IOWorkerAccessor",
     "KingdomGrowthMixin",
     "KingdomPoolsMixin",
     "LevelChunkSectionAccessor",

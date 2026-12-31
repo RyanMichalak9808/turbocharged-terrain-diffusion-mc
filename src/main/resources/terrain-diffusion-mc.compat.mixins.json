@@ -5,9 +5,11 @@
   "compatibilityLevel": "JAVA_21",
   "plugin": "com.github.xandergos.terraindiffusionmc.mixin.compat.CompatMixinPlugin",
   "mixins": [
+    "C2meStorageThreadMixin",
     "ExplorersCompassBaseMixin",
     "ExplorersCompassWorkerMixin",
-    "NaturesCompassWorkerMixin"
+    "NaturesCompassWorkerMixin",
+    "RegionFileStorageLockMixin"
   ],
   "injectors": {
     "defaultRequire": 0

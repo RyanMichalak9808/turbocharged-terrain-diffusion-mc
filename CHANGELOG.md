@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.26.8 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.26.9 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,9 +11,15 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer; Terralith, Biomes O' Plenty, Repurposed Structures, Dungeons and Taverns, Incendium, Nullscape (see 3.17.0 and 3.23.0)
 
 ## Downloads
-In `releases/3.26.8/26.2-26.3/` on master, one jar per build (CUDA, CPU, Windows) for both Minecraft versions. The CUDA and CPU jars are split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.26.8-cuda-jar.bat` (NVIDIA) or `get-3.26.8-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.26.8-jars.sh`, then check the jar against `SHA256SUMS-3.26.8.txt`.
+In `releases/3.26.9/26.2-26.3/` on master, one jar per build (CUDA, CPU, Windows) for both Minecraft versions. The CUDA and CPU jars are split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.26.9-cuda-jar.bat` (NVIDIA) or `get-3.26.9-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.26.9-jars.sh`, then check the jar against `SHA256SUMS-3.26.9.txt`.
+
+## 3.26.9 – Clear Road
+For worlds you already have. Nothing to set up.
+- **Fixed: pregeneration could hang at the edge of land made before an update**, with `still waiting for region` and `Old chunk ... could not be read: TimeoutException` in the log, on graphics card and processor alike. To fit new land to old, 3.26.8 read old chunks in a way that needed a free chunk worker, while every chunk worker was waiting for that same land (C2ME made this likely). Old chunks are now read on threads of their own.
+- **An old chunk that cannot be read in time is no longer taken for unfinished.** 3.26.8 saved that mistake with the world, so on the first start the edge of the older land is measured once more. Land you have is not changed.
+- Does not depend on which storage or chunk mods are installed; checked with C2ME and Intercooler together.
 
 ## 3.26.8 – Common Ground
 For worlds you already have, and for every update from now on. Nothing to set up: update the jar and open the world.
