@@ -1,3 +1,0 @@
-5bafa781fb943e7cd3bd372f8f945254edf04ba6dfdf0d61114c82005f5c8a55  terrain-diffusion-mc-3.26.5-cpu+26.2-26.3.jar
-2cfa1c777a914c33f261548407e9ff6adf1ff926df07637df8e7093b40b78b66  terrain-diffusion-mc-3.26.5-cuda+26.2-26.3.jar
-c2ac19098f09149b5ac82e19eefaa10648f3e61c8c52fda4acc3f66a2e9dd295  terrain-diffusion-mc-3.26.5-windows+26.2-26.3.jar
