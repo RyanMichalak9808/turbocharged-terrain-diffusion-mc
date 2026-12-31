@@ -59,7 +59,7 @@ final class Rules {
                                     && Math.abs(s.height(s.away(i, d + 4, 200)) - s.height(i)) <= (shaped ? 50 : 30),
                             s.min(i, 64) >= 0)),
             new Rule("Rivendell", "forested gorge with cliffs", true,
-                    List.of("cliffs on both sides", "forest", "room on the gorge floor", "dry land"),
+                    List.of("cliffs on both sides", "forest without snow", "room on the gorge floor", "dry land"),
                     (s, i, d, shaped) -> bits(
                             Math.min(s.max(s.away(i, d + 2, 88), 24), s.max(s.away(i, d - 2, 88), 24)) - s.height(i) >= (shaped ? 28 : 50),
                             s.share(Kind.FOREST, i, 128) >= (shaped ? 0.3f : 0.6f),

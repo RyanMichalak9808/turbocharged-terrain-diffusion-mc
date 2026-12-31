@@ -28,7 +28,7 @@ final class Shape {
         return switch (k) {
             case SEA, OPEN_SEA -> h < 0;
             case WARM_SEA -> b >= 41 && b <= 43;
-            case FOREST -> b >= 8 && b <= 16 || b == 21 || b >= 23 && b <= 25 || b == 30 || b == 31 || b == 37;
+            case FOREST -> b >= 8 && b <= 15 || b == 21 || b >= 23 && b <= 25 || b == 30 || b == 37; // no snowy woods
             case GREEN -> b == 1 || b == 2 || b >= 8 && b <= 15 || b == 29 || b == 30;
             case SNOWY -> b == 3 || b == 4 || b == 16 || b >= 31 && b <= 34 || b == 39 || b == 48 || b == 49 || b == 51;
             case BEACH -> b == 40 || b == 51;
