@@ -1,13 +1,13 @@
 @echo off
 setlocal
-rem Downloads (if needed) the parts of the 3.26.8 -cuda jar for Minecraft 26.2-26.3, joins them and checks the result.
+rem Downloads (if needed) the parts of the 3.26.8 -cpu jar for Minecraft 26.2-26.3, joins them and checks the result.
 rem Double-click this file. The finished jar appears next to it.
 cd /d "%~dp0"
-set "JAR=terrain-diffusion-mc-3.26.8-cuda+26.2-26.3.jar"
-set "URL=https://raw.githubusercontent.com/RyanMichalak9808/terrain-diffusion-mc/master/releases/3.26.8/26.2-26.3/cuda/terrain-diffusion-mc-3.26.8-cuda%%2B26.2-26.3.jar"
-set "SHA=6c9ae1746c65f5404dfa5ccc29b7f9d60ab35797521ab8d8795c9455cbcdabf5"
+set "JAR=terrain-diffusion-mc-3.26.8-cpu+26.2-26.3.jar"
+set "URL=https://raw.githubusercontent.com/RyanMichalak9808/terrain-diffusion-mc/master/releases/archived%%20releases/3.26.8/26.2-26.3/cpu/terrain-diffusion-mc-3.26.8-cpu%%2B26.2-26.3.jar"
+set "SHA=463875cabcc13a8d1f811e6842ce0831c47026b1dc384cafdc8f0adec40121b7"
 
-for %%P in (part0 part1 part2 part3) do (
+for %%P in (part0 part1) do (
   if not exist "%JAR%.%%P" (
     echo Downloading %JAR%.%%P ...
     curl -L --fail -o "%JAR%.%%P" "%URL%.%%P" || goto :fail
@@ -15,7 +15,7 @@ for %%P in (part0 part1 part2 part3) do (
 )
 
 echo Joining parts...
-copy /b /y "%JAR%.part0"+"%JAR%.part1"+"%JAR%.part2"+"%JAR%.part3" "%JAR%" >nul || goto :fail
+copy /b /y "%JAR%.part0"+"%JAR%.part1" "%JAR%" >nul || goto :fail
 
 echo Checking file...
 certutil -hashfile "%JAR%" SHA256 | findstr /i "%SHA%" >nul || (
