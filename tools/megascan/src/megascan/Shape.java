@@ -5,7 +5,7 @@ import java.util.Map;
 
 /** Answers questions about the land around a cell. All distances are in blocks; a "box" reaches that far to every side. */
 final class Shape {
-    enum Kind {SEA, WARM_SEA, FOREST, GREEN, SNOWY, BEACH}
+    enum Kind {SEA, OPEN_SEA, WARM_SEA, FOREST, GREEN, SNOWY, BEACH}
 
     private static final int[][] DIRS = {{1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}, {0, -1}, {1, -1}};
     static final int DIRECTIONS = 8;
@@ -14,6 +14,9 @@ final class Shape {
     final int n;
     private final Map<Integer, short[]> highest = new HashMap<>(), lowest = new HashMap<>();
     private final Map<Kind, int[]> sums = new HashMap<>();
+    /** Water this many cells big (about 500 x 500 blocks) is sea; ponds and marsh pools below sea level are not. */
+    private static final int SEA_CELLS = 4000;
+    private boolean[] openSea;
     private long[] heightSum;
 
     Shape(Terrain t) {
@@ -23,13 +26,36 @@ final class Shape {
 
     static boolean is(Kind k, int b, int h) {
         return switch (k) {
-            case SEA -> h < 0;
+            case SEA, OPEN_SEA -> h < 0;
             case WARM_SEA -> b >= 41 && b <= 43;
             case FOREST -> b >= 8 && b <= 16 || b == 21 || b >= 23 && b <= 25 || b == 30 || b == 31 || b == 37;
             case GREEN -> b == 1 || b == 2 || b >= 8 && b <= 15 || b == 29 || b == 30;
             case SNOWY -> b == 3 || b == 4 || b == 16 || b >= 31 && b <= 34 || b == 39 || b == 48 || b == 49 || b == 51;
             case BEACH -> b == 40 || b == 51;
         };
+    }
+
+    private boolean[] openSea() {
+        if (openSea != null) return openSea;
+        openSea = new boolean[n * n];
+        boolean[] seen = new boolean[n * n];
+        int[] queue = new int[n * n];
+        for (int start = 0; start < n * n; start++) {
+            if (seen[start] || t.h[start] >= 0) continue;
+            int head = 0, tail = 0;
+            queue[tail++] = start;
+            seen[start] = true;
+            while (head < tail) {
+                int i = queue[head++], x = i % n;
+                for (int j : new int[]{x > 0 ? i - 1 : i, x < n - 1 ? i + 1 : i, i >= n ? i - n : i, i < n * (n - 1) ? i + n : i}) {
+                    if (seen[j] || t.h[j] >= 0) continue;
+                    seen[j] = true;
+                    queue[tail++] = j;
+                }
+            }
+            if (tail >= SEA_CELLS) for (int k = 0; k < tail; k++) openSea[queue[k]] = true;
+        }
+        return openSea;
     }
 
     int height(int i) {
@@ -92,7 +118,7 @@ final class Shape {
             int[] sum = new int[(n + 1) * (n + 1)];
             for (int z = 0; z < n; z++)
                 for (int x = 0, row = 0; x < n; x++) {
-                    if (is(k, t.biome[z * n + x], t.h[z * n + x])) row++;
+                    if (is(k, t.biome[z * n + x], t.h[z * n + x]) && (k != Kind.OPEN_SEA || openSea()[z * n + x])) row++;
                     sum[(z + 1) * (n + 1) + x + 1] = sum[z * (n + 1) + x + 1] + row;
                 }
             return sum;

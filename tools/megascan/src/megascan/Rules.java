@@ -35,7 +35,7 @@ final class Rules {
                     (s, i, d, shaped) -> bits(
                             s.share(Kind.SEA, i, 176) <= (shaped ? 0.03f : 0f),
                             s.range(i, 176) <= (shaped ? 40 : 16),
-                            s.max(i, 1000) - s.height(i) >= (shaped ? 80 : 120))),
+                            s.max(i, 1000) - s.height(i) >= (shaped ? 110 : 150))),
             new Rule("Atlantis", "floor of a deep, warm ocean", false,
                     List.of("deep water", "warm water", "level sea floor", "far from shore"),
                     (s, i, d, shaped) -> bits(
@@ -46,7 +46,7 @@ final class Rules {
             new Rule("Minas Tirith", "foot of a big mountain, facing wide plains", true,
                     List.of("big mountain behind it", "wide plains in front", "ground gentle enough for the city", "dry land"),
                     (s, i, d, shaped) -> bits(
-                            s.max(s.away(i, d + 4, 280), 160) - s.height(i) >= (shaped ? 100 : 150),
+                            s.max(s.away(i, d + 4, 280), 160) - s.height(i) >= (shaped ? 120 : 150),
                             plains(s, i, d, shaped),
                             s.range(i, 64) <= (shaped ? 90 : 50),
                             s.min(i, 128) >= 0)),
@@ -74,7 +74,7 @@ final class Rules {
             new Rule("Cair Paravel", "cliff on the coast, above a beach", true,
                     List.of("cliff above the sea", "level ground on top", "beach nearby", "not frozen"),
                     (s, i, d, shaped) -> bits(
-                            s.min(s.away(i, d, shaped ? 144 : 104), 32) < 0 && s.min(i, 40) >= (shaped ? 10 : 25),
+                            s.share(Kind.OPEN_SEA, s.away(i, d, shaped ? 144 : 104), 32) >= 0.5f && s.min(i, 40) >= (shaped ? 10 : 25),
                             s.range(i, 40) <= (shaped ? 40 : 16),
                             s.share(Kind.BEACH, i, shaped ? 400 : 250) > 0,
                             s.share(Kind.SNOWY, i, 64) <= 0.1f)),
@@ -95,7 +95,7 @@ final class Rules {
                     List.of("cliff for the gate", "tall mountain behind it", "level ground before the gate", "dry land"),
                     (s, i, d, shaped) -> bits(
                             s.height(s.away(i, d + 4, 72)) - s.height(i) >= (shaped ? 35 : 60),
-                            s.max(s.away(i, d + 4, 300), 160) - s.height(i) >= (shaped ? 90 : 150),
+                            s.max(s.away(i, d + 4, 300), 160) - s.height(i) >= (shaped ? 110 : 150),
                             s.range(s.away(i, d, 24), 24) <= (shaped ? 30 : 12),
                             s.min(i, 64) >= 0)));
 

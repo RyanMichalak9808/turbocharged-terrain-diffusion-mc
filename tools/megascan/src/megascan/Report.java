@@ -57,24 +57,19 @@ final class Report {
     private void check(Rules.Rule rule, Tally tally, Shape s, Scan.Square square, int m, int end) {
         int all = rule.all(), wishes = rule.wishes().size();
         boolean[] seen = new boolean[all + 1];
-        List<Spot> natural = new ArrayList<>(), shaped = new ArrayList<>();
+        // 0 = no, 1 = with shaped ground, 2 = as it is
+        byte[] fits = new byte[s.n * s.n];
         for (int z = m; z < end; z += STEP) {
             for (int x = m; x < end; x += STEP) {
                 int i = z * s.n + x;
-                boolean fitsShaped = false, fitsNatural = false;
-                for (int d = 0; d < (rule.faces() ? Shape.DIRECTIONS : 1) && !fitsNatural; d++) {
+                for (int d = 0; d < (rule.faces() ? Shape.DIRECTIONS : 1) && fits[i] < 2; d++) {
                     int got = rule.test().at(s, i, d, true);
                     seen[got] = true;
-                    if (got != all) continue;
-                    fitsShaped = true;
-                    fitsNatural = rule.test().at(s, i, d, false) == all;
+                    if (got == all) fits[i] = (byte) (rule.test().at(s, i, d, false) == all ? 2 : 1);
                 }
-                if (!fitsShaped) continue;
-                Spot spot = new Spot(square.seed(), s.t.x0 + x * Terrain.CELL + 4, s.height(i) + 63, s.t.z0 + z * Terrain.CELL + 4, fitsNatural);
-                if (fitsNatural) addApart(natural, spot);
-                addApart(shaped, spot);
             }
         }
+        List<Spot> natural = spots(fits, 2, s, square), shaped = spots(fits, 1, s, square);
         if (!natural.isEmpty()) tally.naturalAreas++;
         if (!shaped.isEmpty()) tally.shapedAreas++;
         tally.naturalSpots += natural.size();
@@ -86,13 +81,34 @@ final class Report {
         for (Spot spot : shaped) if (natural.stream().noneMatch(o -> near(o, spot))) tally.spots.add(spot);
     }
 
-    private static boolean near(Spot a, Spot b) {
-        return a.seed == b.seed && Math.hypot(a.x - b.x, a.z - b.z) < APART;
+    /** One spot per place, in the middle of the land that fits rather than at its edge. */
+    private static List<Spot> spots(byte[] fits, int least, Shape s, Scan.Square square) {
+        int n = s.n, w = n + 1, r = 6;
+        int[] sum = new int[w * w];
+        List<int[]> found = new ArrayList<>();
+        for (int z = 0; z < n; z++)
+            for (int x = 0, row = 0; x < n; x++) {
+                if (fits[z * n + x] >= least) {
+                    row++;
+                    found.add(new int[]{z * n + x, 0});
+                }
+                sum[(z + 1) * w + x + 1] = sum[z * w + x + 1] + row;
+            }
+        for (int[] f : found) {
+            int z0 = Math.max(0, f[0] / n - r), z1 = Math.min(n, f[0] / n + r + 1), x0 = Math.max(0, f[0] % n - r), x1 = Math.min(n, f[0] % n + r + 1);
+            f[1] = sum[z1 * w + x1] - sum[z0 * w + x1] - sum[z1 * w + x0] + sum[z0 * w + x0];
+        }
+        found.sort((a, b) -> b[1] - a[1]);
+        List<Spot> out = new ArrayList<>();
+        for (int[] f : found) {
+            Spot spot = new Spot(square.seed(), s.t.x0 + f[0] % n * Terrain.CELL + 4, s.height(f[0]) + 63, s.t.z0 + f[0] / n * Terrain.CELL + 4, fits[f[0]] == 2);
+            if (out.stream().noneMatch(o -> near(o, spot))) out.add(spot);
+        }
+        return out;
     }
 
-    private static void addApart(List<Spot> list, Spot spot) {
-        for (Spot o : list) if (near(o, spot)) return;
-        list.add(spot);
+    private static boolean near(Spot a, Spot b) {
+        return a.seed == b.seed && Math.hypot(a.x - b.x, a.z - b.z) < APART;
     }
 
     private void count(int b, int h) {
@@ -217,7 +233,7 @@ final class Report {
                 + "<p>\"Fits as it is\" needs no change to the land. \"With shaped ground\" lets the builder level the site, raise a cliff or carve a valley. "
                 + (world ? "Spots closer than 800 blocks to each other count as one.</p>"
                 : "The small range under a chance is where the true number should lie (95% sure); more areas make it narrower. \"Within 10,000 blocks\" is the careful "
-                + "guess (the low end of that range) for at least one spot that far to each side of 0,0. Checks look at the surface only; caves are not part of this.</p>")
+                + "guess (the low end of that range) for at least one spot that far to each side of 0,0, if the land there varies like random areas do. Checks look at the surface only; caves are not part of this.</p>")
                 + "<h2>" + (world ? "Where to look" : "Examples to look at") + "</h2>" + (world ? "" : "<p>Make a world with the seed and scale " + scale + " to see the spot.</p>") + spots
                 + (world ? "" : "<h2>What each wish costs</h2><p>The chance (with shaped ground) if one wish is dropped.</p>" + wishes)
                 + "<h2>What the land is made of</h2><p>" + heights + "</p><table>" + ground + "</table></html>";
