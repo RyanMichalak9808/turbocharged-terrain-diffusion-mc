@@ -815,6 +815,26 @@ public final class TerrainDiffusionConfig {
         return Math.max(0, Math.min(100000, readInt("kingdoms.min_distance", 800)));
     }
 
+    /** Guards at the gates, walls and streets of an Underkingdom, and the Fallen King in its tombs (3.27.0). */
+    public static boolean kingdomGuards() {
+        return readBoolean("kingdoms.guards", true);
+    }
+
+    /** At low health the Fallen King curses whoever hurt him most, and only another player can finish him. Always off while one player is online alone in single player. */
+    public static boolean kingsCurse() {
+        return readBoolean("kingdoms.kings_curse", true);
+    }
+
+    /** Ironspire (3.27.0): a black tower in a ring wall on level ground near mountains. */
+    public static boolean ironspireEnabled() {
+        return readBoolean("ironspire.enabled", true);
+    }
+
+    /** No Ironspire closer than this to 0,0 (blocks). */
+    public static int ironspireMinDistance() {
+        return Math.max(0, Math.min(100000, readInt("ironspire.min_distance", 1500)));
+    }
+
     public static boolean passesEnabled() {
         return readBoolean("passes.enabled", true);
     }

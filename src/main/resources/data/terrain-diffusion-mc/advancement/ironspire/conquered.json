@@ -1,0 +1,22 @@
+{
+  "parent": "terrain-diffusion-mc:ironspire/sorcerer",
+  "display": {
+    "icon": {
+      "id": "minecraft:elytra"
+    },
+    "title": "A Tower of Your Own",
+    "description": "Conquer Ironspire: no army, no sorcerer",
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 500
+  }
+}

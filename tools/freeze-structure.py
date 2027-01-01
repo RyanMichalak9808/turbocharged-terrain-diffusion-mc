@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Keeps the released blueprint of a structure for worlds that already have one half built.
 
-Usage: tools/freeze-structure.py <name>        name as in gradle/world-safety.lock: underkingdom, harbor, pass, shaft
+Usage: tools/freeze-structure.py <name>        name as in gradle/world-safety.lock: underkingdom, harbor, pass, shaft, ironspire
 
 A Terrain Diffusion structure saves only the numbers its plan is made from; today's code turns them into blocks whenever
 another chunk of it is generated. So before a changed blueprint is released, the released one is kept:
@@ -17,8 +17,8 @@ import hashlib, pathlib, re, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BASE = "src/main/java/com/github/xandergos/terraindiffusionmc"
-PACKAGE = {"underkingdom": "underkingdom", "harbor": "ocean/harbor", "pass": "pass", "shaft": "shaft"}
-REGISTRY = {"underkingdom": "KRegistry", "harbor": "HarborRegistry", "pass": "PassRegistry", "shaft": "ShaftRegistry"}
+PACKAGE = {"underkingdom": "underkingdom", "harbor": "ocean/harbor", "pass": "pass", "shaft": "shaft", "ironspire": "ironspire"}
+REGISTRY = {"underkingdom": "KRegistry", "harbor": "HarborRegistry", "pass": "PassRegistry", "shaft": "ShaftRegistry", "ironspire": "SRegistry"}
 LOCK = "gradle/world-safety.lock"
 PIECE = re.compile(r"(\w+) = Registry\.register\(BuiltInRegistries\.STRUCTURE_PIECE,\s*"
                    r"(Identifier\.fromNamespaceAndPath\([\w.]+,\s*\"([a-z0-9_]+)\"\)),\s*(\([\w.]+\))?\s*(\w+)::new\)")

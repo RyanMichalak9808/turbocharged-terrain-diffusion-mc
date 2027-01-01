@@ -1,5 +1,6 @@
 package com.github.xandergos.terraindiffusionmc.mixin;
 
+import com.github.xandergos.terraindiffusionmc.ironspire.SWar;
 import com.github.xandergos.terraindiffusionmc.underkingdom.KGuard;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -13,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.List;
 
-/** An explosion leaves the drawbridge and the portcullises of a kingdom's great gate whole. */
+/** An explosion leaves the drawbridge and the portcullises of a kingdom's great gate whole, and the tower of an Ironspire too. */
 @Mixin(ServerExplosion.class)
 public abstract class GateExplosionMixin {
     @Shadow
@@ -23,6 +24,6 @@ public abstract class GateExplosionMixin {
     @Inject(method = "calculateExplodedPositions", at = @At("RETURN"))
     private void terrainDiffusion$spareGate(CallbackInfoReturnable<List<BlockPos>> cir) {
         List<BlockPos> hit = cir.getReturnValue();
-        if (!hit.isEmpty()) hit.removeIf(pos -> KGuard.holds(this.level, pos, this.level.getBlockState(pos)));
+        if (!hit.isEmpty()) hit.removeIf(pos -> SWar.holds(this.level, pos) || KGuard.holds(this.level, pos, this.level.getBlockState(pos)));
     }
 }

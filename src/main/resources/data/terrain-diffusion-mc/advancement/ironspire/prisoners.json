@@ -1,0 +1,22 @@
+{
+  "parent": "terrain-diffusion-mc:ironspire/gate",
+  "display": {
+    "icon": {
+      "id": "minecraft:lever"
+    },
+    "title": "Open the Cells",
+    "description": "Free the prisoners below the tower",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 25
+  }
+}

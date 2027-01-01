@@ -258,6 +258,15 @@ public final class SettingsCatalog {
                 "How many of the eight royal suits, each with its weapon, one player may claim in each Underkingdom. 0 keeps them all in the vault.");
         intSetting("kingdoms.min_distance", CAVES, "Underkingdom distance from spawn", Applies.NEW_CHUNKS, 0, 100000,
                 "No Underkingdom within this many blocks of 0,0, so a new world loads as quickly as before.");
+        bool("kingdoms.guards", CAVES, "Underkingdom guards", Applies.NOW,
+                "Gate wardens, wall archers, soldiers and patrols that leave visitors alone until somebody hits one of them, robs a chest in front of them or enters the vault. The Fallen King waits in the royal tombs.");
+        bool("kingdoms.kings_curse", CAVES, "The King's Curse", Applies.NOW,
+                "When the Fallen King is nearly dead he curses whoever hurt him most, and only another player can land the final hit. Always off in single player without guests.");
+        bool("ironspire.enabled", OCEANS, "Ironspire", Applies.NEW_CHUNKS,
+                "A black tower in a round wall on level ground near mountains, with forges below it, an army to beat and a sorcerer at the top. About one every 5,000 blocks. "
+                        + "/locate structure terrain-diffusion-mc:ironspire finds one.");
+        intSetting("ironspire.min_distance", OCEANS, "Ironspire distance from spawn", Applies.NEW_CHUNKS, 0, 100000,
+                "No Ironspire within this many blocks of 0,0.");
         bool("passes.enabled", OCEANS, "Mountain pass gatehouses", Applies.NEW_CHUNKS,
                 "A fortified gate with two towers and a curtain wall across mountain saddles, found with /locate structure terrain-diffusion-mc:pass_gatehouse.");
         intSetting("passes.min_distance", OCEANS, "Gatehouse distance from spawn", Applies.NEW_CHUNKS, 0, 100000,

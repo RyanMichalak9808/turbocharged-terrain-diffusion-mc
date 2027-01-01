@@ -56,11 +56,12 @@ tasks.named('processResources') {
 // Structures whose saved pieces hold only the numbers the plan is made from. Chunks of one that is half built when the mod
 // is updated are finished by today's code, so changed code means a visible cut unless the old copy is kept.
 def blueprints = [
-        underkingdom: ['underkingdom'], harbor: ['ocean/harbor'], pass: ['pass'], shaft: ['shaft'],
+        underkingdom: ['underkingdom'], harbor: ['ocean/harbor'], pass: ['pass'], shaft: ['shaft'], ironspire: ['ironspire'],
 ]
 // Sites and drivers may change: they only decide where something new goes, or run no part of a building.
 def notBlueprint = ['KSites', 'OldKingdoms', 'KStructure', 'GStructure', 'KPreview', 'GPreview', 'KSampler', 'KClaims', 'KLegend',
-                    'HarborSites', 'HarborStructure', 'PassSites', 'PassStructure', 'ShaftTowerStructure', 'ShaftCommands', 'ShaftEncounters', 'ShaftState']
+                    'HarborSites', 'HarborStructure', 'PassSites', 'PassStructure', 'ShaftTowerStructure', 'ShaftCommands', 'ShaftEncounters', 'ShaftState', 'KWatch', 'KFallen',
+                    'SSites', 'SPlacement', 'SStructure', 'STiles', 'SPreview', 'SHold', 'SWar', 'SSorcerer', 'SKeys']
 
 def released = {
     def lines = new TreeMap<String, String>()

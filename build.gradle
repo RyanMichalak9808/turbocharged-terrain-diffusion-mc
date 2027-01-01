@@ -322,6 +322,15 @@ task underkingdomPreview(type: JavaExec, dependsOn: compileJava) {
     if (project.hasProperty('kArgs')) args project.property('kArgs').split(' ')
 }
 
+// Ironspire without a game: walks every floor and staircase in all four directions and prints what is wrong.
+// ./gradlew ironspirePreview -PuseCpu=true [-PsArgs="<outDir for pictures>"]
+task ironspirePreview(type: JavaExec, dependsOn: compileJava) {
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.github.xandergos.terraindiffusionmc.ironspire.SPreview'
+    jvmArgs '-Xmx4g'
+    if (project.hasProperty('sArgs')) args project.property('sArgs').split(' ')
+}
+
 // Headless Voxy tests (-PwithVoxy=true): a dedicated server has no LWJGL, which Voxy's storage code
 // needs (the client ships it), so add LWJGL core to the dev server's classpath only.
 if (withVoxy) {

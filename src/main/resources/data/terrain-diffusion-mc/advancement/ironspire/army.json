@@ -1,0 +1,22 @@
+{
+  "parent": "terrain-diffusion-mc:ironspire/gate",
+  "display": {
+    "icon": {
+      "id": "minecraft:iron_sword"
+    },
+    "title": "Nobody Left to March",
+    "description": "Defeat the whole army of Ironspire",
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 200
+  }
+}

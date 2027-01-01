@@ -1,0 +1,11 @@
+{
+  "placement": {
+    "type": "terrain-diffusion-mc:level_ground"
+  },
+  "structures": [
+    {
+      "structure": "terrain-diffusion-mc:ironspire",
+      "weight": 1
+    }
+  ]
+}
