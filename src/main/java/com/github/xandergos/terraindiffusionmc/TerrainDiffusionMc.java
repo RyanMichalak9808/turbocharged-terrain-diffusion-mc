@@ -66,6 +66,7 @@ public class TerrainDiffusionMc implements ModInitializer {
         com.github.xandergos.terraindiffusionmc.underkingdom.KFallen.register();
         com.github.xandergos.terraindiffusionmc.ironspire.SRegistry.register();
 
+        com.github.xandergos.terraindiffusionmc.telemetry.GpuProfile.start();
         ModelAssetManager.ensureAssetsReady();
         PipelineModels.load();
         com.github.xandergos.terraindiffusionmc.compat.dh.DistantHorizonsBridge.init();

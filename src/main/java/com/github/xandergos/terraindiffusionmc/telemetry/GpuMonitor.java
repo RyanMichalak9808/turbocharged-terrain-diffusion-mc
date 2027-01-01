@@ -26,6 +26,11 @@ public final class GpuMonitor {
     private static final Logger LOG = LoggerFactory.getLogger("TTD-Telemetry");
     private static final long MIN_REFRESH_NANOS = 5_000_000_000L;
 
+    static final String[] LOCATIONS = {
+            "nvidia-smi",
+            "C:\\Windows\\System32\\nvidia-smi.exe",
+            "C:\\Program Files\\NVIDIA Corporation\\NVSMI\\nvidia-smi.exe"};
+
     private static final AtomicBoolean running = new AtomicBoolean();
     private static volatile boolean unavailable;
     private static volatile String latest;
@@ -79,10 +84,7 @@ public final class GpuMonitor {
 
     private static String query() {
         int device = TerrainDiffusionConfig.twinScrollDeviceId();
-        String[] candidates = command != null ? new String[]{command} : new String[]{
-                "nvidia-smi",
-                "C:\\Windows\\System32\\nvidia-smi.exe",
-                "C:\\Program Files\\NVIDIA Corporation\\NVSMI\\nvidia-smi.exe"};
+        String[] candidates = command != null ? new String[]{command} : LOCATIONS;
         for (String exe : candidates) {
             if (exe.contains("\\") && !new File(exe).isFile()) continue;
             try {

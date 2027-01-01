@@ -68,6 +68,7 @@ Only follow one of these if the signature, contract, config key or data format o
 
 ## No need to reread
 - `pipeline/FastNoiseLite`, `EDMScheduler`, `LaplacianUtils`, `SyntheticMapFactory`, `explorer/Colormaps`, `infinitetensor/`: fixed maths, ported once.
+- `telemetry/GpuProfile`: which NVIDIA card, and so which libraries and models. Detection only so far.
 - `pipeline/OnnxModel`, `libs/`, `CUDA_INSTALL.md`: locked, the build fails if they change.
 - `biome/` and `pipeline/BiomeClassifier`: the older rule engine. It still runs for the explorer map and for worlds from before 3.11, but new biome rules go in `biomev2/`.
 - `releases/`: gigabytes of jars. Leave it out of every search.
