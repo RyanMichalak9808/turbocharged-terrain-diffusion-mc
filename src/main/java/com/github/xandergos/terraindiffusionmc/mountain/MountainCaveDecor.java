@@ -99,7 +99,7 @@ public final class MountainCaveDecor {
         // Own random stream, so nothing else in the chunk changes when these are turned off.
         RandomSource random = RandomSource.create(MountainCaves.Rng.mix(worldSeed ^ 0x6361_7665L ^ (cx * 341873128712L) ^ (cz * 132897987541L)));
         if (caves != null) accents(level, chunk, near, random, cx, cz, low, high - 10);
-        if (finds > 0 && random.nextDouble() < CaveFinds.CHANCE * finds * (home != null ? 2.5 : 1)) {
+        if (finds > 0 && random.nextDouble() < CaveFinds.CHANCE * finds * (home != null ? 2.5 : 1) && !com.github.xandergos.terraindiffusionmc.ironspire.SSites.around(cx >> 4, cz >> 4)) {
             CaveFinds.tryPlace(level, chunk, random, cx, cz, low, high - 10);
         }
     }

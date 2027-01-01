@@ -57,7 +57,7 @@ public final class UnderlandsDecorator {
             // Cheapest test first (3.16.12): most chunks never roll for scaffolding, so they skip the
             // tower check entirely. The roll is made on a copy of the stream, and tryBuild gets a fresh
             // one with the same seed, so it sees exactly the draws it always did.
-            if (CaveScaffolding.wouldTry(RandomSource.create(scaffoldSeed), scaffolding) && !nearShaftTower(level, chunk)) {
+            if (CaveScaffolding.wouldTry(RandomSource.create(scaffoldSeed), scaffolding) && !nearShaftTower(level, chunk) && !com.github.xandergos.terraindiffusionmc.ironspire.SSites.around(cx >> 4, cz >> 4)) {
                 CaveScaffolding.tryBuild(level, layout, RandomSource.create(scaffoldSeed), cx, cz, scaffolding);
             }
         }

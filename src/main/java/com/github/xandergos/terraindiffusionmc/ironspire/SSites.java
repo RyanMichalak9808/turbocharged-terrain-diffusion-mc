@@ -169,6 +169,11 @@ public final class SSites {
         return null;
     }
 
+    /** Whether a chunk lies in or right beside a begun Ironspire, where cave finds would end up in its halls. */
+    public static boolean around(int chunkX, int chunkZ) {
+        return near(chunkX * 16 + 8, chunkZ * 16 + 8, SPlan.REACH + 24) != null;
+    }
+
     /** Whether trees and other tall growth stay away from a place. */
     public static boolean bare(net.minecraft.world.level.WorldGenLevel level, int x, int z) {
         // one that a player plants grows like anywhere else
