@@ -9,6 +9,7 @@ Fabric mod for Minecraft 26.2 and 26.3, Java 25, no mappings. Version: `mod_vers
 - Cave kernel, ONNX against Java: `./gradlew underlandsKernelCheck -PuseCpu=true`. Kingdom: `./gradlew underkingdomPreview`.
 - Release: `python3 tools/package-release.py`, then `tools/check-merged-jar.py`.
 - `releases/` is huge: leave it out of searches and worktrees.
+- Colab T4 (`google-colab-cli`): run `colab sessions` before starting a runtime and reuse one that is running. Always `colab stop -s <name>` when a run ends, also after a failure, then check `colab sessions` is empty.
 
 ## Checks in every build
 - `gradle/gpu-guardrail.gradle`: hashes of `libs/`, `OnnxModel.java`, `CUDA_INSTALL.md`.
