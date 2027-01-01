@@ -14,12 +14,8 @@ Fabric mod for Minecraft 26.2 and 26.3, Java 25, no mappings. Version: `mod_vers
 - `gradle/gpu-guardrail.gradle`: hashes of `libs/`, `OnnxModel.java`, `CUDA_INSTALL.md`.
 - `gradle/world-safety.gradle`: structure blueprints, heights, names, kingdom grid. What to do when it stops: `WORLD_SAFETY.md`.
 
-## Code map (`src/main/java/com/github/xandergos/terraindiffusionmc/`)
-- `pipeline/`: diffusion model, terrain tiles (`LocalTerrainProvider`). `twinscroll/`: ONNX sessions.
-- `underlands/`: Turbine v3 block fill, caves, ores. `mountain/`, `shaft/`: cave rooms, mineshaft towers. `biomev2/`: biomes, surface, erosion. `ocean/`, `pass/`: seas, harbors, gatehouses.
-- `underkingdom/`: K* = city, G* = grounds. `overboost/`: mega-structures, trails, vaults.
-- `continuity/`: old worlds after an update. `world/`: per-world options. `compat/`: other mods, `compat/mc/McCompat.java` = version differences.
-- `config/SettingsCatalog.java`: every setting must be listed here.
+## Where things are
+Read `CODE_MAP.md` first: which files to open for which change, key couplings, and what not to reread.
 
 ## Traps
 - On a worldgen worker, never ask `ServerLevel` for chunks or structures, and never wait for `ChunkMap.read`: both deadlock. Use the region, or `continuity/SavedChunks`.
