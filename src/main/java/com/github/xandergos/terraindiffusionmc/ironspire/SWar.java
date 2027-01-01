@@ -255,7 +255,7 @@ public final class SWar {
         level.playSound(null, at, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 2f, 0.6f);
         level.playSound(null, at, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 2f, 0.8f);
         for (ServerPlayer pl : players) if (pl.distanceToSqr(Vec3.atCenterOf(at)) < 48 * 48)
-            pl.sendSystemMessage(Component.literal(STower.NAMES[l] + " is cleared. ").withStyle(ChatFormatting.GOLD)
+            pl.sendSystemMessage(Component.literal("Cleared: " + STower.NAMES[l] + ". ").withStyle(ChatFormatting.GOLD)
                     .append(Component.literal(l < SPlan.LEVELS - 1 ? "The chest opens, and so does the way up." : "Something stirs at the throne.").withStyle(ChatFormatting.GRAY)));
     }
 

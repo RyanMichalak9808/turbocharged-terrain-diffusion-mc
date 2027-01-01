@@ -348,7 +348,9 @@ public final class KFallen {
         for (UUID id : f.hurt.keySet()) if (!have.contains(id.toString())) owed.putBoolean(id.toString(), true);
         notes.put("owed", owed);
         Garrison.changed(f.level);
-        say(fighters(f.level, f.p), "The Fallen King is dust. Long may he rest.", ChatFormatting.GOLD);
+        List<ServerPlayer> in = fighters(f.level, f.p);
+        say(in, "The Fallen King is dust. Long may he rest.", ChatFormatting.GOLD);
+        for (ServerPlayer pl : in) HINTED.put(pl.getUUID(), f.level.getServer().overworld().getGameTime() + 6000);
         leave(f);
         FIGHTS.remove(f.id);
         owed(f.level.getServer());

@@ -66,7 +66,9 @@ public final class McCompat {
         return structures.startsForStructure(pos, s -> true);
     }
 
+    /** For rules of play only. Never waits for a chunk: one that is not there yet holds nobody. */
     public static StructureStart structureWithPieceAt(StructureManager structures, BlockPos pos, Structure structure) {
+        if (!((com.github.xandergos.terraindiffusionmc.mixin.StructureManagerAccessor) structures).terrainDiffusion$level().hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) return null;
         return structures.getStructureWithPieceAt(pos, structure);
     }
 

@@ -15,6 +15,29 @@ In `releases/3.26.9/26.2-26.3/` on master, one jar per build (CUDA, CPU, Windows
 - Windows: run `get-3.26.9-cuda-jar.bat` (NVIDIA) or `get-3.26.9-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
 - Linux/macOS: `join-3.26.9-jars.sh`, then check the jar against `SHA256SUMS-3.26.9.txt`.
 
+## 3.27.0 – Ironspire
+For worlds you already have and for new ones. Nothing to set up, and players with a vanilla client see and fight all of it. Land and kingdoms you already have are not changed: an Ironspire only appears in land that has not been generated yet, and the guards also move into kingdoms from before.
+
+**Ironspire, a conquerable fortress**
+- A black tower of four fused pillars, about 160 blocks high with four horns, in the middle of a ring wall 330 blocks across. Inside the ring: a paved road to the gate, war tents, siege works, pits with lifts and smoke, and under the ground the forges, the cells and the breeding pits.
+- It stands on level ground near mountains, at most one in every 5,000 by 5,000 blocks and never closer than 1,500 blocks to 0,0. Find it with `/locate structure terrain-diffusion-mc:ironspire`.
+- **An army of 156** with fixed posts: wall, gate, grounds, caverns and tower. Who falls stays dead, also after a restart, and a bar shows how many are left. The last ten glow. Mounted patrols ride outside the wall and go after whoever they see.
+- **Ten levels in the tower.** The chest and the grille to the next level open only when the guards of a level are dead. The bell on every level takes you up, or down when you sneak, as far as you have come.
+- **The White Sorcerer** waits above the tenth level: wind, fire and lightning, tanks that have to die before he can be hurt, and a last stand on the open platform. More players make him stronger.
+- **Keys for everybody who wounded him:** a Spire Key that opens the treasury under the tower as often as you like, and a Treasure Key for one haul from its vault. His staff throws blasts of wind.
+- **Conquered** once both the army and the sorcerer are beaten: the patrols stop, the tower can be rebuilt, and its lowest bell takes you straight to the platform. Until then nobody can break the tower. The treasury stays sealed for good.
+- Free the prisoners in the caverns. Six advancements.
+- No trees, and no buildings of other mods, grow into it.
+
+**The Underkingdom has guards**
+- Wardens at the great gate, archers on the outer wall, soldiers and a captain in the military base, patrols on the avenue and in the villages, guards in the market, the gardens, the harbor and the forge, and assassins in their den. The royal guards and city golems that were there before belong to them.
+- **They leave you alone** until you hit one of them or a villager, rob an unopened chest where a guard can see it, or enter the royal vault without a key of your own. Then a bell rings and they are after you for five minutes, or until you die. Fallen guards are replaced after a while.
+- **The Fallen King** rises in the royal tombs when you lay a block of gold on the lectern before the first king. He calls bone guards and then puts out the lights. Nearly dead, he lays the **King's Curse** on whoever hurt him most: that player cannot finish him, so bring somebody. Alone in single player there is no curse. Everybody who hurt him gets, once, the **Crown of the Fallen King** (as strong as a netherite helmet, never breaks, sight in the dark below ground, haste for you and everybody near you, better prices, no trouble with the guards over chests, and one saved life every twenty minutes) and a Royal Key.
+
+**Settings** (in the settings menu and the config file): `ironspire.enabled`, `ironspire.min_distance`, `kingdoms.guards`, `kingdoms.kings_curse`.
+
+**Fixed:** the server could stop for minutes when somebody was teleported underground into land that was not generated yet.
+
 ## 3.26.9 – Clear Road
 For worlds you already have. Nothing to set up.
 - **Fixed: pregeneration could hang at the edge of land made before an update**, with `still waiting for region` and `Old chunk ... could not be read: TimeoutException` in the log, on graphics card and processor alike. To fit new land to old, 3.26.8 read old chunks in a way that needed a free chunk worker, while every chunk worker was waiting for that same land (C2ME made this likely). Old chunks are now read on threads of their own.

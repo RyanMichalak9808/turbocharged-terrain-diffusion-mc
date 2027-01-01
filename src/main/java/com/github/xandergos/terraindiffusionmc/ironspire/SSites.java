@@ -12,6 +12,7 @@ import com.github.xandergos.terraindiffusionmc.world.TerrainColumns;
 import com.github.xandergos.terraindiffusionmc.world.WorldScaleManager;
 import com.mojang.serialization.Codec;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -52,26 +53,46 @@ public final class SSites {
 
     /** One square: the spots, and the plan once somebody had to know. */
     private static final class Cell {
-        int[][] spots;
-        boolean known;
-        SPlan plan;
+        /** Held while the real terrain is looked at, which takes long; whoever only needs the spots does not wait for it. */
+        final Object search = new Object();
+        volatile int[][] spots;
+        volatile boolean known;
+        /** Somebody waits for the answer, so the background search stops and leaves it to them. */
+        volatile boolean urgent;
+        volatile SPlan plan;
     }
 
     private static final Map<Long, Cell> CELLS = new ConcurrentHashMap<>();
     private static final Map<Long, SPlan> BEGUN = new ConcurrentHashMap<>();
     private static final java.util.Set<Long> ASKED = ConcurrentHashMap.newKeySet();
-    private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "TTD-Ironspire-Index");
-        t.setDaemon(true);
-        t.setPriority(Thread.MIN_PRIORITY + 1);
-        return t;
-    });
+    /** The search can wait minutes for a quiet moment, so the drawing has a thread of its own. */
+    private static final ExecutorService WORKER = thread("TTD-Ironspire-Index"), DRAWER = thread("TTD-Ironspire-Drawing");
+
+    private static ExecutorService thread(String name) {
+        return Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, name);
+            t.setDaemon(true);
+            t.setPriority(Thread.MIN_PRIORITY + 1);
+            return t;
+        });
+    }
+
     private static volatile int floor, ceiling;
     private static volatile long worldSeed;
     private static volatile boolean bound;
     private static volatile boolean dirty;
 
-    /** The ones that were begun, saved with the world. */
+    private static final String SEARCHED = "searched";
+    /** Squares that were searched in an earlier session, as they were saved. */
+    private static volatile CompoundTag found = new CompoundTag();
+
+    /** What the result of a search depends on; with other rules every square is searched again. */
+    private static String rules() {
+        return TerrainDiffusionConfig.ironspireMinDistance() + "/" + WorldScaleManager.getHorizontalScale() + "/"
+                + FabricLoader.getInstance().getModContainer(TerrainDiffusionMc.MOD_ID).map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("");
+    }
+
+    /** The ones that were begun, and the squares that were searched, saved with the world. */
     static final class Begun extends SavedData {
         private static final Codec<Begun> CODEC = CompoundTag.CODEC.xmap(Begun::new, b -> {
             CompoundTag all = new CompoundTag();
@@ -80,6 +101,15 @@ public final class SSites {
                 p.save(t);
                 all.put(p.id(), t);
             });
+            CompoundTag cells = new CompoundTag();
+            CELLS.forEach((k, c) -> {
+                if (!c.known) return;
+                CompoundTag t = new CompoundTag();
+                if (c.plan != null) c.plan.save(t);
+                cells.put(Long.toString(k), t);
+            });
+            cells.putString("for", rules());
+            all.put(SEARCHED, cells);
             return all;
         });
         static final SavedDataType<Begun> TYPE = new SavedDataType<>(Identifier.fromNamespaceAndPath(TerrainDiffusionMc.MOD_ID, "ironspires"), Begun::new, CODEC, DataFixTypes.LEVEL);
@@ -88,7 +118,8 @@ public final class SSites {
         }
 
         private Begun(CompoundTag all) {
-            for (String k : all.keySet()) all.getCompound(k).map(SPlan::load).ifPresent(p -> BEGUN.put(cellOf(p.cx, p.cz), p));
+            for (String k : all.keySet()) if (!k.equals(SEARCHED)) all.getCompound(k).map(SPlan::load).ifPresent(p -> BEGUN.put(cellOf(p.cx, p.cz), p));
+            found = all.getCompoundOrEmpty(SEARCHED);
         }
     }
 
@@ -103,6 +134,7 @@ public final class SSites {
         CELLS.clear();
         ASKED.clear();
         BEGUN.clear();
+        found = new CompoundTag();
         dirty = false;
         worldSeed = level.getSeed();
         floor = level.getMinY();
@@ -148,9 +180,10 @@ public final class SSites {
         SPlan begun = BEGUN.get(key(a, b));
         if (begun != null) return begun.reaches(x0, z0, size) ? begun : null;
         if (!TerrainDiffusionConfig.ironspireEnabled()) return null;
-        Cell c = spots(seed, a, b);
+        Cell c = cell(a, b);
+        if (c.known) return c.plan != null && c.plan.reaches(x0, z0, size) ? c.plan : null;
         boolean close = false;
-        for (int[] s : c.spots) close |= Math.abs(mx - s[0]) <= SHIFT + SPlan.REACH + size / 2 && Math.abs(mz - s[1]) <= SHIFT + SPlan.REACH + size / 2;
+        for (int[] s : spots(seed, a, b).spots) close |= Math.abs(mx - s[0]) <= SHIFT + SPlan.REACH + size / 2 && Math.abs(mz - s[1]) <= SHIFT + SPlan.REACH + size / 2;
         if (!close) return null;
         SPlan p = plan(seed, a, b, minY, maxY);
         return p != null && p.reaches(x0, z0, size) ? p : null;
@@ -169,8 +202,8 @@ public final class SSites {
         SPlan begun = BEGUN.get(key(a, b));
         if (begun == null) {
             if (!bound || !TerrainDiffusionConfig.ironspireEnabled()) return false;
-            boolean close = false;
-            for (int[] s : spots(seed, a, b).spots) close |= Math.abs(chunkX * 16 - s[0]) <= SHIFT + 16 && Math.abs(chunkZ * 16 - s[1]) <= SHIFT + 16;
+            boolean close = cell(a, b).known;
+            if (!close) for (int[] s : spots(seed, a, b).spots) close |= Math.abs(chunkX * 16 - s[0]) <= SHIFT + 16 && Math.abs(chunkZ * 16 - s[1]) <= SHIFT + 16;
             if (!close) return false;
             begun = plan(seed, a, b, floor, ceiling);
         }
@@ -184,8 +217,7 @@ public final class SSites {
         SPlan p = BEGUN.get(key(a, b));
         if (p == null) {
             if (!TerrainDiffusionConfig.ironspireEnabled()) return none;
-            Cell c = CELLS.get(key(a, b));
-            if (LocalTerrainProvider.inFarLookup() && (c == null || !c.known) && System.nanoTime() - LocalTerrainProvider.farLookupOpenedNanos() > HarborPlanner.LOCATE_BUDGET_NANOS) return none;
+            if (LocalTerrainProvider.inFarLookup() && !cell(a, b).known && System.nanoTime() - LocalTerrainProvider.farLookupOpenedNanos() > HarborPlanner.LOCATE_BUDGET_NANOS) return none;
             p = HarborPlanner.exact(() -> plan(seed, a, b, floor, ceiling));
         }
         return p == null ? none : new ChunkPos(p.cx >> 4, p.cz >> 4);
@@ -204,9 +236,22 @@ public final class SSites {
 
     // ---- the search ----
 
+    private static Cell cell(int a, int b) {
+        return CELLS.computeIfAbsent(key(a, b), k -> {
+            Cell c = new Cell();
+            String name = Long.toString(k);
+            if (found.contains(name) && found.getStringOr("for", "").equals(rules())) {
+                CompoundTag t = found.getCompoundOrEmpty(name);
+                if (!t.isEmpty()) c.plan = SPlan.load(t);
+                c.known = true;
+            }
+            return c;
+        });
+    }
+
     private static Cell spots(long seed, int a, int b) {
-        Cell c = CELLS.computeIfAbsent(key(a, b), k -> new Cell());
-        synchronized (c) {
+        Cell c = cell(a, b);
+        if (c.spots == null) synchronized (c) {
             if (c.spots == null) {
                 try {
                     c.spots = coarse(seed, a, b);
@@ -220,16 +265,66 @@ public final class SSites {
     }
 
     private static @Nullable SPlan plan(long seed, int a, int b, int minY, int maxY) {
-        Cell c = spots(seed, a, b);
-        synchronized (c) {
-            if (!c.known) {
-                long t0 = System.nanoTime();
-                for (int[] s : c.spots) if ((c.plan = look(seed, s[0], s[1], minY, maxY)) != null) break;
-                c.known = true;
-                if (c.plan != null) LOG.info("Ironspire site at {},{} ground y {} ({} ms)", c.plan.cx, c.plan.cz, c.plan.G, (System.nanoTime() - t0) / 1_000_000);
-                if (c.plan != null && cut(c.plan)) c.plan = null;
-            }
+        Cell c = cell(a, b);
+        if (c.known) return c.plan;
+        c.urgent = true;
+        spots(seed, a, b);
+        synchronized (c.search) {
+            if (!c.known) search(c, seed, minY, maxY, false);
             return c.plan;
+        }
+    }
+
+    /** The same ahead of time, in the pauses between everything else that needs terrain. */
+    private static void ahead(long seed, int a, int b) {
+        Cell c = cell(a, b);
+        if (c.known || !rest(c)) return;
+        spots(seed, a, b);
+        search(c, seed, floor, ceiling, true);
+    }
+
+    private static boolean rest(Cell c) {
+        while (!c.urgent && !LocalTerrainProvider.quietFor(1500)) {
+            try {
+                Thread.sleep(200);
+            } catch (InterruptedException e) {
+                return false;
+            }
+        }
+        return !c.urgent;
+    }
+
+    private static void search(Cell c, long seed, int minY, int maxY, boolean ahead) {
+        long t0 = System.nanoTime();
+        Ground ground = new Ground(ahead ? c : null);
+        SPlan p = null;
+        for (int[] s : c.spots) if ((p = look(ground, seed, s[0], s[1], minY, maxY)) != null) break;
+        if (ground.stopped || c.known) return;
+        if (p != null) LOG.info("Ironspire site at {},{} ground y {} ({} ms)", p.cx, p.cz, p.G, (System.nanoTime() - t0) / 1_000_000);
+        c.plan = p != null && cut(p) ? null : p;
+        c.known = true;
+        dirty = true;
+    }
+
+    /** Heights of the land. The background search takes a rest before every tile and gives up when somebody else needs the answer. */
+    private static final class Ground {
+        final TerrainColumns.Cursor tiles = new TerrainColumns.Cursor();
+        final Cell ahead;
+        int lastX = Integer.MIN_VALUE, lastZ;
+        boolean stopped;
+
+        Ground(Cell ahead) {
+            this.ahead = ahead;
+        }
+
+        int at(int x, int z) {
+            if (stopped) return 0;
+            if (ahead != null && (x >> 8 != lastX || z >> 8 != lastZ)) {
+                lastX = x >> 8;
+                lastZ = z >> 8;
+                if (stopped = !rest(ahead)) return 0;
+            }
+            return tiles.surfaceY(x, z);
         }
     }
 
@@ -286,12 +381,11 @@ public final class SSites {
     }
 
     /** The most level place around a spot in the real terrain, or null. */
-    private static @Nullable SPlan look(long seed, int sx, int sz, int minY, int maxY) {
+    private static @Nullable SPlan look(Ground ground, long seed, int sx, int sz, int minY, int maxY) {
         int step = 16, half = (SHIFT + 1008) / step, n = 2 * half + 1, inner = (SHIFT + 176) / step;
-        TerrainColumns.Cursor ground = new TerrainColumns.Cursor();
         int[] h = new int[n * n];
         Arrays.fill(h, Integer.MIN_VALUE);
-        for (int i = half - inner; i <= half + inner; i++) for (int j = half - inner; j <= half + inner; j++) h[i * n + j] = ground.surfaceY(sx + (j - half) * step, sz + (i - half) * step);
+        for (int i = half - inner; i <= half + inner; i++) for (int j = half - inner; j <= half + inner; j++) h[i * n + j] = ground.at(sx + (j - half) * step, sz + (i - half) * step);
         int R = 176 / step;
         int[] best = null;
         for (int i = half - SHIFT / step; i <= half + SHIFT / step; i += 2) for (int j = half - SHIFT / step; j <= half + SHIFT / step; j += 2) {
@@ -314,13 +408,13 @@ public final class SSites {
         if (G + SPlan.TOP + 6 > maxY || G + SPlan.BOTTOM - 8 < minY) return null;
         int peak = G;
         for (int d = 0; d < 16 && peak - G < MOUNTAIN; d++) for (int r = 300; r <= 1000 && peak - G < MOUNTAIN; r += 100)
-            peak = Math.max(peak, ground.surfaceY(cx + (int) (r * Math.cos(d * Math.PI / 8)), cz + (int) (r * Math.sin(d * Math.PI / 8))));
+            peak = Math.max(peak, ground.at(cx + (int) (r * Math.cos(d * Math.PI / 8)), cz + (int) (r * Math.sin(d * Math.PI / 8))));
         if (peak - G < MOUNTAIN) return null;
         // the gate opens to the side where the land goes on most level
         int gate = 0, off = Integer.MAX_VALUE;
         for (int d = 0; d < 4; d++) {
             int worst = 0;
-            for (int r = 180; r <= 280; r += 20) worst = Math.max(worst, Math.abs(ground.surfaceY(cx + SPlan.DX[d] * r, cz + SPlan.DZ[d] * r) - G));
+            for (int r = 180; r <= 280; r += 20) worst = Math.max(worst, Math.abs(ground.at(cx + SPlan.DX[d] * r, cz + SPlan.DZ[d] * r) - G));
             if (worst < off) {
                 off = worst;
                 gate = d;
@@ -331,9 +425,9 @@ public final class SSites {
         return new SPlan(cx, cz, G, gate, minY, seed ^ cx * 31L + cz);
     }
 
-    /** Work for the background thread. */
+    /** Work for the background. */
     static void later(Runnable work) {
-        WORKER.execute(work);
+        DRAWER.execute(work);
     }
 
     private static void tick(MinecraftServer server) {
@@ -351,7 +445,10 @@ public final class SSites {
                 int ca = a, cb = b;
                 if (BEGUN.containsKey(key(a, b)) || !ASKED.add(key(a, b))) continue;
                 long seed = level.getSeed();
-                WORKER.execute(() -> LocalTerrainProvider.lowPriority(() -> plan(seed, ca, cb, floor, ceiling)));
+                WORKER.execute(() -> LocalTerrainProvider.lowPriority(() -> {
+                    ahead(seed, ca, cb);
+                    return null;
+                }));
             }
         }
     }

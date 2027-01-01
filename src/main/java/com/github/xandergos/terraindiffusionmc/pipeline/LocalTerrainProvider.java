@@ -154,7 +154,18 @@ public final class LocalTerrainProvider {
     private static final int PRIORITY_NORMAL = 1;
     private static final int PRIORITY_LOW = 0;
 
+    private static volatile long lastUrgentNanos = System.nanoTime();
+
+    /**
+     * Whether nobody but background work has asked for terrain for a while. Tiles run one at a time and are never
+     * interrupted, so on a processor even low-priority ones hold up the many small questions of a starting world.
+     */
+    public static boolean quietFor(long millis) {
+        return System.nanoTime() - lastUrgentNanos > millis * 1_000_000L && INFERENCE_EXECUTOR.getQueue().isEmpty();
+    }
+
     private static void enqueue(Runnable task, int priority) {
+        if (priority != PRIORITY_LOW) lastUrgentNanos = System.nanoTime();
         INFERENCE_EXECUTOR.execute(new InferenceJob(task, priority, INFERENCE_SEQUENCE.incrementAndGet()));
     }
 
