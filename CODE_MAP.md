@@ -1,7 +1,7 @@
 # Code map: Turbocharged Terrain Diffusion
 
 Where things are and what to read for which change. Correct the lines your update touched; leave the rest alone.
-Checked against 3.26.9. Main code: `src/main/java/com/github/xandergos/terraindiffusionmc/` (about 330 files, 68,000 lines), so read by task, not by folder.
+Checked against 3.27.0. Main code: `src/main/java/com/github/xandergos/terraindiffusionmc/` (about 360 files, 73,000 lines), so read by task, not by folder.
 
 ## How a chunk is made
 1. `pipeline/WorldPipeline` runs the diffusion models; `LocalTerrainProvider` turns the result into height and biome tiles (`OceanBathymetry`, `HighCanyons`, `biomev2/` and `continuity/Seam` work on the tile).
@@ -27,6 +27,8 @@ Checked against 3.26.9. Main code: `src/main/java/com/github/xandergos/terraindi
 | Fortresses, bridges, trails | `overboost/OverboostPlanner`, `overboost/Blueprint`; trails: `SwitchbackPlanner`, `TrailStamper` | `.nbt` modules in `data/terrain-diffusion-mc/structure/overboost/` |
 | Abyssal Vaults | `overboost/vault/VaultPlanner`, `VaultDecor` | |
 | Underkingdom | see below | |
+| Ironspire | see below | |
+| Soldiers that stay dead, sides, who attacks whom | `garrison/Garrison`, `garrison/Side`, `garrison/Troops` | `mixin/GarrisonSidesMixin` |
 | Other mods' structures near ours | `compat/structures/GuestStructures` | `mixin/GuestStructureMixin` |
 | Voxy, Distant Horizons | `compat/voxy/VoxyLodFeeder`; `compat/dh/TtdLodGenerator` | |
 | Explorer map | `explorer/ExplorerServer` (find the route), `assets/terrain-diffusion-mc/explorer/` | `compat/expeditions/ExpeditionsWonders` for wonder tags |
@@ -40,9 +42,15 @@ Files starting with K are the city, files starting with G are everything around 
 - Always first: `GPlan` (where each part stands) for the grounds; `KGen` and `KModel` for the city.
 - Shared tools: `GCanvas` and `KCanvas` (drawing), `GMason` (halls, compounds, cellars), `GLight` (adds light by itself).
 - Gate `GGate` (building) and `KGate` (levers, traps). Wall `GWall`. Base `GBase`. Forge `GForge`. Dungeon `GDungeon`. River `GRiver`. Rail `GRail`. Roof `GCeiling`. Keep `KPalace`, `KRooms`, `KDecor`, `KRoyal`. Houses `KHouses`, `GHomes`, `GTowns`, `GTaverns`, `GHanging`.
-- Rules in play: `KVault` and `KLocks` (keys), `KClaims` (royal suits), `KLegend` (weapons), `KDeeds` (titles, lift, map), `KGuard` (unbreakable gate).
+- Rules in play: `KVault` and `KLocks` (keys), `KClaims` (royal suits), `KLegend` (weapons), `KDeeds` (titles, lift, map), `KGuard` (unbreakable gate), `KWatch` (guards, posts, provoking), `KFallen` (Fallen King, crown).
 - Where kingdoms spawn: `KSites`, `KSampler`, `data/.../structure_set/underkingdom.json`.
 - Check offline: `GPreview` (grounds), `KPreview` (city), `tools/underkingdom/` (real chunks).
+
+## Ironspire (`ironspire/`)
+- Building, locked by world safety: `SPlan` (measures), `SWall`, `SGrounds`, `SDeep`, `STower`, `SStair`, drawn by `SCanvas`, split by `SBuilt`, set by `SGround`.
+- Where it stands: `SSites` (search, saved results), `SPlacement` (own 26.2 copy), `SStructure` and `STiles`.
+- Rules in play: `SHold` (army posts), `SWar` (levels, grilles, bells, patrols, conquest), `SSorcerer` (boss), `SKeys` (keys, treasury door, staff).
+- Check offline: `./gradlew ironspirePreview -PuseCpu=true -PsArgs=<picture folder>` walks every step in all four directions.
 
 ## Key couplings
 Only follow one of these if the signature, contract, config key or data format on the left changes.
@@ -56,7 +64,7 @@ Only follow one of these if the signature, contract, config key or data format o
 - **Release file names and `SHA256SUMS`:** the pregeneration script downloads by them.
 
 ## Two Minecraft versions
-`src/` is 26.3. `mc26.2/java/` holds 31 copies for 26.2, mostly mixins, `underlands/` material and density classes, and `biomev2/ModLayoutRule`. If you edit a file that has a copy, port the change. Data files are only ever edited in 26.3 form.
+`src/` is 26.3. `mc26.2/java/` holds 33 copies for 26.2, mostly mixins, `underlands/` material and density classes, and `biomev2/ModLayoutRule`. If you edit a file that has a copy, port the change. Data files are only ever edited in 26.3 form.
 
 ## No need to reread
 - `pipeline/FastNoiseLite`, `EDMScheduler`, `LaplacianUtils`, `SyntheticMapFactory`, `explorer/Colormaps`, `infinitetensor/`: fixed maths, ported once.

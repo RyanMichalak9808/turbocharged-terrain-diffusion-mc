@@ -6,15 +6,15 @@ This is a Minecraft Fabric mod integrating [Terrain Diffusion](https://github.co
 
 ## Downloads for this fork (GTX 1070 / GTX 10-series compatible)
 
-The current version on `master` is **3.26.9 for Minecraft 26.3 and 26.2** (Fabric Loader 0.20.1+, Fabric API, **Java 25**). **The same jar works on both Minecraft versions.** The CUDA build still uses ONNX Runtime 1.18.0 (CUDA 12 + cuDNN 8), so it works on older NVIDIA cards such as the GTX 1070.
+The current version on `master` is **3.27.0 for Minecraft 26.3 and 26.2** (Fabric Loader 0.20.1+, Fabric API, **Java 25**). **The same jar works on both Minecraft versions.** The CUDA build still uses ONNX Runtime 1.18.0 (CUDA 12 + cuDNN 8), so it works on older NVIDIA cards such as the GTX 1070.
 
 | Build | Jar | Setup |
 |-------|-----|-------|
-| **CUDA** (NVIDIA) | `terrain-diffusion-mc-3.26.9-cuda+26.2-26.3.jar` | CUDA 12.x + **cuDNN 8.9.7**, see [CUDA_INSTALL.md](CUDA_INSTALL.md) |
-| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.26.9-windows+26.2-26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.26.9/26.2-26.3/terrain-diffusion-mc-3.26.9-windows%2B26.2-26.3.jar) | None |
-| **CPU** (any machine, slower) | `terrain-diffusion-mc-3.26.9-cpu+26.2-26.3.jar` | None |
+| **CUDA** (NVIDIA) | `terrain-diffusion-mc-3.27.0-cuda+26.2-26.3.jar` | CUDA 12.x + **cuDNN 8.9.7**, see [CUDA_INSTALL.md](CUDA_INSTALL.md) |
+| **Windows** (DirectML, any modern GPU) | [`terrain-diffusion-mc-3.27.0-windows+26.2-26.3.jar`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.27.0/26.2-26.3/terrain-diffusion-mc-3.27.0-windows%2B26.2-26.3.jar) | None |
+| **CPU** (any machine, slower) | `terrain-diffusion-mc-3.27.0-cpu+26.2-26.3.jar` | None |
 
-On Windows, download [`get-3.26.9-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.26.9/26.2-26.3/cuda/get-3.26.9-cuda-jar.bat) (or [`get-3.26.9-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.26.9/26.2-26.3/cpu/get-3.26.9-cpu-jar.bat)) and double-click it. It downloads the jar's parts from [`releases/3.26.9/26.2-26.3/`](releases/3.26.9/26.2-26.3/), joins them and checks the result. You can also build a jar yourself with `./gradlew build` (Java 25); that one is for Minecraft 26.3 only, or for 26.2 only with `-Pmc=26.2`. Put the jar in your Minecraft `mods/` folder.
+On Windows, download [`get-3.27.0-cuda-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.27.0/26.2-26.3/cuda/get-3.27.0-cuda-jar.bat) (or [`get-3.27.0-cpu-jar.bat`](https://github.com/RyanMichalak9808/terrain-diffusion-mc/raw/master/releases/3.27.0/26.2-26.3/cpu/get-3.27.0-cpu-jar.bat)) and double-click it. It downloads the jar's parts from [`releases/3.27.0/26.2-26.3/`](releases/3.27.0/26.2-26.3/), joins them and checks the result. You can also build a jar yourself with `./gradlew build` (Java 25); that one is for Minecraft 26.3 only, or for 26.2 only with `-Pmc=26.2`. Put the jar in your Minecraft `mods/` folder.
 
 Every earlier build is kept in [`releases/archived releases/`](releases/archived%20releases/); see [`releases/README.md`](releases/README.md).
 
@@ -24,6 +24,7 @@ The older 1.21.11 jars (mod 2.2.0) can still be downloaded from [`releases/archi
 
 The short version. Every release with its fixes and settings is in [CHANGELOG.md](CHANGELOG.md), and the downloads are in [`releases/README.md`](releases/README.md).
 
+* **3.27.0 Ironspire:** a black tower fortress to conquer, with an army of 156, ten guarded levels, the White Sorcerer and a treasury. The Underkingdom gets guards who leave you alone until you provoke them, and the Fallen King, who carries a crown worth having.
 * **3.26.9 Clear Road:** pregeneration no longer hangs where new land meets land made before an update.
 * **3.26.8 Common Ground:** your world survives updates. Land you already have stays as it is, new land is fitted to it in height and biome, and buildings and kingdoms at the edge are not cut in half.
 * **3.26.7 No Gaps Behind:** Voxy's far terrain keeps up when you fly fast, so there are no more square holes behind you, and it fills in much sooner after joining.

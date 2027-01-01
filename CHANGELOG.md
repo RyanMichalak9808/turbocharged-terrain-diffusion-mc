@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.26.9 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.27.0 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,9 +11,9 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer; Terralith, Biomes O' Plenty, Repurposed Structures, Dungeons and Taverns, Incendium, Nullscape (see 3.17.0 and 3.23.0)
 
 ## Downloads
-In `releases/3.26.9/26.2-26.3/` on master, one jar per build (CUDA, CPU, Windows) for both Minecraft versions. The CUDA and CPU jars are split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.26.9-cuda-jar.bat` (NVIDIA) or `get-3.26.9-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.26.9-jars.sh`, then check the jar against `SHA256SUMS-3.26.9.txt`.
+In `releases/3.27.0/26.2-26.3/` on master, one jar per build (CUDA, CPU, Windows) for both Minecraft versions. The CUDA and CPU jars are split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.27.0-cuda-jar.bat` (NVIDIA) or `get-3.27.0-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.27.0-jars.sh`, then check the jar against `SHA256SUMS-3.27.0.txt`.
 
 ## 3.27.0 – Ironspire
 For worlds you already have and for new ones. Nothing to set up, and players with a vanilla client see and fight all of it. Land and kingdoms you already have are not changed: an Ironspire only appears in land that has not been generated yet, and the guards also move into kingdoms from before.

@@ -78,6 +78,17 @@ Since 3.25 the city is only the middle of a **great kingdom**, and since 3.26 th
 - **Roof of the cavern:** hanging towers with homes, workshops, a tavern and gardens between them, a golden sun and glowing vines, and over the keep a sky of glowing violet, blue and white crystals bright enough to show anyone who comes down from above.
 - **Street lamps** along every road and lane.
 
+- **Guards:** wardens at the gate, archers on the wall, soldiers, patrols and assassins. They leave you alone until you attack somebody, rob a chest in front of them or break into the vault. Then a bell rings and they come.
+- **The Fallen King:** lay a block of gold on the lectern in the royal tombs and he rises. Nearly dead, he curses whoever hurt him most, and only another player can finish him. Everybody who fought gets a crown with powers of its own.
+
+### Ironspire (new in 3.27.0)
+A black tower 160 blocks high inside a ring wall 330 blocks across, with war tents, siege works, smoking pits, and forges and cells under the ground. It stands on level ground near mountains. **You can conquer it:**
+- **An army of 156** holds the wall, the gate, the grounds, the caverns and the tower. Who falls stays dead, and a bar counts down what is left. Mounted patrols ride outside.
+- **Ten levels**, each with its own guards. Beat them and the chest and the way up open. Bells lift you between the levels you have cleared.
+- **The White Sorcerer** at the top fights with wind, fire and lightning, first in his throne room and then on the open platform.
+- **The treasury** under the tower opens only with the keys he leaves, one set for everybody who fought him.
+- Once the army and the sorcerer are beaten, the tower is yours to rebuild, a good place to launch an elytra from.
+
 ### Fjords and mountain passes
 Cold coasts can have **fjords**, long steep-walled valleys flooded by the sea. Low saddles between mountains can hold a **Mountain Pass Gatehouse**, a curtain wall with a gate and two towers across the road that runs into the rock on both sides.
 
@@ -179,6 +190,7 @@ If the log says `LoadLibrary failed with error 126`, one of the CUDA or cuDNN fi
 | `/locate structure terrain-diffusion-mc:overboost_valley_bridge` | Finds the nearest Massive Valley Bridge. |
 | `/locate structure terrain-diffusion-mc:overboost_underlands_ruin` | Finds the nearest Underlands Ruin. |
 | `/locate structure terrain-diffusion-mc:mineshaft_tower` | Finds the nearest mineshaft tower. |
+| `/locate structure terrain-diffusion-mc:ironspire` | Finds the nearest Ironspire. |
 | `/locate structure terrain-diffusion-mc:bastion_harbor` | Finds the nearest Bastion Harbor. |
 | `/locate structure terrain-diffusion-mc:sea_gate_citadel` | Finds the nearest Sea-Gate Citadel. |
 | `/locate structure terrain-diffusion-mc:fleet_graveyard` | Finds the nearest fleet graveyard. |
@@ -230,6 +242,9 @@ Settings are in `config/terrain-diffusion-mc.properties`, created on the first l
 | `worldgen.biome_scrunch` | `0` | How much smaller biomes get, 1-6. `0` = recommended for the scale (1.5, 3, 3.5, 4, 4.5, 5 for scales 1-6). |
 | `oceans.geography` | `true` | Shaped sea floors and coasts in new worlds (each feature has its own `oceans.*` switch). |
 | `harbors.enabled` | `true` | Bastion Harbors and Sea-Gate Citadels (`harbors.min_distance` keeps them 1,024 blocks from 0,0). |
+| `ironspire.enabled` | `true` | Ironspire fortresses in new land (`ironspire.min_distance` keeps them 1,500 blocks from 0,0). |
+| `kingdoms.guards` | `true` | Guards and the Fallen King in the Underkingdom. |
+| `kingdoms.kings_curse` | `true` | Whether the Fallen King needs a second player to finish him. Never applies when you play alone in single player. |
 | `travel.dirt_path_speed_boost` | `0.30` | Dirt path speed boost (0.30 = 30% faster, 0 turns it off). |
 | `travel.minecart_max_speed` | `24` | Top minecart speed in blocks per second (8 is vanilla). |
 | `twinscroll.overboost.enabled` | `true` | Overboost mega-structures. |
