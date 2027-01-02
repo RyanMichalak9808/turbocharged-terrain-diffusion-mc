@@ -39,6 +39,7 @@ public class SPiece extends StructurePiece {
     @Override
     public void postProcess(WorldGenLevel level, StructureManager structureManager, ChunkGenerator generator,
                             RandomSource random, BoundingBox chunkBB, ChunkPos chunkPos, BlockPos referencePos) {
-        SGround.place(level, chunkPos, plan);
+        if (plan.old()) SGroundV1.place(level, chunkPos, plan.v1());
+        else SGround.place(level, chunkPos, plan);
     }
 }

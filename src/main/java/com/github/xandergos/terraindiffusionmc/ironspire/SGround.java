@@ -16,8 +16,10 @@ import net.minecraft.world.Container;
 import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
@@ -30,6 +32,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.loot.LootTable;
+
+import java.util.List;
 
 /**
  * Builds one chunk of an Ironspire: levels the plain inside the ring, lets the ground outside run out to the land as it
@@ -44,15 +48,22 @@ final class SGround {
 
     static void place(WorldGenLevel level, ChunkPos pos, SPlan p) {
         terrain(level, pos, p);
-        SBuilt built = SBuilt.get(p);
-        blocks(level, pos, p, built);
-        for (SCanvas.Being b : built.beings) if (b.kind().equals("stand") && b.x() >> 4 == pos.x() && b.z() >> 4 == pos.z()) stand(level, p, b);
+        List<SBuilt.Drawn> built = SBuilt.get(p).at(pos.x(), pos.z());
+        for (SBuilt.Drawn d : built) blocks(level, pos, p, d);
+        for (SBuilt.Drawn d : built) for (SCanvas.Being b : d.beings) if (b.kind().equals("stand") && b.x() >> 4 == pos.x() && b.z() >> 4 == pos.z()) stand(level, p, b);
     }
 
     private static void stand(WorldGenLevel level, SPlan p, SCanvas.Being b) {
         ArmorStand s = EntityTypes.ARMOR_STAND.create(level.getLevel(), EntitySpawnReason.STRUCTURE);
         if (s == null) return;
         s.snapTo(b.x() + 0.5, b.y() + p.G, b.z() + 0.5, p.u(b.x(), b.z()) > 0 ? SPlan.YAW[p.gate + 3 & 3] : SPlan.YAW[p.gate + 1 & 3], 0);
+        int kind = (int) (p.h(b.x(), b.y(), b.z(), 97) * 10);
+        // suits of iron, one in five of chain; in the hangar some wear wings
+        boolean chain = kind < 2;
+        s.setItemSlot(EquipmentSlot.HEAD, new ItemStack(chain ? Items.CHAINMAIL_HELMET : Items.IRON_HELMET));
+        s.setItemSlot(EquipmentSlot.CHEST, new ItemStack(chain ? Items.CHAINMAIL_CHESTPLATE : Items.IRON_CHESTPLATE));
+        s.setItemSlot(EquipmentSlot.LEGS, new ItemStack(chain ? Items.CHAINMAIL_LEGGINGS : Items.IRON_LEGGINGS));
+        s.setItemSlot(EquipmentSlot.FEET, new ItemStack(chain ? Items.CHAINMAIL_BOOTS : Items.IRON_BOOTS));
         level.addFreshEntity(s);
     }
 
@@ -76,14 +87,14 @@ final class SGround {
                 wet |= !s.getFluidState().isEmpty();
                 g--;
             }
-            boolean inside = r <= SPlan.RING_OUT + 2;
+            boolean inside = r <= SPlan.RING_OUT + 2, road = Math.abs(p.u(x, z)) <= 6 && p.v(x, z) > SPlan.RING_OUT;
             int want = p.G;
             if (r > SPlan.LEVEL) {
                 if (wet) continue;
                 double t = (r - SPlan.LEVEL) / (SPlan.REACH - SPlan.LEVEL);
                 want = (int) Math.round(p.G + (g - p.G) * t * t * (3 - 2 * t));
             }
-            if (want == g && !inside) continue;
+            if (want == g && !inside && !road) continue;
             for (int k = 0; k < skin.length; k++) skin[k] = level.getBlockState(q.set(x, g - k, z));
             BlockState plant = level.getBlockState(q.set(x, g + 1, z));
             BlockState under = skin[4].isSolidRender() ? skin[4] : Blocks.STONE.defaultBlockState();
@@ -91,14 +102,14 @@ final class SGround {
             for (int y = Math.max(lo, want - CRUST); y <= want; y++) {
                 int depth = want - y;
                 BlockState put;
-                if (inside) put = KBlocks.state(depth == 0 ? cover(p, x, z) : depth < 3 ? "packed_mud" : "deepslate");
+                if (inside || depth == 0 && road) put = KBlocks.state(depth == 0 ? road ? SCanvas.mix("@road", p.h(x, 1, z, 77)) : cover(p, x, z) : depth < 3 ? "packed_mud" : "deepslate");
                 else if (depth < skin.length - 1) put = skin[depth];
                 else if (y > g || loose(level.getBlockState(q.set(x, y, z)))) put = under;
                 else continue;
                 level.setBlock(q.set(x, y, z), put, 2);
             }
             for (int y = want - CRUST - 1; y > Math.max(lo, g - 1); y--) level.setBlock(q.set(x, y, z), under, 2);
-            if (!inside && !plant.isAir() && plant.getFluidState().isEmpty() && plant.canBeReplaced() && plant.canSurvive(level, q.set(x, want + 1, z))) level.setBlock(q, plant, 2);
+            if (!inside && !road && !plant.isAir() && plant.getFluidState().isEmpty() && plant.canBeReplaced() && plant.canSurvive(level, q.set(x, want + 1, z))) level.setBlock(q, plant, 2);
         }
     }
 
@@ -111,7 +122,7 @@ final class SGround {
         return r < 0.55 ? "coarse_dirt" : r < 0.75 ? "tuff" : r < 0.9 ? "gravel" : "cobbled_deepslate";
     }
 
-    private static void blocks(WorldGenLevel level, ChunkPos pos, SPlan p, SBuilt built) {
+    private static void blocks(WorldGenLevel level, ChunkPos pos, SPlan p, SBuilt.Drawn built) {
         long[] data = built.chunkAt(pos.x(), pos.z());
         if (data == null) return;
         int lo = level.getMinY() + 1, hi = level.getMaxY() - 1, bx = pos.getMinBlockX(), bz = pos.getMinBlockZ();
@@ -146,6 +157,7 @@ final class SGround {
             for (int i = 0; i < items.length && i < shelf.getContainerSize(); i++) shelf.setItem(i, new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(items[i]))));
         } else if (tag.equals("vault") && be instanceof VaultBlockEntity vault) SKeys.configure(vault, p.id());
         else if (tag.equals("book") && be instanceof LecternBlockEntity lectern) lectern.setBook(SKeys.book());
+        else if (tag.startsWith("relic:") && be instanceof Container box) box.setItem(13, SKeys.relic(tag.substring(6)));
         else if (tag.startsWith("sign:") && be instanceof SignBlockEntity sign) write(sign, level, tag.substring(5));
     }
 

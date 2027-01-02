@@ -68,6 +68,7 @@ public final class GPreview {
         KModel m = null;
         for (int i = 0, n = 0; i < 60 && n <= want; i++) {
             KModel t = KSampler.find(f, (x, z) -> surface, 20008 + i % 6 * 640, 31008 + i / 6 * 640, layout.floorY(), layout.topY());
+            if (System.getenv("LOW") != null) t = KSampler.hall(f, (x, z) -> surface, 20008 + i % 6 * 640, 31008 + i / 6 * 640, scale, layout.minY());
             if (t != null && n++ == want) m = t;
         }
         if (m == null) throw new IllegalStateException("no such site");
@@ -88,7 +89,7 @@ public final class GPreview {
         X0 = p.cx - R;
         Z0 = p.cz - R;
         Y0 = p.minY;
-        int out = p.river == null ? 90 : 290;
+        int out = p.river == null ? p.hall > 0 ? 250 : 90 : 290;
         X0 -= p.gate == 3 ? out : 0;
         Z0 -= p.gate == 0 ? out : 0;
         W = 2 * R + 1 + ((p.gate & 1) == 1 ? out : 0);
@@ -179,6 +180,12 @@ public final class GPreview {
         System.out.println("people " + mobs);
         clash.forEach((k, v) -> System.out.printf("overlap %s: cut away %d, replaced %d, filled %d%n", k, v[0], v[1], v[2]));
         whose = owner;
+        if (System.getenv("HASH") != null) {
+            long hash = 1;
+            for (short i : ids) hash = hash * 1000003 + NAMES.get(i).hashCode();
+            System.out.printf("HASH %016x%n", hash);
+            System.exit(0);
+        }
         walk(p, gen, goals);
         ways(p);
         breach(p);
@@ -220,7 +227,10 @@ public final class GPreview {
             for (int v = GPlan.FORGE_R; v <= GForge.head(p) + 8; v++) for (int o = -3; o <= 3; o++) {
                 int[] q = GMason.r(p.west(), o, v);
                 int y = p.F + p.forgeFloor + Math.min(-p.forgeFloor, GForge.step(v, level));
-                for (int k = 1; k <= 4; k++) if (solid(ids[at(p.x(fu + q[0], fv + q[1]), y + k, p.z(fu + q[0], fv + q[1]))])) blocked++;
+                for (int k = 1; k <= 4; k++) if (solid(ids[at(p.x(fu + q[0], fv + q[1]), y + k, p.z(fu + q[0], fv + q[1]))])) {
+                    blocked++;
+                    System.out.println("in the forge stair's way: " + o + "," + k + "," + v);
+                }
             }
             int[] q = GMason.r(p.west(), GDeep.LIFT_U, GDeep.liftV(p));
             int shaft = 0;
@@ -326,6 +336,15 @@ public final class GPreview {
             }
         }
         Map<String, Integer> stuck = new java.util.TreeMap<>();
+        // BACK=part name: where the way down that part breaks off
+        String back = System.getenv("BACK");
+        int shown = 0;
+        if (back != null) for (int i = 0; i < made && shown < 30; i++) if (home.get(edges[0][i]) && !home.get(edges[1][i])) {
+            int e = edges[0][i], t = edges[1][i], x = t % W + X0, z = t / W % D + Z0, o = whose[t - up] - 1;
+            if (o < 0 || o >= p.parts.size() || !p.parts.get(o).name.startsWith(back)) continue;
+            System.out.println("one way: " + p.u(e % W + X0, e / W % D + Z0) + "," + (e / up + Y0 - p.F) + "," + p.v(e % W + X0, e / W % D + Z0) + " to " + p.u(x, z) + "," + (t / up + Y0 - p.F) + "," + p.v(x, z));
+            shown++;
+        }
         for (int i = 0; i < tail; i++) if (!home.get(q[i])) {
             int x = q[i] % W + X0, z = q[i] / W % D + Z0, o = whose[q[i] - up] - 1;
             stuck.merge((o < 0 ? "ground" : o < p.parts.size() ? p.parts.get(o).name : "city") + " " + (q[i] / up + Y0 - p.F) + "@" + Math.floorDiv(p.u(x, z), 48) * 48 + "," + Math.floorDiv(p.v(x, z), 48) * 48, 1, Integer::sum);

@@ -88,7 +88,14 @@ public final class KSites {
     static @Nullable KModel measure(int chunkX, int chunkZ) {
         UnderlandsLayout ul = UnderlandsLayout.current();
         TerrainColumns.Cursor cur = new TerrainColumns.Cursor();
+        if (lower()) return KSampler.hall(UnderlandsFields::cavernBatch, cur::surfaceY, chunkX * 16 + 8, chunkZ * 16 + 8, ul.scale(), ul.minY());
         return KSampler.find(UnderlandsFields::caveBatch, cur::surfaceY, chunkX * 16 + 8, chunkZ * 16 + 8, ul.floorY(), ul.topY());
+    }
+
+    /** Whether the caves of this world have two levels; kingdoms then stand on the lower one, in halls they dug themselves. */
+    private static boolean lower() {
+        var strata = com.github.xandergos.terraindiffusionmc.underlands.MiningStrata.current();
+        return strata != null && strata.hasMidShelf();
     }
 
     public static void prefetch(int chunkX, int chunkZ) {
@@ -210,6 +217,10 @@ public final class KSites {
             if (System.nanoTime() - LocalTerrainProvider.farLookupOpenedNanos() > HarborPlanner.LOCATE_BUDGET_NANOS) return null;
             UnderlandsLayout ul = UnderlandsLayout.current();
             c = HarborPlanner.exact(() -> {
+                if (lower()) {
+                    int[] h = KSampler.site(UnderlandsFields::cavernBatch, chunkX * 16 + 8, chunkZ * 16 + 8, ul.scale(), ul.minY());
+                    return h == null || !KSampler.covered(new TerrainColumns.Cursor()::surfaceY, h) ? new int[0] : h;
+                }
                 if (!hopeful(chunkX, chunkZ, ul)) return new int[0];
                 TerrainColumns.Cursor cur = new TerrainColumns.Cursor();
                 int[] r = KSampler.locate(UnderlandsFields::caveBatch, cur::surfaceY, chunkX * 16 + 8, chunkZ * 16 + 8, ul.floorY(), ul.topY());

@@ -36,6 +36,7 @@ final class GGround {
         shroud(level, pos, p);
         massif(level, pos, p);
         terrain(level, pos, p);
+        if (p.hall > 0) cap(level, pos, p);
         int x0 = pos.getMinBlockX(), z0 = pos.getMinBlockZ(), x1 = pos.getMaxBlockX(), z1 = pos.getMaxBlockZ();
         for (int i = 0; i < p.parts.size(); i++) {
             GPart part = p.parts.get(i);
@@ -45,6 +46,34 @@ final class GGround {
             } catch (Throwable t) {
                 LOG.warn("Great Kingdom at {},{}: {} could not be built: {}", p.cx, p.cz, part.name, t.toString());
             }
+        }
+    }
+
+    /**
+     * Shuts a hall of its own off from the upper cave level: whatever cave, lake or loose ground lies right over it becomes rock,
+     * thick here and thin there, so that up there it is one more rise of the ground. Below the layer that parts the two cave
+     * levels nothing is filled, so the caves beside the hall stay open to it. The underside gets uneven rock as well.
+     */
+    private static void cap(WorldGenLevel level, ChunkPos pos, GPlan p) {
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        BlockState rock = Blocks.DEEPSLATE.defaultBlockState(), other = Blocks.TUFF.defaultBlockState();
+        int low = GPlan.lowerTop(p.minY) - 2, lo = level.getMinY() + 5, hi = level.getMaxY() - 1;
+        for (int x = pos.getMinBlockX(); x <= pos.getMaxBlockX(); x++) for (int z = pos.getMinBlockZ(); z <= pos.getMaxBlockZ(); z++) {
+            int top = p.cap(x, z);
+            if (top == Integer.MIN_VALUE) continue;
+            boolean in = p.inside(x, z) > 0;
+            int from = low;
+            if (in) {
+                int roof = p.roof(x, z);
+                if (p.model != null && p.model.open(x, z) && Math.hypot(x - p.cx, z - p.cz) <= Math.max(KDome.KEEP, p.model.r0) + 2) roof = Math.max(roof, p.model.ceilY(x, z));
+                from = Math.max(low, roof + 1);
+                top = Math.max(top, roof + 5);
+            }
+            top = Math.min(top, Math.min(hi, p.land(x, z) - 4));
+            for (int y = from; y <= top; y++) if (!KPiece.rock(level.getBlockState(q.set(x, y, z)))) level.setBlock(q, n3(x / 9.0, y / 5.0, z / 9.0, p, 198) < 0.6 ? rock : other, 2);
+            if (!in) continue;
+            int g = Math.min(p.F, p.ground(x, z)), deep = g - GGround.CRUST - (int) (14 * p.n2(x / 17.0, z / 17.0, 199) + 4 * p.n2(x / 5.0, z / 5.0, 200));
+            for (int y = Math.max(lo, deep); y < g; y++) if (!KPiece.rock(level.getBlockState(q.set(x, y, z)))) level.setBlock(q, n3(x / 9.0, y / 5.0, z / 9.0, p, 198) < 0.6 ? rock : other, 2);
         }
     }
 

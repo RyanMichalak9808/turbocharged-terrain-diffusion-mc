@@ -300,6 +300,13 @@ final class GDeep {
         }
         for (int y = 1; y <= 2; y++) c.e(0, y, 5);
         c.door(0, 1, 4, "spruce", 2);
+        // where the ground lies lower than the floor: steps of rubble up to the door
+        if (c.p.hall > 0) for (int u = -1; u <= 1; u++) for (int v = 5; v <= 9; v++) {
+            int y = 5 - v;
+            if (c.p.ground(c.p.x(DEN_U + u, DEN_V + v), c.p.z(DEN_U + u, DEN_V + v)) - c.p.F - 1 >= y) continue;
+            c.leg(u, y, v, "@rubble");
+            for (int k = 1; k <= 3; k++) c.e(u, y + k, v);
+        }
         c.bed(-3, 1, 1, 2, "gray");
         c.barrel(3, 1, 3, "barrel");
         c.lamp(0, 3, 0, true, true);

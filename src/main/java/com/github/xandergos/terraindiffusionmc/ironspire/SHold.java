@@ -44,7 +44,7 @@ final class SHold implements Garrison.Hold {
             if (b.kind().equals("stand")) continue;
             Post post = new Post(i, new BlockPos(b.x(), b.y() + p.G, b.z()), b.kind(), b.group());
             posts.add(post);
-            if (b.group().equals("prison") || b.group().equals("pens")) continue;
+            if (b.group().equals("prison") || b.group().equals("pens") || b.group().equals("folk")) continue;
             army.add(post);
             if (b.group().startsWith("L")) levels.get(Integer.parseInt(b.group().substring(1))).add(post);
         }
@@ -63,7 +63,10 @@ final class SHold implements Garrison.Hold {
     @Override
     public int radius(Post post) {
         return switch (post.group()) {
-            case "wall" -> 45;
+            case "walk" -> 26;
+            case "folk" -> 14;
+            case "cocoon" -> 30;
+            case "wall" -> p.old() ? 45 : 24;
             case "gate" -> 40;
             case "grounds" -> 48;
             case "deep" -> 36;
@@ -76,6 +79,8 @@ final class SHold implements Garrison.Hold {
     /** The first levels wait for visitors; higher ones only once the way there is nearly open. */
     @Override
     public boolean manned(ServerLevel level, Post post) {
+        // whoever is still in a cocoon breaks out when somebody comes close
+        if (post.group().equals("cocoon")) return level.getNearestPlayer(post.pos().getX(), post.pos().getY(), post.pos().getZ(), 11, e -> e instanceof net.minecraft.world.entity.player.Player pl && !pl.hasInfiniteMaterials() && !pl.isSpectator()) != null;
         if (!post.group().startsWith("L")) return true;
         int l = Integer.parseInt(post.group().substring(1));
         return l <= Integer.numberOfTrailingZeros(~SWar.cleared(level, this)) + 1;
@@ -102,6 +107,15 @@ final class SHold implements Garrison.Hold {
             // keeps its trade for good
             v.setVillagerXp(70);
             return v;
+        }
+        if (post.kind().equals("servant")) {
+            Villager v = Troops.make(level, EntityTypes.VILLAGER, post.pos(), Side.CAPTIVE);
+            if (v != null) v.setVillagerData(v.getVillagerData().withProfession(level.registryAccess(), net.minecraft.world.entity.npc.villager.VillagerProfession.NITWIT));
+            return v;
+        }
+        if (post.group().equals("cocoon")) {
+            level.playSound(null, post.pos(), net.minecraft.sounds.SoundEvents.MUD_BREAK, net.minecraft.sounds.SoundSource.HOSTILE, 2f, 0.5f);
+            level.playSound(null, post.pos(), net.minecraft.sounds.SoundEvents.SLIME_BLOCK_BREAK, net.minecraft.sounds.SoundSource.HOSTILE, 2f, 0.5f);
         }
         if (post.kind().equals("horse")) return horse(level, post.pos());
         double l = post.group().startsWith("L") ? 1 + 0.07 * (1 + Integer.parseInt(post.group().substring(1))) : 1;
@@ -151,6 +165,19 @@ final class SHold implements Garrison.Hold {
                 if (m == null) yield null;
                 Troops.strength(m, 40 * strength, 5, 1.0);
                 Troops.dress(m, Troops.gear(Items.CROSSBOW), Troops.gear(Items.CHAINMAIL_HELMET), ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY);
+                yield m;
+            }
+            case "axe" -> {
+                Mob m = Troops.make(level, EntityTypes.VINDICATOR, pos, Side.SPIRE);
+                if (m == null) yield null;
+                Troops.strength(m, 44 * strength, 5 * strength, 1.0);
+                Troops.dress(m, Troops.gear(Items.IRON_AXE), Troops.gear(Items.CHAINMAIL_HELMET), ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY);
+                yield m;
+            }
+            case "experiment" -> {
+                Mob m = Troops.make(level, EntityTypes.ZOGLIN, pos, Side.SPIRE);
+                if (m != null) Troops.strength(m, 90, 8, 1.0);
+                if (m != null) Troops.set(m, Attributes.SCALE, 1.3);
                 yield m;
             }
             case "beast" -> {

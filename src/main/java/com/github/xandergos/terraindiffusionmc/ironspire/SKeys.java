@@ -85,6 +85,17 @@ public final class SKeys {
         return s;
     }
 
+    /** The two things the sorcerer hid better than his gold. */
+    static ItemStack relic(String name) {
+        if (name.equals("circlet")) {
+            ItemStack s = item(Items.GOLDEN_HELMET, "ttd_relic", name, "Star Circlet", Rarity.EPIC, "A single white stone on a thin band.", "It was not his to keep.");
+            s.set(DataComponents.UNBREAKABLE, net.minecraft.util.Unit.INSTANCE);
+            s.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+            return s;
+        }
+        return item(Items.GOLD_NUGGET, "ttd_relic", name, "Broken Gold Chain", Rarity.UNCOMMON, "The casket is empty.", "Whoever had it first has it no longer.");
+    }
+
     private static String tagged(ItemStack s, String tag) {
         CustomData d = s.get(DataComponents.CUSTOM_DATA);
         return d == null ? null : d.copyTag().getString(tag).orElse(null);
@@ -178,7 +189,7 @@ public final class SKeys {
     }
 
     private static boolean door(SPlan p, BlockPos pos) {
-        int u = p.u(pos), v = p.v(pos), y = pos.getY() - p.G, f = SPlan.DEEP;
+        int u = p.u(pos), v = p.v(pos), y = pos.getY() - p.G, f = p.deep();
         int[] d = SDeep.DOOR;
         return u >= d[0] - 1 && u <= d[2] + 1 && v >= d[1] - 1 && v <= d[3] + 1 && y >= f && y <= f + 4;
     }
@@ -186,7 +197,7 @@ public final class SKeys {
     private static List<BlockPos> doorway(SPlan p) {
         List<BlockPos> out = new ArrayList<>();
         int[] d = SDeep.DOOR;
-        for (int u = d[0]; u <= d[2]; u++) for (int v = d[1]; v <= d[3]; v++) for (int y = 1; y <= 3; y++) out.add(p.at(u, SPlan.DEEP + y, v));
+        for (int u = d[0]; u <= d[2]; u++) for (int v = d[1]; v <= d[3]; v++) for (int y = 1; y <= 3; y++) out.add(p.at(u, p.deep() + y, v));
         return out;
     }
 
@@ -205,7 +216,7 @@ public final class SKeys {
     }
 
     private static void sound(ServerLevel level, SPlan p, boolean open) {
-        BlockPos mid = p.at(0, SPlan.DEEP + 2, SDeep.DOOR[1]);
+        BlockPos mid = p.at(0, p.deep() + 2, SDeep.DOOR[1]);
         level.playSound(null, mid, open ? SoundEvents.VAULT_OPEN_SHUTTER : SoundEvents.VAULT_CLOSE_SHUTTER, SoundSource.BLOCKS, 2f, 0.6f);
         level.playSound(null, mid, open ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 2f, 0.5f);
     }
@@ -213,7 +224,7 @@ public final class SKeys {
     /** A door that stands open although nobody opened it, as after a crash, locks like any other. */
     static void watch(ServerLevel level, SPlan p) {
         for (Open o : OPEN) if (o.level == level && o.plan.id().equals(p.id())) return;
-        BlockPos mid = p.at(0, SPlan.DEEP + 1, SDeep.DOOR[1] + 1);
+        BlockPos mid = p.at(0, p.deep() + 1, SDeep.DOOR[1] + 1);
         if (level.isLoaded(mid) && level.getBlockState(mid).isAir()) OPEN.add(new Open(level, p, level.getGameTime(), null, false));
     }
 

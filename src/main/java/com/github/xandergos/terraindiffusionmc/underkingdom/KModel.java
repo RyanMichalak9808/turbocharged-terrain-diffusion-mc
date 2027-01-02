@@ -41,6 +41,12 @@ public final class KModel {
     /** Side of the great gate (0 north, 1 east, 2 south): where the caves outside are widest. */
     public int gate;
 
+    /**
+     * 0 for a city in a natural cavern. Otherwise the kingdom dug its own hall on the lower cave level, and the road out of
+     * the great gate goes down {@code hall - 1} blocks to the caves outside.
+     */
+    public int hall;
+
     /** The plan of the grounds around this cavern, kept by {@link KSites} so that not every chunk near a kingdom works it out again. */
     volatile GPlan grounds;
 
@@ -121,7 +127,7 @@ public final class KModel {
         t.putIntArray("ray", ray);
         t.putIntArray("thick", thick);
         t.putIntArray("pillar", new int[]{pillarX, pillarZ, pillarR});
-        t.putIntArray("stats", new int[]{ceilMin, ceilMed, ceilCentre, ceilLow, gate});
+        t.putIntArray("stats", new int[]{ceilMin, ceilMed, ceilCentre, ceilLow, gate, hall});
     }
 
     public static KModel load(net.minecraft.nbt.CompoundTag t) {
@@ -148,6 +154,7 @@ public final class KModel {
         m.ceilCentre = st.length > 2 ? st[2] : 66;
         m.ceilLow = st.length > 3 ? st[3] : 60;
         m.gate = st.length > 4 ? st[4] : 0;
+        m.hall = st.length > 5 ? st[5] : 0;
         return m;
     }
 }

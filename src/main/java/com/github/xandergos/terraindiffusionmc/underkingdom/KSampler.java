@@ -44,6 +44,83 @@ public final class KSampler {
         return s == null ? null : fine(field, surface, s, layoutTop);
     }
 
+    // ---- a hall of its own on the lower cave level ----
+
+    /** How many of the places in the grid that could hold a hall do, by world scale from 3 up. */
+    private static final double[] SHARE = {0.34, 0.62, 0.76, 0.86};
+    /** Part of the samples before the gate that has to be open cave, and the land a hall needs over its plaza. */
+    private static final double OPEN = 0.5;
+    private static final int COVER = 150;
+
+    /**
+     * Where a kingdom digs its hall on the lower cave level: {cx, cz, f, r0, gate, descent}, or null. The hall itself needs no
+     * cave, only a good way out of its gate: a cave at the foot of the road, not too far down.
+     */
+    static int[] site(Field field, int sx, int sz, int scale, int minY) {
+        if (KShape.hash(sx, 0, sz, 7331) >= SHARE[Math.max(0, Math.min(SHARE.length - 1, scale - 3))]) return null;
+        int f = GPlan.lowPlaza(minY), lowest = Math.min(GPlan.MAX_DESCENT, f - (minY + 7 + 14)), steps = lowest / 2 + 1, high = 12;
+        int[] far = {222, 232, 242, 252, 264, 278, 294}, side = {-20, -10, 0, 10, 20};
+        int n = 3 * far.length * side.length * (steps + high / 2), k = 0;
+        int[] px = new int[n], pz = new int[n];
+        float[] py = new float[n], ps = new float[n], res = new float[n];
+        for (int d = 0; d < 3; d++) for (int a : far) for (int s : side) for (int h = 0; h < steps + high / 2; h++) {
+            px[k] = sx + GPlan.DX[d] * (480 + a) + GPlan.DX[d + 1] * s;
+            pz[k] = sz + GPlan.DZ[d] * (480 + a) + GPlan.DZ[d + 1] * s;
+            py[k] = f - lowest + 2 * h + 1;
+            ps[k++] = 63;
+        }
+        field.cave(n, px, py, pz, ps, res);
+        int per = far.length * side.length, run = steps + high / 2, best = -1, drop = 0;
+        double most = OPEN;
+        for (int d = 0; d < 3; d++) for (int down = 0; down <= lowest; down += 2) {
+            // a cave to step into: open from the road up, with ground not far under it
+            int open = 0, ground = 0;
+            for (int c = 0; c < per; c++) {
+                int base = (d * per + c) * run + (lowest - down) / 2;
+                boolean clear = true;
+                for (int h = 0; h < high / 2; h++) clear &= res[base + h] < 0f;
+                if (!clear) continue;
+                open++;
+                for (int h = 1; h <= 4 && base - h >= (d * per + c) * run; h++) if (res[base - h] >= 0f) {
+                    ground++;
+                    break;
+                }
+            }
+            double score = (0.45 * open + 0.55 * ground) / per - 0.002 * down;
+            if (score > most) {
+                most = score;
+                best = d;
+                drop = down;
+            }
+        }
+        if (best < 0) return null;
+        return new int[]{sx, sz, f, 66 + (int) (19 * KShape.hash(sx, 1, sz, 7331)), best, drop};
+    }
+
+    /** Whether there is land enough over the middle of a hall. Asked last: nothing takes longer than the height of land nobody has seen. */
+    static boolean covered(IntBinaryOperator surface, int[] s) {
+        for (int k = 0; k < 5; k++) {
+            int x = s[0] + (k == 0 ? 0 : GPlan.DX[k - 1] * 70), z = s[1] + (k == 0 ? 0 : GPlan.DZ[k - 1] * 70);
+            if (surface.applyAsInt(x, z) < s[2] + COVER) return false;
+        }
+        return true;
+    }
+
+    /** The model of such a hall: level ground from wall to wall, solid rock below. */
+    static KModel hall(Field field, IntBinaryOperator surface, int sx, int sz, int scale, int minY) {
+        int[] s = site(field, sx, sz, scale, minY);
+        if (s == null || !covered(surface, s)) return null;
+        int r = s[3];
+        KModel m = KModel.blank(s[0], s[1], s[2], Math.max(56, Math.min(108, (r + 20) & ~1)));
+        m.r0 = r;
+        m.gate = s[4];
+        m.hall = 1 + s[5];
+        Arrays.fill(m.ray, r);
+        Arrays.fill(m.thick, 40);
+        KDome.open(m, surface);
+        return m;
+    }
+
     private static boolean[] air(Field field, int[] xs, int[] zs, int[] sur, int cols, int levels, int y0, int ystep) {
         int n = cols * levels;
         boolean[] out = new boolean[n];

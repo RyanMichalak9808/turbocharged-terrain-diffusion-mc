@@ -47,9 +47,11 @@ public final class SSites {
     private static final Logger LOG = LoggerFactory.getLogger("TTD-Ironspire");
     /** Width of a square in chunks (5120 blocks). */
     static final int CELL = 320;
-    private static final int BLOCKS = CELL * 16, EDGE = 640, STEP = 256, SPOTS = 3, SHIFT = 320;
+    private static final int BLOCKS = CELL * 16, EDGE = 840, STEP = 256, SPOTS = 3, SHIFT = 192;
+    /** Half the width of the ground that has to be about level. */
+    private static final int WIDE = 496;
     /** The ground inside the ring may differ by this much before it is levelled; a mountain nearby has to be higher than the plain by {@link #MOUNTAIN}. */
-    private static final int UNEVEN = 40, MOUNTAIN = 110;
+    private static final int UNEVEN = 72, MOUNTAIN = 110;
 
     /** One square: the spots, and the plan once somebody had to know. */
     private static final class Cell {
@@ -169,15 +171,20 @@ public final class SSites {
         return null;
     }
 
+    private static boolean inside(double x, double z, int more) {
+        SPlan p = near(x, z, SPlan.REACH + more);
+        return p != null && (!p.old() || near(x, z, p.reach() + more) != null);
+    }
+
     /** Whether a chunk lies in or right beside a begun Ironspire, where cave finds would end up in its halls. */
     public static boolean around(int chunkX, int chunkZ) {
-        return near(chunkX * 16 + 8, chunkZ * 16 + 8, SPlan.REACH + 24) != null;
+        return inside(chunkX * 16 + 8, chunkZ * 16 + 8, 24);
     }
 
     /** Whether trees and other tall growth stay away from a place. */
     public static boolean bare(net.minecraft.world.level.WorldGenLevel level, int x, int z) {
         // one that a player plants grows like anywhere else
-        return !(level instanceof ServerLevel) && near(x, z, SPlan.REACH + 8) != null;
+        return !(level instanceof ServerLevel) && inside(x, z, 8);
     }
 
     static @Nullable SPlan reaching(long seed, int x0, int z0, int size, int minY, int maxY) {
@@ -196,10 +203,10 @@ public final class SSites {
 
     /** Whether another structure would stand in an Ironspire (its ring and the slope outside, down to its caverns). */
     public static boolean blocks(BoundingBox box) {
-        if (!bound || box.getXSpan() > 600 || box.getZSpan() > 600) return false;
+        if (!bound || box.getXSpan() > 1300 || box.getZSpan() > 1300) return false;
         int size = Math.max(box.getXSpan(), box.getZSpan());
         SPlan p = reaching(worldSeed, box.minX(), box.minZ(), size, floor, ceiling);
-        return p != null && box.maxY() >= p.G + SPlan.BOTTOM;
+        return p != null && box.maxY() >= p.G + p.bottom();
     }
 
     static boolean mayStartIn(long seed, int chunkX, int chunkZ) {
@@ -342,7 +349,7 @@ public final class SSites {
     /** The best spots of a square by the coarse map: dry, level as far as that map shows, with something high nearby. */
     private static int[][] coarse(long seed, int a, int b) throws Exception {
         int cell = 256 * Math.max(1, WorldScaleManager.getHorizontalScale()), x0 = a * BLOCKS, z0 = b * BLOCKS;
-        int ci0 = Math.floorDiv(z0 - 1100, cell) - 1, cj0 = Math.floorDiv(x0 - 1100, cell) - 1, ci1 = Math.floorDiv(z0 + BLOCKS + 1100, cell) + 3, cj1 = Math.floorDiv(x0 + BLOCKS + 1100, cell) + 3;
+        int ci0 = Math.floorDiv(z0 - 1400, cell) - 1, cj0 = Math.floorDiv(x0 - 1400, cell) - 1, ci1 = Math.floorDiv(z0 + BLOCKS + 1400, cell) + 3, cj1 = Math.floorDiv(x0 + BLOCKS + 1400, cell) + 3;
         int H = ci1 - ci0, W = cj1 - cj0, plane = H * W;
         FloatTensor t = LocalTerrainProvider.getPipelineCoarse(ci0, cj0, ci1, cj1);
         double[] y = new double[plane];
@@ -358,7 +365,7 @@ public final class SSites {
         };
         long min = TerrainDiffusionConfig.ironspireMinDistance();
         List<double[]> found = new ArrayList<>();
-        SPlan dice = new SPlan(0, 0, 0, 0, 0, seed);
+        SPlan dice = new SPlan(0, 0, 0, 0, 0, 0, seed);
         for (int x = x0 + EDGE; x <= x0 + BLOCKS - EDGE; x += STEP) for (int z = z0 + EDGE; z <= z0 + BLOCKS - EDGE; z += STEP) {
             if ((double) x * x + (double) z * z < (double) min * min) continue;
             double h = at.applyAsDouble(x, z);
@@ -366,10 +373,10 @@ public final class SSites {
             double low = h, high = h, peak = h;
             for (int d = 0; d < 8; d++) {
                 double c = Math.cos(d * Math.PI / 4), s = Math.sin(d * Math.PI / 4);
-                double n = at.applyAsDouble(x + (int) (220 * c), z + (int) (220 * s));
+                double n = at.applyAsDouble(x + (int) (480 * c), z + (int) (480 * s));
                 low = Math.min(low, n);
                 high = Math.max(high, n);
-                peak = Math.max(peak, Math.max(at.applyAsDouble(x + (int) (600 * c), z + (int) (600 * s)), at.applyAsDouble(x + (int) (1000 * c), z + (int) (1000 * s))));
+                peak = Math.max(peak, Math.max(at.applyAsDouble(x + (int) (850 * c), z + (int) (850 * s)), at.applyAsDouble(x + (int) (1250 * c), z + (int) (1250 * s))));
             }
             if (low < 62 || peak - h < 40) continue;
             found.add(new double[]{x, z, Math.min(200, peak - h) - 2.5 * (high - low) + 20 * dice.h(x, 1, z, 11)});
@@ -387,13 +394,22 @@ public final class SSites {
 
     /** The most level place around a spot in the real terrain, or null. */
     private static @Nullable SPlan look(Ground ground, long seed, int sx, int sz, int minY, int maxY) {
-        int step = 16, half = (SHIFT + 1008) / step, n = 2 * half + 1, inner = (SHIFT + 176) / step;
+        int step = 32, half = (SHIFT + WIDE) / step, n = 2 * half + 1;
         int[] h = new int[n * n];
         Arrays.fill(h, Integer.MIN_VALUE);
-        for (int i = half - inner; i <= half + inner; i++) for (int j = half - inner; j <= half + inner; j++) h[i * n + j] = ground.at(sx + (j - half) * step, sz + (i - half) * step);
-        int R = 176 / step;
+        // what every place around this spot has in common comes first: most of them fail there already
+        int core = (int) (WIDE - Math.ceil(SHIFT * Math.sqrt(2))) / step, least = Integer.MAX_VALUE, most = Integer.MIN_VALUE;
+        for (int i = half - core; i <= half + core; i++) for (int j = half - core; j <= half + core; j++) {
+            if ((i - half) * (i - half) + (j - half) * (j - half) > core * core) continue;
+            int y = h[i * n + j] = ground.at(sx + (j - half) * step, sz + (i - half) * step);
+            least = Math.min(least, y);
+            most = Math.max(most, y);
+            if (least < 64 || most - least > UNEVEN) return null;
+        }
+        for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) if (h[i * n + j] == Integer.MIN_VALUE) h[i * n + j] = ground.at(sx + (j - half) * step, sz + (i - half) * step);
+        int R = WIDE / step;
         int[] best = null;
-        for (int i = half - SHIFT / step; i <= half + SHIFT / step; i += 2) for (int j = half - SHIFT / step; j <= half + SHIFT / step; j += 2) {
+        for (int i = half - SHIFT / step; i <= half + SHIFT / step; i++) for (int j = half - SHIFT / step; j <= half + SHIFT / step; j++) {
             int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
             for (int a = -R; a <= R && high - low <= UNEVEN; a++) for (int b = -R; b <= R; b++) {
                 if (a * a + b * b > R * R) continue;
@@ -410,16 +426,17 @@ public final class SSites {
         for (int a = -R; a <= R; a++) for (int b = -R; b <= R; b++) if (a * a + b * b <= R * R) all.add(h[(best[0] + a) * n + best[1] + b]);
         all.sort(null);
         int G = all.get(all.size() / 2) - 1;
-        if (G + SPlan.TOP + 6 > maxY || G + SPlan.BOTTOM - 8 < minY) return null;
+        int turns = SPlan.turns(maxY - G);
+        if (turns == 0 || G + SPlan.BOTTOM - 4 < minY) return null;
         int peak = G;
-        for (int d = 0; d < 16 && peak - G < MOUNTAIN; d++) for (int r = 300; r <= 1000 && peak - G < MOUNTAIN; r += 100)
+        for (int d = 0; d < 16 && peak - G < MOUNTAIN; d++) for (int r = 700; r <= 1300 && peak - G < MOUNTAIN; r += 100)
             peak = Math.max(peak, ground.at(cx + (int) (r * Math.cos(d * Math.PI / 8)), cz + (int) (r * Math.sin(d * Math.PI / 8))));
         if (peak - G < MOUNTAIN) return null;
         // the gate opens to the side where the land goes on most level
         int gate = 0, off = Integer.MAX_VALUE;
         for (int d = 0; d < 4; d++) {
             int worst = 0;
-            for (int r = 180; r <= 280; r += 20) worst = Math.max(worst, Math.abs(ground.at(cx + SPlan.DX[d] * r, cz + SPlan.DZ[d] * r) - G));
+            for (int r = 520; r <= 640; r += 24) worst = Math.max(worst, Math.abs(ground.at(cx + SPlan.DX[d] * r, cz + SPlan.DZ[d] * r) - G));
             if (worst < off) {
                 off = worst;
                 gate = d;
@@ -427,7 +444,7 @@ public final class SSites {
         }
         int under = KSites.roofUnder(seed, cx - SPlan.REACH, cz - SPlan.REACH, 2 * SPlan.REACH, minY);
         if (under != Integer.MIN_VALUE && under > G + SPlan.BOTTOM - 8) return null;
-        return new SPlan(cx, cz, G, gate, minY, seed ^ cx * 31L + cz);
+        return new SPlan(cx, cz, G, gate, minY, turns, seed ^ cx * 31L + cz);
     }
 
     /** Work for the background. */

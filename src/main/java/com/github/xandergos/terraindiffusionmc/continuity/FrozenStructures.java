@@ -9,6 +9,7 @@ public final class FrozenStructures {
     }
 
     public static void register() {
+        com.github.xandergos.terraindiffusionmc.ironspire.SRegistryV1.register();
         // next
     }
 }

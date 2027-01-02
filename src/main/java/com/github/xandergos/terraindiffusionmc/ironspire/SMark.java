@@ -14,7 +14,7 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 /** Marks the tower, so that /locate and map mods find it. The tiles build it. */
 public class SMark extends StructurePiece {
     SMark(SPlan p) {
-        super(SRegistry.MARK, 0, new BoundingBox(p.cx - 20, p.G, p.cz - 20, p.cx + 20, p.G + SPlan.TOP, p.cz + 20));
+        super(SRegistry.MARK, 0, new BoundingBox(p.cx - 20, p.G, p.cz - 20, p.cx + 20, p.G + p.top(), p.cz + 20));
         this.setOrientation(null);
     }
 

@@ -38,7 +38,7 @@ public class STiles extends Structure {
         SPlan p = SSites.reaching(context.seed(), x0, z0, SIZE, minY, context.heightAccessor().getMaxY());
         if (p == null) return Optional.empty();
         SSites.begin(p);
-        int low = Math.max(minY + 1, p.G + SPlan.BOTTOM - 4), top = Math.min(context.heightAccessor().getMaxY() - 1, p.G + SPlan.TOP + 4);
+        int low = Math.max(minY + 1, p.G + p.bottom() - 4), top = Math.min(context.heightAccessor().getMaxY() - 1, p.G + p.top() + 4);
         return Optional.of(new GenerationStub(new BlockPos(x0 + SIZE / 2, p.G, z0 + SIZE / 2), builder ->
                 builder.addPiece(new SPiece(p, new BoundingBox(x0, low, z0, x0 + SIZE - 1, top, z0 + SIZE - 1)))));
     }

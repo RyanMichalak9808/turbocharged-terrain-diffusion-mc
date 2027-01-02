@@ -77,6 +77,8 @@ final class GHomes {
             // on one side of the path, on the other, or where the houses stand too close in the paving
             int u = l[side * 2], v = l[side * 2 + 1], x = p.x(u, v), z = p.z(u, v);
             boolean free = side == 2 || p.path(u, v) > 0.6 && p.road(u, v) > 3.2, near = false;
+            // not in front of the one door under which the den lies
+            if (p.hall > 0 && Math.abs(u - GDeep.DEN_U) < 7 && Math.abs(v - GDeep.DEN_V) < 8) continue;
             for (int i = 0; i < solid.size() && free; i++) free = !solid.get(i).near(x, z, 0);
             for (int[] o : have) if (Math.abs(o[0] - u) + Math.abs(o[1] - v) < 5) near = true;
             if (near) break;

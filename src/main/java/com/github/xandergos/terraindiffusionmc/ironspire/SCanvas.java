@@ -21,7 +21,7 @@ final class SCanvas {
     }
 
     final SPlan p;
-    final Long2IntOpenHashMap map = new Long2IntOpenHashMap(1 << 20);
+    final Long2IntOpenHashMap map = new Long2IntOpenHashMap(1 << 12);
     final List<String> palette = new ArrayList<>();
     final List<Being> beings = new ArrayList<>();
     /** Steps somebody is meant to walk on (world positions), for the check of the staircases. */
@@ -90,11 +90,14 @@ final class SCanvas {
     static String mix(String m, float r) {
         return switch (m) {
             case "@tower" -> r < 0.42 ? "polished_blackstone_bricks" : r < 0.66 ? "deepslate_tiles" : r < 0.84 ? "polished_blackstone" : r < 0.94 ? "black_concrete" : "cracked_polished_blackstone_bricks";
+            case "@dark" -> r < 0.75 ? "black_concrete" : "blackstone";
+            case "@core" -> r < 0.6 ? "polished_blackstone_bricks" : r < 0.85 ? "polished_blackstone" : "deepslate_tiles";
+            case "@blade" -> "blackstone";
             case "@pier" -> r < 0.5 ? "black_concrete" : r < 0.8 ? "polished_blackstone" : "deepslate_tiles";
             case "@floor" -> r < 0.55 ? "polished_deepslate" : r < 0.9 ? "deepslate_tiles" : "cracked_deepslate_tiles";
-            case "@wall" -> r < 0.4 ? "deepslate_bricks" : r < 0.55 ? "cracked_deepslate_bricks" : r < 0.8 ? "polished_deepslate" : "polished_blackstone_bricks";
-            case "@rough" -> r < 0.35 ? "deepslate" : r < 0.65 ? "cobbled_deepslate" : r < 0.85 ? "blackstone" : "tuff";
-            case "@deep" -> r < 0.5 ? "deepslate" : r < 0.75 ? "cobbled_deepslate" : r < 0.92 ? "blackstone" : "smooth_basalt";
+            case "@wall" -> r < 0.74 ? "deepslate_bricks" : r < 0.84 ? "cracked_deepslate_bricks" : "deepslate_tiles";
+            case "@rough" -> r < 0.3 ? "blackstone" : r < 0.62 ? "deepslate" : r < 0.8 ? "cobbled_deepslate" : "tuff";
+            case "@deep" -> r < 0.26 ? "blackstone" : r < 0.66 ? "deepslate" : r < 0.84 ? "cobbled_deepslate" : "smooth_basalt";
             case "@den" -> r < 0.35 ? "cobbled_deepslate" : r < 0.6 ? "blackstone" : r < 0.8 ? "gravel" : "packed_mud";
             case "@mud" -> r < 0.55 ? "mud" : r < 0.8 ? "packed_mud" : "muddy_mangrove_roots[axis=y]";
             case "@road" -> r < 0.45 ? "polished_deepslate" : r < 0.75 ? "deepslate_tiles" : r < 0.9 ? "cracked_deepslate_tiles" : "cobbled_deepslate";
@@ -109,7 +112,12 @@ final class SCanvas {
     private void put(int u, int y, int v, String m, int flag) {
         int x = x(u, v), z = z(u, v);
         y += oy;
-        if (m.charAt(0) == '@') m = mix(m, p.h(x, y, z, 77));
+        if (m.charAt(0) == '@') {
+            float r = p.h(x, y, z, 77);
+            // rock changes in patches and layers, not block by block
+            if (m.equals("@rough") || m.equals("@deep") || m.equals("@den") || m.equals("@mud")) r = (float) (0.8 * p.noise(x / 9.0 + y * 0.31, z / 9.0 - y * 0.27, 78) + 0.2 * r);
+            m = mix(m, r);
+        }
         map.put(pack(x, y, z), id(m) | flag);
     }
 

@@ -26,6 +26,8 @@ final class GPlan implements com.github.xandergos.terraindiffusionmc.continuity.
     static final int SEA = 62;
 
     final int cx, cz, F, Rc, gate, minY;
+    /** Saved like {@link KModel#hall}: 0 for a kingdom in a natural cavern, or 1 and how far the road goes down outside. */
+    final int hall;
     /** Centre and half size of the city piece's box. */
     final int boxX, boxZ, cityBox;
     final long seed;
@@ -54,14 +56,15 @@ final class GPlan implements com.github.xandergos.terraindiffusionmc.continuity.
 
     final List<GPart> parts = new ArrayList<>();
     /** The measured cavern the city stands in; null for a plan read from a tile saved before it was kept there. */
-    private KModel model;
+    KModel model;
     private final int salt;
     private IntBinaryOperator surface;
     private final Map<Long, Integer> roof = new ConcurrentHashMap<>();
     private final List<double[]> pads = new ArrayList<>();
     final List<double[]> roads = new ArrayList<>();
 
-    GPlan(int cx, int cz, int F, int Rc, int gate, int minY, int boxX, int boxZ, int cityBox, long seed, IntBinaryOperator surface, int[] savedRiver) {
+    GPlan(int cx, int cz, int F, int Rc, int gate, int minY, int boxX, int boxZ, int cityBox, long seed, IntBinaryOperator surface, int[] savedRiver, int hall) {
+        this.hall = hall;
         this.boxX = boxX;
         this.boxZ = boxZ;
         this.cityBox = cityBox;
@@ -76,25 +79,31 @@ final class GPlan implements com.github.xandergos.terraindiffusionmc.continuity.
         this.salt = (int) (seed ^ seed >>> 32);
         this.Rw = 480;
         avail = F - (minY + 7);
-        if (avail >= LOWER_DEPTH - 7) {
+        if (hall > 0) {
+            // the forge comes before the dungeon: what is left below it is shared out between the levels
+            levels = avail >= 95 ? 3 : 2;
+            levelHeight = avail >= 78 ? 10 : 8;
+            forgeFloor = -Math.min(62, avail - 3 - levels * levelHeight);
+        } else if (avail >= LOWER_DEPTH - 7) {
             boolean deep = avail >= 78;
             levels = deep ? Math.min(3, (avail - 65) / 10) : 1;
             levelHeight = deep ? 10 : 8;
             forgeFloor = deep ? -62 : -(avail - 3 - levelHeight);
         } else forgeFloor = levels = levelHeight = 0;
-        quarryFloor = Math.max(-104, -avail);
+        // whole terraces, and only depths at which the stair that winds down comes out at the bottom
+        quarryFloor = hall > 0 ? avail >= 104 ? -104 : -56 : Math.max(-104, -avail);
         river = savedRiver == null ? GRiver.find(this) : GRiver.load(this, savedRiver);
         layout();
     }
 
     static GPlan of(KGen g, int gate, int minY, IntBinaryOperator surface) {
-        GPlan p = new GPlan(g.cx, g.cz, g.F, g.Rc, gate, minY, g.m.cx, g.m.cz, KPiece.boxRadius(g.m), g.seed, surface, null);
+        GPlan p = new GPlan(g.cx, g.cz, g.F, g.Rc, gate, minY, g.m.cx, g.m.cz, KPiece.boxRadius(g.m), g.seed, surface, null, g.m.hall);
         p.model = g.m;
         return p;
     }
 
     void save(CompoundTag t) {
-        t.putIntArray("plan", new int[]{cx, cz, F, Rc, gate, minY, boxX, boxZ, cityBox});
+        t.putIntArray("plan", new int[]{cx, cz, F, Rc, gate, minY, boxX, boxZ, cityBox, hall});
         t.putLong("seed", seed);
         t.putIntArray("river", GRiver.save(river));
         if (model != null) {
@@ -107,7 +116,7 @@ final class GPlan implements com.github.xandergos.terraindiffusionmc.continuity.
 
     static GPlan load(CompoundTag t, IntBinaryOperator surface) {
         int[] p = t.getIntArray("plan").orElse(new int[9]);
-        GPlan plan = new GPlan(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], t.getLongOr("seed", 0L), surface, t.getIntArray("river").orElse(null));
+        GPlan plan = new GPlan(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], t.getLongOr("seed", 0L), surface, t.getIntArray("river").orElse(null), p.length > 9 ? p[9] : 0);
         plan.model = t.getCompound("city").map(KModel::load).orElse(null);
         return plan;
     }
@@ -199,7 +208,7 @@ final class GPlan implements com.github.xandergos.terraindiffusionmc.continuity.
             else if (inside(x, z) > -4) high = Math.max(high, roof(x, z));
             else for (GPart part : parts) if (part.near(x, z, 6)) return Integer.MAX_VALUE;
         }
-        return high;
+        return hall > 0 && high != Integer.MIN_VALUE ? high + CAP + 8 : high;
     }
 
     /** Whether anything of this kingdom reaches into an area. */
@@ -456,8 +465,8 @@ final class GPlan implements com.github.xandergos.terraindiffusionmc.continuity.
         if (v > 0) {
             e = Math.max(e, 46 + rough - Math.hypot(u, v - (Rw + 96)));
             // the way in is a high vault that narrows slowly toward its mouth in the caves
-            double t = Math.min(1, (v - Rw - 96) / (double) (MOUTH - 96));
-            if (t > 0) e = Math.max(e, 46 - 18 * t + rough * 0.7 - Math.hypot(u, Math.max(0, v - Rw - MOUTH)));
+            double t = Math.min(1, (v - Rw - 96) / (double) (way() - 96));
+            if (t > 0) e = Math.max(e, 46 - 18 * t + rough * 0.7 - Math.hypot(u, Math.max(0, v - Rw - way())));
             if (river != null && v > Rw - 10) e = Math.max(e, Math.max(GRiver.PORT_R + rough - Math.hypot(u - river.side * GRiver.PORT_U, v - GRiver.PORT_V),
                     15 + rough * 0.4 - segment(u, v, new double[]{0, Rw + 100, river.side * GRiver.PORT_U, GRiver.PORT_V})));
         }
@@ -545,7 +554,7 @@ final class GPlan implements com.github.xandergos.terraindiffusionmc.continuity.
         if (near != null) for (double[] p : near) flat = Math.max(flat, ease((p[2] + 14 - Math.hypot(u - p[0], v - p[1])) / 14));
         // the avenue with its kings
         if (v > 0 && Math.abs(u) < 60) flat = Math.max(flat, ease((60 - Math.abs(u)) / 20.0));
-        double g = hill * (1 - flat);
+        double g = hill * (1 - flat) - descent(u, v);
         // the moat in front of the wall, with lava in it
         double m = r - Rw - bulge(u, v);
         double bank = MOAT_IN - sill(u, v);
@@ -555,6 +564,55 @@ final class GPlan implements com.github.xandergos.terraindiffusionmc.continuity.
 
     /** Where the vault before the great gate begins to close, as a distance from the outer wall, and the height of its roof there. */
     static final int MOUTH = 190, MOUTH_ROOF = 48;
+
+    /** The same for a kingdom in its own hall, whose road needs more way to come down to the caves, and where it starts to. */
+    static final int LOW_MOUTH = 234, LOW_START = 122;
+
+    /** The most the road may go down. */
+    static final int MAX_DESCENT = 50;
+
+    /** Rock that is kept between such a hall and the upper cave level. */
+    static final int CAP = 11;
+
+    int way() {
+        return hall > 0 ? LOW_MOUTH : MOUTH;
+    }
+
+    /** How far below the plaza the road in front of the great gate has come down at a point. */
+    double descent(int u, int v) {
+        if (hall <= 1 || v <= Rw + LOW_START) return 0;
+        double t = Math.min(1, (v - Rw - LOW_START) / (double) (LOW_MOUTH - LOW_START - 4));
+        // the quay of a kingdom under the sea stays level
+        double side = river == null ? 1 : ease((GRiver.PORT_U - GRiver.PORT_R - 12 - u * river.side) / 7.0);
+        return (hall - 1) * t * side;
+    }
+
+    /** Level of the plaza and, in turn, how much rock there is under it, for a kingdom on the lower cave level. */
+    static int lowPlaza(int minY) {
+        return Math.min(minY + 7 + 105, lowerTop(minY) - 22);
+    }
+
+    /** Top of the lower cave level: the underside of the solid layer that parts it from the upper one. */
+    static int lowerTop(int minY) {
+        var l = com.github.xandergos.terraindiffusionmc.underlands.UnderlandsLayout.of((-64 - minY) / 80 + 1, minY);
+        return (int) Math.floor(l.topY() - com.github.xandergos.terraindiffusionmc.underlands.MiningStrata.MID_BOTTOM_U * l.underlandsHeight());
+    }
+
+    /**
+     * Highest block of the rock that shuts a hall off from the caves above, or {@link Integer#MIN_VALUE} where none is wanted. It
+     * follows the roof a little outside the hall, so that it has the same thickness over the steep edge.
+     */
+    int cap(int x, int z) {
+        double e = inside(x, z);
+        if (hall == 0 || e < -CAP) return Integer.MIN_VALUE;
+        double top = roof(x, z);
+        if (e < 14) {
+            int g = ground(x, z);
+            double k = Math.min(1, (e + CAP) / (14.0 + CAP));
+            top = Math.max(top, g + (KDome.raise(cx, cz, gate, x, z, ROOF + 6) + F - g) * Math.sqrt(1 - (1 - k) * (1 - k)));
+        }
+        return (int) Math.round(top + CAP + 9 * (n2(x / 21.0, z / 21.0, 9) - 0.5) + 3 * (n2(x / 6.0, z / 6.0, 10) - 0.5));
+    }
 
     /** Lava level of the moat above the plaza, and its two edges as distances from the middle of the wall. */
     static final int LAVA = -5, MOAT_IN = 9, MOAT_OUT = 46;
@@ -602,8 +660,9 @@ final class GPlan implements com.github.xandergos.terraindiffusionmc.continuity.
     int roof(int x, int z) {
         double up = ROOF + 18 * (n2(x / 55.0, z / 55.0, 3) - 0.5) + 7 * (n2(x / 17.0, z / 17.0, 4) - 0.5) + 3 * (n2(x / 6.0, z / 6.0, 5) - 0.5);
         // over the way in it comes down evenly, or a sheer face of rock would stand right over the entrance
-        double way = ease((v(x, z) - Rw - 96) / (double) (MOUTH - 96));
+        double way = ease((v(x, z) - Rw - 96) / (double) (way() - 96));
         up += (MOUTH_ROOF + 9 * (n2(x / 14.0, z / 14.0, 6) - 0.5) - up) * way;
+        if (hall > 0) up -= descent(u(x, z), v(x, z));
         int gx = Math.floorDiv(x, 16), gz = Math.floorDiv(z, 16);
         double fx = (x - gx * 16) / 16.0, fz = (z - gz * 16) / 16.0;
         double lim = (roofLimit(gx, gz) * (1 - fx) + roofLimit(gx + 1, gz) * fx) * (1 - fz)

@@ -125,7 +125,7 @@ final class GQuarry {
 
     /** The stair: a ledge four wide that follows the wall round and down, one block for every three. */
     private static void stair(GCanvas c, int depth, int qa, int qb) {
-        double a = -0.56, y = 0, turnAt = 0;
+        double a = -0.56, y = 0, turnAt = 0, level = 0;
         int dir = 1, turns = 0;
         java.util.HashMap<Long, java.util.List<int[]>> top = new java.util.HashMap<>();
         for (int guard = 0; y < depth && guard < 6000; guard++) {
@@ -150,10 +150,16 @@ final class GQuarry {
                 if (turnAt <= 0) {
                     dir = -dir;
                     turns++;
+                    // it goes back over the landing first; sinking there would leave a drop at the landing's edge
+                    if (c.p.hall > 0) level = 7;
                 }
                 continue;
             }
             if (turns < 2 && (dir > 0 ? a > 2.05 : a < -0.55)) turnAt = 5;
+            if (level > 0) {
+                level -= ds;
+                continue;
+            }
             y += top0 ? 0 : landing ? 0.004 : ds / (turns == 0 ? 3.0 : 2.0);
         }
         for (var column : top.values()) for (int[] t : column) {

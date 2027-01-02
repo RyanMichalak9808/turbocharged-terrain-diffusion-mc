@@ -23,9 +23,9 @@ public final class SRegistry {
         TILES = Registry.register(BuiltInRegistries.STRUCTURE_TYPE,
                 Identifier.fromNamespaceAndPath(TerrainDiffusionMc.MOD_ID, "ironspire_grounds"), () -> STiles.CODEC);
         PIECE = Registry.register(BuiltInRegistries.STRUCTURE_PIECE,
-                Identifier.fromNamespaceAndPath(TerrainDiffusionMc.MOD_ID, "ironspire_grounds"), (StructurePieceType.ContextlessType) SPiece::new);
+                Identifier.fromNamespaceAndPath(TerrainDiffusionMc.MOD_ID, "ironspire_grounds_v2"), (StructurePieceType.ContextlessType) SPiece::new);
         MARK = Registry.register(BuiltInRegistries.STRUCTURE_PIECE,
-                Identifier.fromNamespaceAndPath(TerrainDiffusionMc.MOD_ID, "ironspire"), (StructurePieceType.ContextlessType) SMark::new);
+                Identifier.fromNamespaceAndPath(TerrainDiffusionMc.MOD_ID, "ironspire_v2"), (StructurePieceType.ContextlessType) SMark::new);
         SPlacement.register();
         SSites.register();
         SKeys.register();

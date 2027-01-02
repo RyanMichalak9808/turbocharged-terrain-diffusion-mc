@@ -14,43 +14,43 @@ public final class SPlan {
     static final String[] DIRS = {"north", "east", "south", "west"};
 
     /** Inner and outer face of the ring wall, and its walkway. */
-    static final int RING_IN = 148, RING_OUT = 160, WALK = 24, GALLERY = 12;
+    static final int RING_IN = 470, RING_OUT = 500, WALK = 36;
     /** Everything up to here is as high as the plain; from there to {@link #REACH} the ground runs out to the land as it is. */
-    static final int LEVEL = 174, REACH = 236;
+    static final int LEVEL = 524, REACH = 620;
     /** Floor of the caverns below the plain, and the deepest block anything is built at. */
-    static final int DEEP = -36, BOTTOM = DEEP - 5;
-    /** Height of one full turn of every stair, so also between two levels of the tower. */
+    static final int DEEP = -46, BOTTOM = DEEP - 13;
+    /** Height of one full turn of every stair. */
     static final int TURN = 12;
-    /** Levels of the tower; the first lies one turn above the plain. */
+    /** Levels of the tower. */
     static final int LEVELS = 10;
-    /** The platform between the horns, and the tips of the horns. */
-    static final int PLATFORM = TURN * (LEVELS + 1), TOP = PLATFORM + 27;
-    /** Middles of the four pits. */
-    static final int[][] PITS = {{72, -12}, {-72, -12}, {46, -92}, {-46, -92}};
-    static final int PIT_R = 10, CAVE_R = 24;
+    /** The lowest floor of the tower, at the head of the great stair. */
+    static final int HALL = 14;
     /** Behind the centre of the tower: the middle of its stairwell. */
     static final int WELL_V = -7;
 
     final int cx, cz, G, gate, minY;
+    /** Turns of the stair between two levels of the tower; 0 for a fortress of 3.27, which keeps the shape it was begun with. */
+    final int turns;
     final long seed;
 
-    SPlan(int cx, int cz, int G, int gate, int minY, long seed) {
+    SPlan(int cx, int cz, int G, int gate, int minY, int turns, long seed) {
         this.cx = cx;
         this.cz = cz;
         this.G = G;
         this.gate = gate & 3;
         this.minY = minY;
+        this.turns = turns;
         this.seed = seed;
     }
 
     void save(CompoundTag t) {
-        t.putIntArray("plan", new int[]{cx, cz, G, gate, minY});
+        t.putIntArray("plan", turns == 0 ? new int[]{cx, cz, G, gate, minY} : new int[]{cx, cz, G, gate, minY, turns});
         t.putLong("seed", seed);
     }
 
     static SPlan load(CompoundTag t) {
         int[] p = t.getIntArray("plan").orElse(new int[5]);
-        return new SPlan(p[0], p[1], p[2], p[3], p[4], t.getLongOr("seed", 0L));
+        return new SPlan(p[0], p[1], p[2], p[3], p[4], p.length > 5 ? p[5] : 0, t.getLongOr("seed", 0L));
     }
 
     /** Names this Ironspire in saved data and on its keys. */
@@ -59,7 +59,7 @@ public final class SPlan {
     }
 
     long key() {
-        return ((long) cx << 32 ^ cz & 0xFFFFFFFFL) * 31 + G * 4L + gate + seed * 1_000_003L;
+        return ((long) cx << 32 ^ cz & 0xFFFFFFFFL) * 31 + G * 4L + gate + turns * 7919L + seed * 1_000_003L;
     }
 
     int u(double x, double z) {
@@ -90,24 +90,80 @@ public final class SPlan {
         return v(p.getX(), p.getZ());
     }
 
+    boolean old() {
+        return turns == 0;
+    }
+
+    /** The fortress as 3.27 built it. */
+    SPlanV1 v1() {
+        return new SPlanV1(cx, cz, G, gate, minY, seed);
+    }
+
+    /** How many turns fit between two levels when the ground lies this far below the top of the world; 0 when not even a low tower fits. */
+    static int turns(int room) {
+        for (int t = 3; t > 1; t--) if (top(t) + 8 <= room) return t;
+        return 0;
+    }
+
+    private static int top(int turns) {
+        return Math.round(SShell.FULL * (HALL + LEVELS * TURN * turns) / (float) SShell.PLATFORM);
+    }
+
+    /** Height of the tips of the blades. */
+    int top() {
+        return old() ? SPlanV1.TOP : top(turns);
+    }
+
+    /** The platform between the blades. */
+    int platform() {
+        return floor(LEVELS);
+    }
+
     /** Floor of a level of the tower. */
-    static int floor(int level) {
-        return TURN * (level + 1);
+    int floor(int level) {
+        return old() ? SPlanV1.floor(level) : HALL + TURN * turns * level;
     }
 
     /** The level of the tower somebody at this height is on; {@link #LEVELS} on the platform, -1 below the hall. */
-    static int level(int y) {
-        return Math.min(LEVELS, Math.floorDiv(y - 1, TURN) - 1);
+    int level(int y) {
+        return old() ? SPlanV1.level(y) : Math.min(LEVELS, Math.floorDiv(y - 1 - HALL, TURN * turns));
+    }
+
+    /** Floor of the caverns, the prison and the treasury. */
+    int deep() {
+        return old() ? SPlanV1.DEEP : DEEP;
+    }
+
+    int bottom() {
+        return old() ? SPlanV1.BOTTOM : BOTTOM;
+    }
+
+    int ringIn() {
+        return old() ? SPlanV1.RING_IN : RING_IN;
+    }
+
+    int ringOut() {
+        return old() ? SPlanV1.RING_OUT : RING_OUT;
+    }
+
+    int reach() {
+        return old() ? SPlanV1.REACH : REACH;
+    }
+
+    /** Half the width of the tower at its foot, with its ledges. */
+    int foot() {
+        return old() ? 22 : 66;
     }
 
     /** Whether a point belongs to the tower, its stairwell or its horns. */
-    static boolean tower(int u, int y, int v) {
-        return Math.abs(u) <= 20 && Math.abs(v) <= 20 && y >= 1 && y <= TOP;
+    boolean tower(int u, int y, int v) {
+        int w = old() ? 20 : 64;
+        return Math.abs(u) <= w && Math.abs(v) <= w && y >= 1 && y <= top();
     }
 
     boolean reaches(int x0, int z0, int size) {
         int dx = Math.max(0, Math.max(x0 - cx, cx - x0 - size + 1)), dz = Math.max(0, Math.max(z0 - cz, cz - z0 - size + 1));
-        return (long) dx * dx + (long) dz * dz <= (long) REACH * REACH;
+        return (long) dx * dx + (long) dz * dz <= (long) reach() * reach();
     }
 
     /** A number from 0 to 1 that belongs to a place. */

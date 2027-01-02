@@ -124,12 +124,15 @@ final class SSorcerer {
         return f != null && f.stage == 3;
     }
 
-    private static final int TOP = SPlan.floor(SPlan.LEVELS - 1);
+    /** Floor of the throne room. */
+    private static int throne(SPlan p) {
+        return p.floor(SPlan.LEVELS - 1);
+    }
 
     /** The throne room, the last stair and the platform with the air over it. */
     private static boolean here(SPlan p, Player pl) {
         double y = pl.getY() - p.G;
-        return y > TOP - 1 && y < SPlan.TOP + 30 && Math.abs(p.u(pl.getX(), pl.getZ())) <= 26 && Math.abs(p.v(pl.getX(), pl.getZ())) <= 26;
+        return y > throne(p) - 1 && y < p.top() + 30 && Math.abs(p.u(pl.getX(), pl.getZ())) <= 26 && Math.abs(p.v(pl.getX(), pl.getZ())) <= 26;
     }
 
     private static List<ServerPlayer> fighters(ServerLevel level, SPlan p) {
@@ -142,13 +145,13 @@ final class SSorcerer {
     static void offer(ServerLevel level, SPlan p, List<ServerPlayer> players) {
         if (FIGHTS.containsKey(p.id()) || level.getDifficulty() == Difficulty.PEACEFUL) return;
         List<ServerPlayer> in = fighters(level, p);
-        in.removeIf(pl -> pl.getY() > p.G + SPlan.PLATFORM);
+        in.removeIf(pl -> pl.getY() > p.G + p.platform());
         if (in.isEmpty()) {
             WAITING.remove(p.id());
             return;
         }
         int n = WAITING.merge(p.id(), 1, Integer::sum);
-        BlockPos seat = p.at(0, TOP + 2, 9);
+        BlockPos seat = p.at(0, throne(p) + 2, p.old() ? 9 : 13);
         if (n == 2) SWar.say(in, "The air in the throne room grows cold.", ChatFormatting.GRAY);
         level.sendParticles(ParticleTypes.CLOUD, seat.getX() + 0.5, seat.getY() + 1, seat.getZ() + 0.5, 10 + n * 4, 0.6, 1, 0.6, 0.02);
         if (n < 7) return;
@@ -241,7 +244,7 @@ final class SSorcerer {
         } else if (f.stage == 2 && part < 0.47f && f.waves < 2 && f.tanks.isEmpty()) wave(f, in);
         else if (f.stage == 2 && part < 0.33f && f.tanks.isEmpty()) {
             f.stage = 3;
-            BlockPos to = f.p.at(0, SPlan.PLATFORM + 1, 8);
+            BlockPos to = f.p.at(0, f.p.platform() + 1, 8);
             puff(level, b.position());
             b.getNavigation().stop();
             b.teleportTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
@@ -253,9 +256,10 @@ final class SSorcerer {
         boolean up = f.stage == 3;
         // never out of his room or off his platform
         int u = f.p.u(b.getX(), b.getZ()), v = f.p.v(b.getX(), b.getZ());
-        double floor = f.p.G + (up ? SPlan.PLATFORM : TOP) + 1;
-        if (Math.abs(u) > 12 || Math.abs(v) > 12 || b.getY() < floor - 3 || b.getY() > floor + 9) {
-            BlockPos to = f.p.at(0, (up ? SPlan.PLATFORM : TOP) + 1, 7);
+        double floor = f.p.G + (up ? f.p.platform() : throne(f.p)) + 1;
+        int wide = f.p.old() ? 12 : 16;
+        if (Math.abs(u) > wide || Math.abs(v) > wide || b.getY() < floor - 3 || b.getY() > floor + 9) {
+            BlockPos to = f.p.at(0, (up ? f.p.platform() : throne(f.p)) + 1, 7);
             b.teleportTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
         }
         strikes(f, in);
@@ -267,7 +271,7 @@ final class SSorcerer {
             BlockPos best = null;
             double most = -1;
             for (int i = 0; i < 8; i++) {
-                BlockPos to = f.p.at(rnd.nextInt(19) - 9, (up ? SPlan.PLATFORM : TOP) + 1, up && rnd.nextBoolean() ? -9 - rnd.nextInt(3) : rnd.nextInt(10) - (up ? 0 : 1));
+                BlockPos to = f.p.at(f.p.old() ? rnd.nextInt(19) - 9 : rnd.nextInt(23) - 11, (up ? f.p.platform() : throne(f.p)) + 1, up && rnd.nextBoolean() ? -9 - rnd.nextInt(3) : rnd.nextInt(f.p.old() ? 10 : 12) - (up ? 0 : 1));
                 double d = Math.min(Math.sqrt(to.distToCenterSqr(prey.position())), 12) + rnd.nextDouble() * 4;
                 if (d > most) {
                     most = d;
@@ -296,7 +300,7 @@ final class SSorcerer {
         int n = Math.min(8, 1 + f.waves / 2 + f.most);
         for (int i = 0; i < n; i++) {
             double a = Math.PI * 2 * i / n;
-            BlockPos at = f.p.at((int) Math.round(Math.cos(a) * 6), TOP + 1, 4 + (int) Math.round(Math.sin(a) * 3));
+            BlockPos at = f.p.at((int) Math.round(Math.cos(a) * 6), throne(f.p) + 1, 4 + (int) Math.round(Math.sin(a) * 3));
             Mob m = SHold.soldier(f.level, "tank", at, 1.1);
             if (m == null) continue;
             m.addTag(TAG);

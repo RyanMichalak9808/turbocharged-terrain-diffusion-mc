@@ -55,20 +55,13 @@ import java.util.UUID;
  * near them, once a second. Everything a player has achieved is saved and never undone.
  */
 public final class SWar {
-    static final String PATROL = "ttd_patrol";
-    private static final int WARNING = 420, PACKS = 3;
+    /** How far outside the wall its horns are heard. */
+    private static final int WARNING = 260;
     private static final String[] WINDS = {"north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"};
 
     private static final Map<String, SHold> HOLDS = new HashMap<>();
     private static final Set<String> DRAWING = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private static final Map<String, ServerBossEvent> BARS = new HashMap<>();
-    private static final Map<String, List<Pack>> PATROLS = new HashMap<>();
-
-    private static final class Pack {
-        final List<Mob> riders = new ArrayList<>();
-        BlockPos to;
-        long next;
-    }
 
     private SWar() {
     }
@@ -78,12 +71,8 @@ public final class SWar {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             HOLDS.clear();
             BARS.clear();
-            PATROLS.clear();
         });
-        // riders are not kept: the ones in a saved chunk are from before
-        ServerEntityEvents.ENTITY_LOAD.register((e, level) -> {
-            if (e.entityTags().contains(PATROL) && PATROLS.values().stream().flatMap(List::stream).noneMatch(k -> k.riders.contains(e) || k.riders.contains(e.getFirstPassenger()))) STALE.add(e);
-        });
+        SHunt.register();
         PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, entity) -> {
             if (player.hasInfiniteMaterials() || !holds(level, pos)) return true;
             player.sendOverlayMessage(Component.literal("The stone of Ironspire does not give way."));
@@ -92,17 +81,17 @@ public final class SWar {
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
             if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer sp) || sp.isSpectator() || level.dimension() != Level.OVERWORLD) return InteractionResult.PASS;
             BlockPos pos = hit.getBlockPos();
-            SPlan p = SSites.near(pos.getX(), pos.getZ(), 48);
+            SPlan p = SSites.near(pos.getX(), pos.getZ(), 96);
             if (p == null) return InteractionResult.PASS;
             var state = server.getBlockState(pos);
             if (state.is(Blocks.LEVER)) {
                 int u = p.u(pos), y = pos.getY() - p.G, v = p.v(pos);
-                if (y == SPlan.DEEP + 2 && v == 3 && u >= 11 && u <= 26) award(sp, "prisoners");
+                if (y == p.deep() + 2 && v == 3 && u >= 11 && u <= 26) award(sp, "prisoners");
                 return InteractionResult.PASS;
             }
-            if (!SPlan.tower(p.u(pos), pos.getY() - p.G, p.v(pos))) return InteractionResult.PASS;
+            if (!p.tower(p.u(pos), pos.getY() - p.G, p.v(pos))) return InteractionResult.PASS;
             if (state.is(Blocks.BELL)) return ring(server, sp, p, pos);
-            int l = SPlan.level(pos.getY() - p.G);
+            int l = p.level(pos.getY() - p.G);
             if (l < 0 || l >= SPlan.LEVELS || sp.hasInfiniteMaterials() || !(server.getBlockEntity(pos) instanceof Container)) return InteractionResult.PASS;
             SHold h = hold(p);
             if (h == null || (cleared(server, h) >> l & 1) != 0) return InteractionResult.PASS;
@@ -110,8 +99,6 @@ public final class SWar {
             return InteractionResult.FAIL;
         });
     }
-
-    private static final List<Entity> STALE = new ArrayList<>();
 
     // ---- what is saved ----
 
@@ -136,45 +123,40 @@ public final class SWar {
     /** Whether nobody may break or move this block: the tower until it is conquered, the treasury always. */
     public static boolean holds(Level level, BlockPos pos) {
         if (!(level instanceof ServerLevel server) || level.dimension() != Level.OVERWORLD) return false;
-        SPlan p = SSites.near(pos.getX(), pos.getZ(), 48);
+        SPlan p = SSites.near(pos.getX(), pos.getZ(), 96);
         if (p == null) return false;
         int u = p.u(pos), y = pos.getY() - p.G, v = p.v(pos);
         int[] t = SDeep.TREASURY;
-        if (u >= t[0] - 3 && u <= t[2] + 3 && v >= t[1] - 3 && v <= t[3] + 3 && y >= SPlan.DEEP - 3 && y <= SPlan.DEEP + 10) return true;
-        return y >= 1 && y <= SPlan.TOP && Math.abs(u) <= 22 && Math.abs(v) <= 22 && !flag(server, p, "conquered");
+        if (u >= t[0] - 3 && u <= t[2] + 3 && v >= t[1] - 3 && v <= t[3] + 3 && y >= p.deep() - 3 && y <= p.deep() + 10) return true;
+        // the plinth the tower stands on
+        if (!p.old() && y <= 0 && y >= -1 && Math.hypot(u, v) <= STower.DAIS) return true;
+        return y >= 1 && y <= p.top() && Math.abs(u) <= p.foot() && Math.abs(v) <= p.foot() && !flag(server, p, "conquered");
     }
 
     /** The garrison, or null while the building is still being drawn in the background. */
     static SHold hold(SPlan p) {
         SHold h = HOLDS.get(p.id());
         if (h != null) return h;
-        SBuilt b = SBuilt.ready(p);
-        if (b != null) {
-            HOLDS.put(p.id(), h = new SHold(p, b.beings));
+        List<SCanvas.Being> kept = BEINGS.remove(p.id());
+        if (kept != null) {
+            HOLDS.put(p.id(), h = new SHold(p, kept));
             return h;
         }
         if (DRAWING.add(p.id())) SSites.later(() -> {
             try {
-                KEEP.put(p.id(), SBuilt.get(p));
+                BEINGS.put(p.id(), p.old() ? SBuiltV1.get(p.v1()).beings.stream().map(b -> new SCanvas.Being(b.x(), b.y(), b.z(), b.kind(), b.group())).toList() : SBuilt.get(p).beings());
             } finally {
                 DRAWING.remove(p.id());
             }
         });
-        SBuilt kept = KEEP.remove(p.id());
-        if (kept == null) return null;
-        HOLDS.put(p.id(), h = new SHold(p, kept.beings));
-        return h;
+        return null;
     }
 
-    private static final Map<String, SBuilt> KEEP = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<String, List<SCanvas.Being>> BEINGS = new java.util.concurrent.ConcurrentHashMap<>();
 
     // ---- once a second ----
 
     private static void tick(MinecraftServer server) {
-        if (!STALE.isEmpty()) {
-            STALE.forEach(Entity::discard);
-            STALE.clear();
-        }
         SSorcerer.tick(server);
         if (server.getTickCount() % 20 != 7) return;
         ServerLevel level = server.overworld();
@@ -182,8 +164,8 @@ public final class SWar {
         Map<String, List<ServerPlayer>> near = new HashMap<>();
         Map<String, SPlan> plans = new HashMap<>();
         for (ServerPlayer pl : level.players()) {
-            SPlan p = pl.isSpectator() ? null : SSites.near(pl.getX(), pl.getZ(), WARNING);
-            if (p == null) continue;
+            SPlan p = pl.isSpectator() ? null : SSites.near(pl.getX(), pl.getZ(), SPlan.RING_OUT + WARNING);
+            if (p == null || !inside(p, pl, p.ringOut() + WARNING)) continue;
             plans.put(p.id(), p);
             near.computeIfAbsent(p.id(), k -> new ArrayList<>()).add(pl);
         }
@@ -192,11 +174,7 @@ public final class SWar {
             e.getValue().removeAllPlayers();
             return true;
         });
-        PATROLS.entrySet().removeIf(e -> {
-            if (near.containsKey(e.getKey())) return false;
-            e.getValue().forEach(SWar::dismiss);
-            return true;
-        });
+        SHunt.tick(level);
         plans.forEach((id, p) -> {
             SHold h = hold(p);
             if (h != null) tend(level, h, near.get(id));
@@ -239,7 +217,6 @@ public final class SWar {
         bar(level, h, roll, players, left, armyDone);
         for (ServerPlayer pl : players) around(level, p, pl, conquered);
         works(level, p, players);
-        patrols(level, p, players, conquered);
         SKeys.watch(level, p);
         if (!flag(level, p, "sorcerer") && cleared == (1 << SPlan.LEVELS) - 1) SSorcerer.offer(level, p, players);
     }
@@ -251,7 +228,7 @@ public final class SWar {
     }
 
     private static void clear(ServerLevel level, SPlan p, int l, List<ServerPlayer> players) {
-        BlockPos at = p.at(2, SPlan.floor(l) + 2, SPlan.WELL_V + 1);
+        BlockPos at = p.at(2, p.floor(l) + 2, SPlan.WELL_V + 1);
         level.playSound(null, at, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 2f, 0.6f);
         level.playSound(null, at, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 2f, 0.8f);
         for (ServerPlayer pl : players) if (pl.distanceToSqr(Vec3.atCenterOf(at)) < 48 * 48)
@@ -261,7 +238,7 @@ public final class SWar {
 
     /** Raises or drops the bars over the first step up from a level. */
     static void grille(ServerLevel level, SPlan p, int l, boolean open) {
-        int y = SPlan.floor(l);
+        int y = p.floor(l);
         BlockPos first = p.at(2, y + 2, SPlan.WELL_V + 1);
         if (!level.isLoaded(first) || level.getBlockState(first).is(Blocks.IRON_BARS) != open) return;
         for (int u = 2; u <= 3; u++) for (int k = 2; k <= 4; k++) level.setBlock(p.at(u, y + k, SPlan.WELL_V + 1), (open ? Blocks.AIR : Blocks.IRON_BARS).defaultBlockState(), 3);
@@ -281,7 +258,7 @@ public final class SWar {
         bar.setName(Component.literal("Army of Ironspire: " + left + " left"));
         bar.setProgress(Math.clamp(left / (float) h.army.size(), 0f, 1f));
         for (ServerPlayer pl : players) {
-            boolean in = inside(h.p, pl, SPlan.RING_OUT + 24);
+            boolean in = inside(h.p, pl, h.p.ringOut() + 24);
             if (in) bar.addPlayer(pl);
             else bar.removePlayer(pl);
         }
@@ -294,7 +271,7 @@ public final class SWar {
             Mob m = roll.mob(q.index());
             if (m != null) m.addEffect(new MobEffectInstance(MobEffects.GLOWING, 60, 0, false, false));
         }
-        if (level.getServer().getTickCount() / 20 % 6 == 0) for (ServerPlayer pl : players) if (inside(h.p, pl, SPlan.RING_OUT + 24)) {
+        if (level.getServer().getTickCount() / 20 % 6 == 0) for (ServerPlayer pl : players) if (inside(h.p, pl, h.p.ringOut() + 24)) {
             BlockPos best = null;
             for (Post q : rest) {
                 Mob m = roll.mob(q.index());
@@ -315,11 +292,11 @@ public final class SWar {
     /** Horns and drums as a warning outside, and the advancements for coming close and getting in. */
     private static void around(ServerLevel level, SPlan p, ServerPlayer pl, boolean conquered) {
         double dx = p.cx - pl.getX(), dz = p.cz - pl.getZ(), d = Math.hypot(dx, dz);
-        if (d < 300) award(pl, "root");
-        if (d < SPlan.RING_IN - 2 && pl.getY() > p.G - 50) award(pl, "gate");
-        if (conquered || d < SPlan.RING_OUT || pl.getY() < p.G - 30) return;
+        if (d < p.ringOut() + 140) award(pl, "root");
+        if (d < p.ringIn() - 2 && pl.getY() > p.G - 60) award(pl, "gate");
+        if (conquered || d < p.ringOut() || pl.getY() < p.G - 30) return;
         long t = level.getGameTime() / 20;
-        float loud = (float) (1.1 - 0.85 * (d - SPlan.RING_OUT) / (WARNING - SPlan.RING_OUT));
+        float loud = (float) (1.1 - 0.85 * (d - p.ringOut()) / WARNING);
         BlockPos from = BlockPos.containing(pl.getX() + dx / d * 14, pl.getY() + 3, pl.getZ() + dz / d * 14);
         if (t % 24 == 3) level.playSound(null, from, SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 3f * loud, 0.7f);
         if (t % 24 > 5 && t % 24 < 16) {
@@ -333,17 +310,18 @@ public final class SWar {
         RandomSource rnd = level.getRandom();
         boolean below = false, above = false;
         for (ServerPlayer pl : players) {
-            if (!inside(p, pl, SPlan.RING_OUT + 60)) continue;
+            if (!inside(p, pl, p.ringOut() + 60)) continue;
             below |= pl.getY() < p.G - 4;
             above |= pl.getY() > p.G - 12;
         }
-        if (below) for (int k = 0; k < 4; k++) {
-            int[] pit = SPlan.PITS[k < 3 ? k & 1 : rnd.nextInt(4)];
+        int[][] pits = p.old() ? SPlanV1.PITS : SDeep.WORKS;
+        if (below) for (int k = 0; k < (p.old() ? 4 : 8); k++) {
+            int[] pit = pits[rnd.nextInt(pits.length)];
             if (rnd.nextInt(3) == 0) continue;
-            BlockPos at = p.at(pit[0] + rnd.nextInt(25) - 12, SPlan.DEEP + 2, pit[1] + rnd.nextInt(25) - 12);
+            BlockPos at = p.at(pit[0] + rnd.nextInt(25) - 12, p.deep() + 2, pit[1] + rnd.nextInt(25) - 12);
             level.playSound(null, at, rnd.nextInt(3) == 0 ? SoundEvents.SMITHING_TABLE_USE : SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.9f, 0.6f + rnd.nextFloat() * 0.5f);
         }
-        if (above) for (int[] v : SGrounds.VENTS) {
+        if (above) for (int[] v : p.old() ? SGroundsV1.VENTS : SGrounds.VENTS) {
             BlockPos at = p.at(v[0], 1, v[1]);
             boolean seen = false;
             for (ServerPlayer pl : players) seen |= pl.distanceToSqr(at.getX(), at.getY(), at.getZ()) < 96 * 96;
@@ -354,110 +332,11 @@ public final class SWar {
         }
     }
 
-    // ---- riders outside the walls ----
-
-    private static void dismiss(Pack k) {
-        for (Mob m : k.riders) {
-            Entity horse = m.getVehicle();
-            m.discard();
-            if (horse != null) horse.discard();
-        }
-    }
-
-    private static void patrols(ServerLevel level, SPlan p, List<ServerPlayer> players, boolean conquered) {
-        List<Pack> packs = PATROLS.computeIfAbsent(p.id(), k -> new ArrayList<>());
-        packs.removeIf(k -> {
-            k.riders.removeIf(m -> !m.isAlive() || m.isRemoved());
-            if (k.riders.isEmpty()) return true;
-            Mob lead = k.riders.getFirst();
-            boolean far = players.stream().allMatch(pl -> pl.distanceToSqr(lead) > 170 * 170);
-            if (!far && !conquered) return false;
-            dismiss(k);
-            return true;
-        });
-        if (conquered || level.getDifficulty() == Difficulty.PEACEFUL) return;
-        for (Pack k : packs) ride(level, p, k, players);
-        if (packs.size() >= PACKS || level.getServer().getTickCount() / 20 % 25 != 0) return;
-        List<ServerPlayer> outside = players.stream().filter(pl -> !inside(p, pl, SPlan.RING_OUT + 15) && Math.abs(pl.getY() - p.G) < 90).toList();
-        if (outside.isEmpty()) return;
-        ServerPlayer pl = outside.get(level.getRandom().nextInt(outside.size()));
-        for (int tries = 0; tries < 12; tries++) {
-            double a = level.getRandom().nextDouble() * Math.PI * 2, r = 60 + level.getRandom().nextInt(40);
-            BlockPos at = ground(level, pl.getX() + Math.cos(a) * r, pl.getZ() + Math.sin(a) * r);
-            double d = at == null ? 0 : Math.hypot(at.getX() - p.cx, at.getZ() - p.cz);
-            if (at == null || d < SPlan.RING_OUT + 25 || d > 330) continue;
-            Pack k = new Pack();
-            int n = 4 + level.getRandom().nextInt(3);
-            packs.add(k);
-            for (int i = 0; i < n; i++) {
-                BlockPos q = ground(level, at.getX() + level.getRandom().nextInt(9) - 4, at.getZ() + level.getRandom().nextInt(9) - 4);
-                if (q != null) rider(level, q, k);
-            }
-            if (k.riders.isEmpty()) packs.remove(k);
-            return;
-        }
-    }
-
-    /** Dry, open ground at a place, or null. */
-    private static BlockPos ground(ServerLevel level, double x, double z) {
-        BlockPos at = BlockPos.containing(x, 0, z);
-        if (!level.isPositionEntityTicking(at)) return null;
-        at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at);
-        return level.getFluidState(at.below()).isEmpty() && level.noCollision(EntityTypes.ZOMBIE_HORSE.getDimensions().makeBoundingBox(Vec3.atBottomCenterOf(at))) ? at : null;
-    }
-
-    private static void rider(ServerLevel level, BlockPos at, Pack k) {
-        Mob horse = SHold.horse(level, at), m = SHold.soldier(level, "foot", at, 1.1);
-        if (horse == null || m == null) return;
-        Troops.wear(m, net.minecraft.world.entity.EquipmentSlot.MAINHAND, Troops.gear(Items.IRON_SPEAR));
-        Troops.set(m, Attributes.FOLLOW_RANGE, 72);
-        Troops.set(horse, Attributes.MAX_HEALTH, 50);
-        horse.setHealth(50);
-        for (Mob e : List.of(horse, m)) {
-            e.addTag(PATROL);
-            e.setPersistenceRequired();
-        }
-        k.riders.add(m);
-        m.startRiding(horse, true, false);
-        level.addFreshEntityWithPassengers(horse);
-    }
-
-    private static void ride(ServerLevel level, SPlan p, Pack k, List<ServerPlayer> players) {
-        Mob lead = k.riders.getFirst();
-        ServerPlayer prey = null;
-        for (ServerPlayer pl : players) {
-            if (!pl.isAlive() || pl.hasInfiniteMaterials() || pl.distanceToSqr(lead) > 80 * 80 || prey != null && pl.distanceToSqr(lead) > prey.distanceToSqr(lead)) continue;
-            if (pl.distanceToSqr(lead) < 24 * 24 || lead.hasLineOfSight(pl) || lead.getTarget() == pl) prey = pl;
-        }
-        long now = level.getGameTime();
-        if (prey != null) {
-            if (lead.getTarget() == null) level.playSound(null, lead.blockPosition(), SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 1.2f, 1.3f);
-            for (Mob m : k.riders) if (m.getTarget() == null || !m.getTarget().isAlive()) m.setTarget(prey);
-            k.to = null;
-            return;
-        }
-        if (k.to == null || now > k.next || lead.blockPosition().closerThan(k.to, 8)) {
-            k.next = now + 600;
-            k.to = null;
-            for (int i = 0; i < 6 && k.to == null; i++) {
-                double a = Math.atan2(lead.getZ() - p.cz, lead.getX() - p.cx) + (level.getRandom().nextDouble() - 0.5) * 0.7, r = SPlan.RING_OUT + 35 + level.getRandom().nextInt(120);
-                k.to = ground(level, p.cx + Math.cos(a) * r, p.cz + Math.sin(a) * r);
-            }
-        }
-        if (k.to == null) return;
-        for (int i = 0; i < k.riders.size(); i++) {
-            Mob m = k.riders.get(i);
-            BlockPos to = i == 0 ? k.to : lead.blockPosition();
-            if (i > 0 && m.distanceToSqr(lead) < 36) continue;
-            m.getNavigation().moveTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, i == 0 ? 0.8 : 1.1);
-        }
-    }
-
     // ---- bells ----
 
     /** A bell lifts whoever rings it: up one level, or down when sneaking, as far as the levels are cleared. */
     private static InteractionResult ring(ServerLevel level, ServerPlayer pl, SPlan p, BlockPos pos) {
-        int l = SPlan.level(pos.getY() - p.G);
+        int l = p.level(pos.getY() - p.G);
         SHold h = hold(p);
         if (l < 0 || h == null) return InteractionResult.PASS;
         boolean down = pl.isShiftKeyDown(), free = flag(level, p, "conquered"), won = flag(level, p, "sorcerer");
@@ -472,7 +351,7 @@ public final class SWar {
             pl.sendOverlayMessage(Component.literal(to == SPlan.LEVELS || l == SPlan.LEVELS ? "The bell stays silent while the White Sorcerer lives." : "The bell stays silent while the guards of this level stand."));
             return InteractionResult.SUCCESS;
         }
-        BlockPos at = to == SPlan.LEVELS ? p.at(7, SPlan.PLATFORM + 1, 2) : p.at(2, SPlan.floor(to) + 1, -1);
+        BlockPos at = to == SPlan.LEVELS ? p.at(7, p.platform() + 1, 2) : p.at(2, p.floor(to) + 1, -1);
         level.playSound(null, pl.blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 1f, 0.7f);
         pl.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, Set.of(), pl.getYRot(), pl.getXRot(), true);
         level.playSound(null, at, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 1f, 1f);
