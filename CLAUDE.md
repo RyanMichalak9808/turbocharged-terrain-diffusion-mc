@@ -8,8 +8,13 @@ Fabric mod for Minecraft 26.2 and 26.3, Java 25, no mappings. Version: `mod_vers
 - Server: `./gradlew runServer -PuseCpu=true` (`-PwithVoxy=true`, `-PwithDh=true`). World type: `terrain-diffusion-mc:terrain_diffusion_scale_<1-6>`; a wrong one silently gives normal terrain.
 - Cave kernel, ONNX against Java: `./gradlew underlandsKernelCheck -PuseCpu=true`. Kingdom: `./gradlew underkingdomPreview`.
 - Release: `python3 tools/package-release.py`, then `tools/check-merged-jar.py`.
-- `releases/` is huge: leave it out of searches and worktrees.
+- `releases/` is huge: leave it out of worktrees.
 - Colab T4 (`google-colab-cli`): run `colab sessions` before starting a runtime and reuse one that is running. Always `colab stop -s <name>` when a run ends, also after a failure, then check `colab sessions` is empty.
+
+## Don't read or search
+- Search with `rg <word> .`: it skips everything in `.ignore`. `grep -r` and `find` do not, so give those a folder such as `src`.
+- Never open whole: `releases/` (gigabytes), `libs/`, `CHANGELOG.md` and `releases/README.md` (top part only), `README_MERGED.md`, `README_IN_PROGRESS.md`, `licenses/`, `biome_catalog.json`, `ore_profile.json`, `FastNoiseLite.java`.
+- Send build and server output to a file, then read the last 50 lines or search it for `ERROR` and `Caused by:`.
 
 ## Checks in every build
 - `gradle/gpu-guardrail.gradle`: hashes of `libs/`, `OnnxModel.java`, `CUDA_INSTALL.md`.

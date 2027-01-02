@@ -1,0 +1,21 @@
+# Searches with ripgrep (rg) and fd skip these files. Git and plain grep do not read this file.
+# A skipped file can still be opened, or searched by naming it: rg word CHANGELOG.md
+
+# Jars and their notes, several gigabytes
+/releases/
+/libs/
+
+# Long texts and old README drafts
+/CHANGELOG.md
+/README_MERGED.md
+/README_IN_PROGRESS.md
+/licenses/
+
+# Model, generated data and lock hashes
+*.onnx
+/src/main/resources/biome_catalog.json
+/src/client/resources/assets/terrain-diffusion-mc/ore_profile.json
+/gradle/world-safety.lock
+
+# Fixed maths
+/src/main/java/com/github/xandergos/terraindiffusionmc/pipeline/FastNoiseLite.java
