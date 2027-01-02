@@ -12,7 +12,9 @@ final class SShell {
     static final int FULL = 456;
     /** Heights of the full tower: top of the foot, pier roofs, platform, foot of the blades. */
     static final int FOOT = 54, WINDOWS = 226, GABLES = 288, ROOFS = 330, PLATFORM = 374, BLADES = 336;
-    private static final double BASE = 62, LOW = 54, HIGH = 28, DRUM = 20;
+    private static final double BASE = 36, LOW = 29, HIGH = 19.5, CROWN = 34;
+    /** Half the width of the drum under the platform. */
+    static final int DRUM = 17;
 
     /** Tops and kinds of the tiers from the foot up: r ribs, a arches, g gables, s slits, w the great windows. */
     private static final int[] TOPS = {FOOT, 64, 80, 88, 104, 112, 128, 144, 153, 168, 176, 192, 201, 216, WINDOWS, 278, GABLES, 312, 320, ROOFS};
@@ -58,7 +60,7 @@ final class SShell {
 
     /** How far the core between the piers reaches out. */
     static double core(double h) {
-        return h * 0.6;
+        return Math.max(15, h * 0.5 + 4.2);
     }
 
     static boolean drum(double u, double v, double r) {
@@ -66,7 +68,7 @@ final class SShell {
         return Math.max(Math.max(a, b), (a + b) * 0.7071 * 1.02) <= r;
     }
 
-    private static final int WALL = 6;
+    private static final int WALL = 4;
 
     /** Whether a point is in the hollow between the walls: the core, the four piers, and the drum above them. */
     boolean inside(int u, int y, int v) {
@@ -181,7 +183,7 @@ final class SShell {
             }
             case 'w' -> {
                 double a = arch(o, p, tall);
-                if (rise > 4 && rise <= a && d < 4) return d >= 1 && d < 2 && (i % 3 == 0 || rise % 15 == 0) ? "polished_blackstone" : null;
+                if (rise > 4 && rise <= a && d < 3) return d >= 1 && d < 2 && (i % 3 == 0 || rise % 15 == 0) ? "polished_blackstone" : null;
             }
             default -> {
             }
@@ -255,7 +257,7 @@ final class SShell {
     /** One of the four blades, a thin plate that stands on the diagonal between the drum and the corner of a pier. */
     private void blade(SCanvas c) {
         int y0 = y(BLADES), high = y(408);
-        double in = DRUM - 1, far = HIGH * 1.414 + 1;
+        double in = DRUM - 1, far = CROWN;
         for (int y = y0; y <= top; y++) {
             double t = Math.max(0, (y - high) / (double) (top - high)), rise = Math.min(1, (y - y0) / (20 * f));
             // it swings out from under the roofs, goes up straight, and narrows from the inside to a needle

@@ -151,7 +151,7 @@ final class SSorcerer {
             return;
         }
         int n = WAITING.merge(p.id(), 1, Integer::sum);
-        BlockPos seat = p.at(0, throne(p) + 2, p.old() ? 9 : 13);
+        BlockPos seat = p.at(0, throne(p) + 2, p.old() ? 9 : 10);
         if (n == 2) SWar.say(in, "The air in the throne room grows cold.", ChatFormatting.GRAY);
         level.sendParticles(ParticleTypes.CLOUD, seat.getX() + 0.5, seat.getY() + 1, seat.getZ() + 0.5, 10 + n * 4, 0.6, 1, 0.6, 0.02);
         if (n < 7) return;
@@ -258,7 +258,7 @@ final class SSorcerer {
         // never out of his room or off his platform
         int u = f.p.u(b.getX(), b.getZ()), v = f.p.v(b.getX(), b.getZ());
         double floor = f.p.G + (up ? f.p.platform() : throne(f.p)) + 1;
-        int wide = f.p.old() ? 12 : 16;
+        int wide = f.p.old() ? 12 : 13;
         if (Math.abs(u) > wide || Math.abs(v) > wide || b.getY() < floor - 3 || b.getY() > floor + 9) {
             BlockPos to = f.p.at(0, (up ? f.p.platform() : throne(f.p)) + 1, 7);
             b.teleportTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
@@ -272,7 +272,7 @@ final class SSorcerer {
             BlockPos best = null;
             double most = -1;
             for (int i = 0; i < 8; i++) {
-                BlockPos to = f.p.at(f.p.old() ? rnd.nextInt(19) - 9 : rnd.nextInt(23) - 11, (up ? f.p.platform() : throne(f.p)) + 1, up && rnd.nextBoolean() ? -9 - rnd.nextInt(3) : rnd.nextInt(f.p.old() ? 10 : 12) - (up ? 0 : 1));
+                BlockPos to = f.p.at(f.p.old() ? rnd.nextInt(19) - 9 : rnd.nextInt(19) - 9, (up ? f.p.platform() : throne(f.p)) + 1, up && rnd.nextBoolean() ? -9 - rnd.nextInt(3) : rnd.nextInt(f.p.old() ? 10 : 9) - (up ? 0 : 1));
                 double d = Math.min(Math.sqrt(to.distToCenterSqr(prey.position())), 12) + rnd.nextDouble() * 4;
                 if (d > most) {
                     most = d;

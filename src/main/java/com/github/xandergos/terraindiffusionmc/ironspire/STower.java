@@ -10,7 +10,7 @@ final class STower {
     /** Steps of the great stair, each half a block high and a block deep. */
     static final int STEPS = 27;
     /** The round plinth the tower stands on. */
-    static final int DAIS = 84;
+    static final int DAIS = 60;
 
     private STower() {
     }
@@ -50,7 +50,7 @@ final class STower {
         SPlan p = c.p;
         int top = p.platform(), high = SPlan.TURN * p.turns;
         for (int y = 1; y < top; y++) {
-            int r = y <= s.y(SShell.ROOFS) ? (int) Math.ceil(s.half(y)) : 20;
+            int r = y <= s.y(SShell.ROOFS) ? (int) Math.ceil(s.half(y)) : SShell.DRUM;
             int l = y < SPlan.HALL ? -1 : (y - SPlan.HALL) / high, k = y < SPlan.HALL ? 0 : (y - SPlan.HALL) % high;
             for (int u = -r; u <= r; u++) for (int v = -r; v <= r; v++) {
                 if (!s.inside(u, y, v)) continue;
@@ -83,9 +83,9 @@ final class STower {
         int y = p.floor(SPlan.LEVELS - 1);
         for (int q = 0; q < 4; q++) {
             c.at(0, y, 0, q);
-            for (int side = -1; side <= 1; side += 2) for (int k = 4; k <= 13; k++) for (int v = 15; v <= 24; v++) {
+            for (int side = -1; side <= 1; side += 2) for (int k = 4; k <= 13; k++) for (int v = SShell.DRUM - 5; v <= SShell.DRUM + 4; v++) {
                 if (c.drawn(4 * side, k, v) != null) c.e(4 * side, k, v);
-                if (v == 18) c.b(4 * side, k, v, "iron_bars");
+                if (v == SShell.DRUM - 2) c.b(4 * side, k, v, "iron_bars");
             }
         }
         c.home();
@@ -105,7 +105,7 @@ final class STower {
     private static void platform(SCanvas c, SShell s) {
         int P = c.p.platform();
         c.home();
-        for (int u = -18; u <= 18; u++) for (int v = -18; v <= 18; v++) if (SShell.drum(u, v, 18.4) && !head(u, v - SPlan.WELL_V)) c.b(u, P, v, star(u, v));
+        for (int u = -16; u <= 16; u++) for (int v = -16; v <= 16; v++) if (SShell.drum(u, v, 15.4) && !head(u, v - SPlan.WELL_V)) c.b(u, P, v, star(u, v));
         c.at(0, 0, SPlan.WELL_V, 0);
         for (int u = -4; u <= 4; u++) for (int v = -4; v <= 4; v++) {
             if (head(u, v)) {
@@ -131,12 +131,12 @@ final class STower {
     private static String star(int u, int v) {
         double r = Math.hypot(u, v), a = Math.atan2(u, v);
         long ring = Math.round(r);
-        if (ring == 15 || ring == 7) return "gold_block";
+        if (ring == 14 || ring == 7) return "gold_block";
         if (ring == 11 && Math.abs(Math.sin(a * 6)) > 0.35) return "chiseled_quartz_block";
         if (r < 2.3) return r < 1.2 ? "gold_block" : "smooth_quartz";
-        if (r > 7 && r < 15 && (Math.abs(u) < 1 || Math.abs(v) < 1 || Math.abs(u) == Math.abs(v))) return r < 11 ? "gold_block" : "quartz_bricks";
+        if (r > 7 && r < 14 && (Math.abs(u) < 1 || Math.abs(v) < 1 || Math.abs(u) == Math.abs(v))) return r < 11 ? "gold_block" : "quartz_bricks";
         for (int k = 0; k < 8; k++) {
-            double m = (k + 0.5) * Math.PI / 4, du = u - Math.sin(m) * 13, dv = v - Math.cos(m) * 13;
+            double m = (k + 0.5) * Math.PI / 4, du = u - Math.sin(m) * 12.4, dv = v - Math.cos(m) * 12.4;
             if (Math.hypot(du, dv) < 1.3) return "smooth_quartz";
         }
         return r > 2.3 && Math.floorMod(u * 7 + v * 13, 23) == 0 ? "quartz_bricks" : Math.floorMod(u + v, 2) == 0 ? "polished_blackstone" : "polished_deepslate";
@@ -147,8 +147,8 @@ final class STower {
         c.home();
         for (int u = -DAIS; u <= DAIS; u++) for (int v = -DAIS; v <= DAIS; v++) {
             double r = Math.hypot(u, v);
-            if (r > DAIS || c.drawn(u, 0, v) != null && r < 64) continue;
-            boolean line = r > DAIS - 2 || Math.abs(r - 74) < 0.8 || Math.floorMod((int) Math.round(Math.atan2(u, v) / Math.PI * 24), 6) == 0 && Math.abs(Math.sin(Math.atan2(u, v) * 24)) < 0.25;
+            if (r > DAIS || c.drawn(u, 0, v) != null && r < DAIS - 8) continue;
+            boolean line = r > DAIS - 2 || Math.abs(r - (DAIS - 10)) < 0.8 || Math.floorMod((int) Math.round(Math.atan2(u, v) / Math.PI * 24), 6) == 0 && Math.abs(Math.sin(Math.atan2(u, v) * 24)) < 0.25;
             c.b(u, 0, v, r > DAIS - 1 ? "chiseled_polished_blackstone" : line ? "polished_blackstone" : "@floor");
             c.b(u, -1, v, "polished_deepslate");
         }
@@ -264,7 +264,7 @@ final class STower {
 
     private static void middle(SCanvas c, SShell s, int l, int y) {
         int R = s.hollow(y), high = SPlan.TURN * c.p.turns;
-        if (R >= 18) for (int a = -1; a <= 1; a += 2) for (int b = -1; b <= 1; b += 2) pillar(c, a * (R - 5), b * (R - 5), high);
+        if (l == 0) for (int a = -1; a <= 1; a += 2) for (int b = -1; b <= 1; b += 2) pillar(c, a * (R - 3), b * (R - 3), high);
         if (R >= 18) for (int a = -1; a <= 1; a += 2) for (int v = 2; v <= R - 9; v += 9) pillar(c, a * 11, v, high);
         switch (l) {
             case 0 -> {
@@ -350,22 +350,22 @@ final class STower {
 
     private static void throne(SCanvas c, int high) {
         // the dais stands against the front of the drum
-        c.box(-4, 1, 12, 4, 1, 15, "polished_blackstone");
-        for (int u = -4; u <= 4; u++) c.step(u, 1, 11, "polished_blackstone", 0);
+        c.box(-4, 1, 9, 4, 1, 12, "polished_blackstone");
+        for (int u = -4; u <= 4; u++) c.step(u, 1, 8, "polished_blackstone", 0);
         for (int y = 2; y <= 22; y++) {
             int w = y < 12 ? 2 : y < 18 ? 1 : 0;
-            for (int u = -w; u <= w; u++) c.b(u, y, 15, Math.abs(u) == w ? "polished_blackstone" : "black_concrete");
+            for (int u = -w; u <= w; u++) c.b(u, y, 12, Math.abs(u) == w ? "polished_blackstone" : "black_concrete");
         }
-        for (int a = -1; a <= 1; a += 2) for (int y = 2; y <= 16 - 4; y++) c.b(a * 4, y, 15 - (y > 9 ? 0 : 0), y == 12 ? "polished_blackstone_wall" : "polished_basalt[axis=y]");
-        c.b(0, 2, 14, c.stairs("polished_blackstone", 0, false));
-        for (int a = -1; a <= 1; a += 2) c.b(a, 2, 14, "polished_blackstone_wall");
-        hand(c, 0, 5, 14, 1);
-        for (int y = 2; y <= 4; y++) c.b(0, y == 2 ? 2 : y, y == 2 ? 14 : 15, y == 2 ? c.stairs("polished_blackstone", 0, false) : "black_concrete");
-        for (int a = -1; a <= 1; a += 2) for (int v = -2; v <= 7; v += 9) {
-            c.box(11 * a, 1, v, 11 * a, high - 1, v, "polished_basalt[axis=y]");
-            c.b(11 * a, 1, v, "chiseled_polished_blackstone");
+        for (int a = -1; a <= 1; a += 2) for (int y = 2; y <= 12; y++) c.b(a * 4, y, 12, y == 12 ? "polished_blackstone_wall" : "polished_basalt[axis=y]");
+        c.b(0, 2, 11, c.stairs("polished_blackstone", 0, false));
+        for (int a = -1; a <= 1; a += 2) c.b(a, 2, 11, "polished_blackstone_wall");
+        hand(c, 0, 5, 11, 1);
+        for (int y = 2; y <= 4; y++) c.b(0, y == 2 ? 2 : y, y == 2 ? 11 : 12, y == 2 ? c.stairs("polished_blackstone", 0, false) : "black_concrete");
+        for (int a = -1; a <= 1; a += 2) for (int v = -2; v <= 6; v += 8) {
+            c.box(9 * a, 1, v, 9 * a, high - 1, v, "polished_basalt[axis=y]");
+            c.b(9 * a, 1, v, "chiseled_polished_blackstone");
         }
-        carpet(c, -1, -1, 1, 10, "black");
+        carpet(c, -1, -1, 1, 7, "black");
     }
 
     private static void brazier(SCanvas c, int u, int v) {
