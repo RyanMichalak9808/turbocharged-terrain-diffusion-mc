@@ -1,4 +1,4 @@
-# Changelog: Turbocharged Terrain Diffusion 3.27.0 (beta)
+# Changelog: Turbocharged Terrain Diffusion 3.28.0 (beta)
 
 Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 
@@ -11,9 +11,31 @@ Everything that changed since the 2.2.0 fork for Minecraft 1.21.11.
 - Optional: Distant Horizons 3.3+; Voxy 0.2.20+ (single player / LAN host); td-vanilla-structures (Vast Structures + Expeditions 1.4.2) for extra structures and the `/td-explore-bonus` wonder layer; Terralith, Biomes O' Plenty, Repurposed Structures, Dungeons and Taverns, Incendium, Nullscape (see 3.17.0 and 3.23.0)
 
 ## Downloads
-In `releases/3.27.0/26.2-26.3/` on master, one jar per build (CUDA, CPU, Windows) for both Minecraft versions. The CUDA and CPU jars are split into parts because of GitHub's 100 MB limit.
-- Windows: run `get-3.27.0-cuda-jar.bat` (NVIDIA) or `get-3.27.0-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
-- Linux/macOS: `join-3.27.0-jars.sh`, then check the jar against `SHA256SUMS-3.27.0.txt`.
+In `releases/3.28.0/26.2-26.3/` on master, one jar per build (CUDA, CPU, Windows) for both Minecraft versions. The CUDA and CPU jars are split into parts because of GitHub's 100 MB limit.
+- Windows: run `get-3.28.0-cuda-jar.bat` (NVIDIA) or `get-3.28.0-cpu-jar.bat`. It downloads the parts, joins them and checks them. A single-file `-windows` (DirectML) jar sits directly in the release folder.
+- Linux/macOS: `join-3.28.0-jars.sh`, then check the jar against `SHA256SUMS-3.28.0.txt`.
+
+## 3.28.0 – The Ring of Ironspire
+For worlds you already have and for new ones. Nothing to set up, and players with a vanilla client see and fight all of it. Land, kingdoms and Ironspires you already have stay as they are, also half-generated ones: the new fortress and the lower kingdoms only appear in land that has not been generated yet.
+
+**Ironspire, rebuilt at full size**
+- **The ring wall is 1,000 blocks across** instead of 330, a cliff that people live in: 36 high, three floors of bunk halls, kitchens, mess halls, workshops, chapels, stables, armories and slave quarters behind dark doors and narrow windows, and sixteen stairs to the walkway on top.
+- **The tower is 456 blocks high** (310 where the world is too low for that, at scale 1), 72 wide at the foot and slimmer all the way up, with four blades over a platform of black stone inlaid with a map of the stars. 27 flat steps lead to its one iron door. Ten halls, one stair from the caverns to the platform.
+- **One gate**, a long tunnel with a wall of iron at each end, porter's lodges, watch windows, and a stone hand outside that points at it. It faces south wherever the land allows it.
+- **Inside the ring:** paved roads with chained pillars of marble, copper and iron, 54 stone domes over shafts and vents, smoke in red, blue and green, a war camp, a drill yard, a siege yard with half-built towers and a ram, horse pens, a beast arena, ruined houses, dead gardens.
+- **Under the ground:** a great forge, smithies, two breeding pits open to the sky where something breaks out of the cocoons when you come near, stables with a ramp to the surface, a laboratory with experiments that are still alive, the cells, the treasury, and hidden vaults. The sorcerer's study has the clues.
+- **Armories everywhere**, with iron armor on stands, spears, shields, swords, axes, bows and arrows. All of it is yours to take.
+
+**An army of hundreds, and riders who hunt**
+- Pillagers with crossbows on the outer wall, one every 40 blocks.
+- **Packs of six to eight riders on zombie horses** circle the fortress up to 500 blocks out, more of them at night. They see you from 80 blocks (120 at night, half of that when you sneak), hear fights and mining, and find your tracks.
+- **When they have seen you, a horn sounds, and two seconds later they charge.** Spears come straight at you, swords swing round both sides, archers stay back and shoot. Ten seconds later other packs answer. They do not give up: outrun them or log off, and they find you again.
+- What helps: fire, deep water, high ground and walls keep them off for a while. They wait, and then some get down and climb.
+
+**The Underkingdom lies in the lower caves at world scale 3 and up**
+- New kingdoms stand in the deeper of the two big cave levels, in a hall of their own, with the forge, the dungeon and the quarry fitted to the room below. At scales 1 and 2 they stay where they were.
+
+**Faster:** the search for a level place gives up early on broken land, and a fortress is drawn in parts, only the ones a chunk needs.
 
 ## 3.27.0 – Ironspire
 For worlds you already have and for new ones. Nothing to set up, and players with a vanilla client see and fight all of it. Land and kingdoms you already have are not changed: an Ironspire only appears in land that has not been generated yet, and the guards also move into kingdoms from before.
