@@ -1,6 +1,7 @@
 package com.github.xandergos.terraindiffusionmc.ironspire;
 
 import com.github.xandergos.terraindiffusionmc.garrison.Garrison;
+import com.github.xandergos.terraindiffusionmc.garrison.Side;
 import com.github.xandergos.terraindiffusionmc.garrison.Troops;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -22,6 +23,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.CampfireBlock;
@@ -52,6 +54,8 @@ final class SHunt {
     private static final int SEE_DAY = 80, SEE_NIGHT = 120, SCENT = 24, NOISE = 50, CALL = 200, JOIN = 3;
     /** Ticks from the horn to the charge, and to the answer of the others. */
     private static final int CHARGE = 40, ANSWER = 200;
+    /** More packs than this are never after the same player. */
+    private static final int MOST = 4;
     /** Farther behind than this they have lost sight of their prey and have to catch up. */
     private static final int LOST = 130;
 
@@ -59,6 +63,8 @@ final class SHunt {
         final String spire;
         final List<Mob> riders = new ArrayList<>();
         final Map<Mob, Integer> role = new HashMap<>();
+        /** Whose horse is whose, for those who have not left it for good. */
+        final Map<Mob, Mob> horses = new HashMap<>();
         int size;
         BlockPos to;
         long next;
@@ -151,10 +157,17 @@ final class SHunt {
             STALE.clear();
         }
         if (!loaded) load(level);
+        // whoever gets into the saddle of a dead rider's horse keeps it
+        for (ServerPlayer pl : level.players()) if (pl.getVehicle() != null) pl.getVehicle().removeTag(TAG);
         boolean peaceful = level.getDifficulty() == Difficulty.PEACEFUL;
         steps(level);
         ALL.removeIf(k -> {
             k.riders.removeIf(m -> !m.isAlive() || m.isRemoved());
+            k.horses.entrySet().removeIf(e -> !k.riders.contains(e.getKey()) || !e.getValue().isAlive() || e.getValue().isRemoved());
+            // a comrade's spear lifts them out of the saddle now and then
+            k.horses.forEach((m, h) -> {
+                if (!m.isPassenger() && !h.isVehicle() && m.distanceToSqr(h) < 100) m.startRiding(h, true, false);
+            });
             if (k.riders.isEmpty()) return true;
             SPlan p = plan(level, k.spire);
             if (!peaceful && p != null) return false;
@@ -264,12 +277,15 @@ final class SHunt {
         Troops.set(m, Attributes.FOLLOW_RANGE, 72);
         Troops.set(horse, Attributes.MAX_HEALTH, 50);
         horse.setHealth(50);
+        // one that nobody has tamed throws its rider off
+        if (horse instanceof AbstractHorse h) h.setTamed(true);
         for (Mob e : List.of(horse, m)) {
             e.addTag(TAG);
             e.setPersistenceRequired();
         }
         k.riders.add(m);
         k.role.put(m, role);
+        k.horses.put(m, horse);
         m.startRiding(horse, true, false);
         level.addFreshEntityWithPassengers(horse);
     }
@@ -290,7 +306,7 @@ final class SHunt {
         }
         // somebody who strikes at one of them has been noticed
         for (Mob m : k.riders) if (seen == null && m.getLastHurtByMob() instanceof ServerPlayer pl && fair(pl)) seen = pl;
-        if (seen != null) {
+        if (seen != null && hunters(seen) < MOST) {
             alarm(level, k, seen);
             return;
         }
@@ -333,6 +349,10 @@ final class SHunt {
     }
 
     // ---- the hunt ----
+
+    private static long hunters(ServerPlayer prey) {
+        return ALL.stream().filter(k -> prey.getUUID().equals(k.prey)).count();
+    }
 
     private static void alarm(ServerLevel level, Pack k, ServerPlayer prey) {
         k.prey = prey.getUUID();
@@ -406,6 +426,8 @@ final class SHunt {
             for (ServerPlayer pl : all) if (pl.distanceToSqr(m) < mine.distanceToSqr(m) * 0.5) mine = pl;
             double d = Math.sqrt(m.distanceToSqr(mine));
             int role = k.role.getOrDefault(m, 0);
+            if (role != 3 && (fire || water)) m.addTag(Side.HELD);
+            else m.removeTag(Side.HELD);
             m.getLookControl().setLookAt(mine, 30, 30);
             if (role == 3) {
                 // archers stay in the saddle and at a distance
@@ -446,6 +468,7 @@ final class SHunt {
             for (Mob m : k.riders) {
                 if (k.held > 22 && !fire && !water && feet < 2 && m.isPassenger() && k.role.getOrDefault(m, 3) != 3) {
                     Entity horse = m.getVehicle();
+                    k.horses.remove(m);
                     m.stopRiding();
                     if (horse instanceof Mob h) h.discard();
                     feet++;
@@ -490,7 +513,7 @@ final class SHunt {
     }
 
     private static void lose(ServerLevel level, Pack k, int wait) {
-        TRAILS.add(new Trail(k.prey, k.spire, k.riders.size() + (k.fetched ? 100 : 0), level.getGameTime() + wait));
+        if (TRAILS.stream().filter(t -> t.prey.equals(k.prey)).count() < JOIN) TRAILS.add(new Trail(k.prey, k.spire, k.riders.size() + (k.fetched ? 100 : 0), level.getGameTime() + wait));
         dismiss(k);
         ALL.remove(k);
     }
@@ -511,7 +534,7 @@ final class SHunt {
                 continue;
             }
             // flying, far below or in another world: they wait
-            if (now < t.again || prey == null || prey.level() != level || !fair(prey) || prey.isFallFlying() || ALL.size() >= PACKS + 4) continue;
+            if (now < t.again || prey == null || prey.level() != level || !fair(prey) || prey.isFallFlying() || ALL.size() >= PACKS + 4 || hunters(prey) >= JOIN) continue;
             if (prey.getY() < level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, prey.getBlockX(), prey.getBlockZ()) - 24) continue;
             TRAILS.remove(t);
             BlockPos at = null;

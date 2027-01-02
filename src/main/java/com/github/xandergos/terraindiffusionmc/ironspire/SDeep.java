@@ -130,7 +130,7 @@ final class SDeep {
                 if (rock) c.b(u, y, v, y == C ? "@mud" : y > -4 ? "packed_mud" : "@deep");
                 else if (y > C && r < edge) c.e(u, y, v);
             }
-            if (!rock && r < R && r > CHASM_R - 1 && !c.free(u, 0, v) && Math.floorMod(a * 3 + b * 5, 7) != 0) c.b(u, 1, v, "dark_oak_fence");
+            if (!rock && r < R && r >= R - 1.2 && Math.floorMod(a * 3 + b * 5, 11) != 0) c.b(u, 1, v, "dark_oak_fence");
         }
     }
 
@@ -282,6 +282,21 @@ final class SDeep {
             }
             for (int v = -6; v <= 6; v += 3) c.facing(s * 38, 1, v, "blast_furnace", s > 0 ? 3 : 1);
         }
+        // the casting basin, and the ladle over it on its chains
+        for (int a = -6; a <= 6; a++) for (int b = -6; b <= 6; b++) {
+            double e = Math.hypot(a, b);
+            int u = a, v = b - 25;
+            if (e <= 5.4) for (int y = 1; y <= 2; y++) c.b(u, y, v, e > 4.3 ? "polished_blackstone_bricks" : y == 1 ? "lava[level=0]" : "air");
+            for (int y = 9; y <= 14; y++) {
+                double w = y == 9 ? 2.3 : y == 10 ? 3.3 : 4.2;
+                if (e <= w) c.b(u, y, v, y == 9 || e > w - 1.1 ? (a * 3 + y) % 4 == 0 ? "iron_block" : "polished_blackstone" : y < 14 ? "magma_block" : "air");
+            }
+        }
+        for (int s = -1; s <= 1; s += 2) {
+            int top = 15;
+            while (top < 40 && c.free(4 * s, top + 1, -25)) top++;
+            if (top < 40) c.chain(4 * s, 15, top, -25);
+        }
         for (int k = 0; k < 4; k++) c.facing(-6 + k * 4, 1, -6, "anvil", 1);
         for (int k = 0; k < 4; k++) c.b(-6 + k * 4, 1, 6, k % 2 == 0 ? "smithing_table" : "water_cauldron[level=3]");
         for (int a = 0; a < 5; a++) for (int b = 0; b < 3; b++) for (int y = 1; y <= 1 + (a + b) % 3; y++) c.barrel(14 + a, y, -42 + b, a == 2 && b == 1 && y == 1 ? "forge" : null);
@@ -296,7 +311,7 @@ final class SDeep {
 
     /** Benches, drawings, things in cages: where the sorcerer works out what comes next. */
     private static void lab(SCanvas c) {
-        for (int u = -28; u <= 28; u++) for (int v = -28; v <= 28; v++) if (c.free(u, 1, v) && !c.free(u, 0, v)) c.b(u, 0, v, (u + v & 3) == 0 ? "waxed_cut_copper" : "polished_deepslate");
+        for (int u = -28; u <= 28; u++) for (int v = -28; v <= 28; v++) if (c.free(u, 1, v) && !c.free(u, 0, v)) c.b(u, 0, v, Math.floorMod(u, 7) == 0 || Math.floorMod(v, 7) == 0 ? "waxed_cut_copper" : "polished_deepslate");
         // drawing tables and alchemy in rows
         for (int k = -2; k <= 2; k++) {
             int v = k * 4;
@@ -312,6 +327,27 @@ final class SDeep {
         c.facing(-2, 1, -12, "anvil", 0);
         c.b(1, 1, -12, "smithing_table");
         c.facing(4, 1, -12, "blast_furnace", 0);
+        // vats with something green in them, joined by pipes
+        for (int k = 0; k < 5; k++) {
+            int cu = -21, cv = -13 + k * 6;
+            for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) {
+                int e = a * a + b * b;
+                if (e > 5) continue;
+                for (int y = 1; y <= 8; y++) c.b(cu + a, y, cv + b, y == 1 || y == 8 ? "waxed_cut_copper" : e >= 4 ? "green_stained_glass" : e == 0 && y < 6 ? "verdant_froglight[axis=y]" : y > 5 ? "air" : "slime_block");
+            }
+            c.b(cu, 9, cv, "waxed_copper_block");
+            c.b(cu + 3, 1, cv, k % 2 == 0 ? "crafting_table" : "cauldron");
+        }
+        for (int v = -13; v <= 11; v++) c.b(-21, 10, v, "waxed_copper_block");
+        // an engine that is to bore through walls, half built: ribs, plates and the iron tip
+        for (int u = -13; u <= 11; u++) for (int y = 1; y <= 9; y++) for (int b = -4; b <= 4; b++) {
+            double e = Math.hypot(y - 5, b), w = u > 3 ? 4.2 - (u - 3) * 0.5 : 4.2;
+            if (e > w || e <= w - 1.1 && u != 3) continue;
+            boolean done = u >= -4, rib = Math.floorMod(u, 4) == 1;
+            if (!done && !rib && !(y == 1 || u < -8 && y < 4)) continue;
+            c.b(u, y, -20 + b, u > 3 ? Math.floorMod(u + y + b, 3) == 0 ? "waxed_cut_copper" : "iron_block" : rib ? "stripped_dark_oak_log[axis=" + c.axis('u') + "]" : "polished_blackstone");
+        }
+        for (int s = -1; s <= 1; s += 2) for (int u = -11; u <= 2; u += 4) c.box(u, 1, -20 + 5 * s, u, 3, -20 + 5 * s, "stripped_dark_oak_log[axis=" + c.axis('v') + "]");
         // the test range
         for (int k = 0; k < 3; k++) {
             c.b(0 + k * 4, 1, 20, "hay_block[axis=y]");

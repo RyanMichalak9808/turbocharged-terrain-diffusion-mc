@@ -24,6 +24,7 @@ The older 1.21.11 jars (mod 2.2.0) can still be downloaded from [`releases/archi
 
 The short version. Every release with its fixes and settings is in [CHANGELOG.md](CHANGELOG.md), and the downloads are in [`releases/README.md`](releases/README.md).
 
+* **3.28.0 The Ring of Ironspire:** the fortress rebuilt at full size, with a tower 456 blocks high in a ring wall 1,000 across, full of halls, caverns, armories and an army of hundreds, and packs of riders outside that hunt you down. At world scale 3 and up, new Underkingdoms lie in the deeper caves.
 * **3.27.0 Ironspire:** a black tower fortress to conquer, with an army of 156, ten guarded levels, the White Sorcerer and a treasury. The Underkingdom gets guards who leave you alone until you provoke them, and the Fallen King, who carries a crown worth having.
 * **3.26.9 Clear Road:** pregeneration no longer hangs where new land meets land made before an update.
 * **3.26.8 Common Ground:** your world survives updates. Land you already have stays as it is, new land is fitted to it in height and biome, and buildings and kingdoms at the edge are not cut in half.

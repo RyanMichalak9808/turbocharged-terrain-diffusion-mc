@@ -64,7 +64,7 @@ The sea floor has real shape: continental shelves in turquoise water that end at
 ### The Underkingdom
 A walled underground city that fills the biggest Underlands caverns: a central keep under a copper roof, docks, bridges, houses and wall towers with their own loot. Since 3.21 it also has a guarded **throne hall**, a hidden **royal vault** whose door locks behind you, a market, smithies, a library and a temple, villagers and guards, and city lighting.
 
-Since 3.25 the city is only the middle of a **great kingdom**, and since 3.26 that kingdom is a fortress hewn from the rock, 960 blocks across. It is very rare, usually many thousands of blocks from the next one, so look for it with `/locate structure terrain-diffusion-mc:underkingdom`:
+Since 3.25 the city is only the middle of a **great kingdom**, and since 3.26 that kingdom is a fortress hewn from the rock, 960 blocks across. At world scale 3 and up it lies in the deeper of the two big cave levels. It is very rare, usually many thousands of blocks from the next one, so look for it with `/locate structure terrain-diffusion-mc:underkingdom`:
 - **Great forge:** a domed hall under the city with a giant sword over the crucible, colossal stone smiths, lava-spitting beasts, and chests with enchanted weapons, eight of them with names of their own.
 - **Dungeon and royal tombs:** up to three levels below the forge, with 49 rooms each: cells, crypts, spawner dens, a treasury and a dragon skeleton, and the catacombs of the old kings.
 - **Outer wall:** pillar towers that rise to the cavern roof all the way around, a moat of lava, and a great gate with a second gate behind it at the end of an **avenue of kings** lined with colossal armed statues.
@@ -81,13 +81,17 @@ Since 3.25 the city is only the middle of a **great kingdom**, and since 3.26 th
 - **Guards:** wardens at the gate, archers on the wall, soldiers, patrols and assassins. They leave you alone until you attack somebody, rob a chest in front of them or break into the vault. Then a bell rings and they come.
 - **The Fallen King:** lay a block of gold on the lectern in the royal tombs and he rises. Nearly dead, he curses whoever hurt him most, and only another player can finish him. Everybody who fought gets a crown with powers of its own.
 
-### Ironspire (new in 3.27.0)
-A black tower 160 blocks high inside a ring wall 330 blocks across, with war tents, siege works, smoking pits, and forges and cells under the ground. It stands on level ground near mountains. **You can conquer it:**
-- **An army of 156** holds the wall, the gate, the grounds, the caverns and the tower. Who falls stays dead, and a bar counts down what is left. Mounted patrols ride outside.
-- **Ten levels**, each with its own guards. Beat them and the chest and the way up open. Bells lift you between the levels you have cleared.
-- **The White Sorcerer** at the top fights with wind, fire and lightning, first in his throne room and then on the open platform.
+### Ironspire (rebuilt in 3.28.0)
+A black tower 456 blocks high in the middle of a ring wall 1,000 blocks across. The wall is a cliff with three floors of rooms, the plain inside is full of camps, yards, pits and smoking domes, and under it lie forges, stables, breeding pits, a laboratory and hidden vaults. It stands on fairly level ground near mountains. **You can conquer it:**
+- **An army of hundreds** holds the wall, the gate, the plain, the caverns and the tower. Who falls stays dead, and a bar counts down what is left.
+- **Packs of riders on zombie horses** circle it, more of them at night. Once they have seen you they sound a horn, charge, flank you and do not give up. Fire, deep water and high ground hold them off for a while.
+- **Armories everywhere**, with iron armor on stands and racks of weapons for the taking.
+- **Ten levels** in the tower, each with its own guards. Beat them and the chest and the way up open. Bells lift you between the levels you have cleared.
+- **The White Sorcerer** at the top fights with wind, fire and lightning, first in his throne room and then on the open platform. His staff is yours if you win.
 - **The treasury** under the tower opens only with the keys he leaves, one set for everybody who fought him.
 - Once the army and the sorcerer are beaten, the tower is yours to rebuild, a good place to launch an elytra from.
+
+An Ironspire that an older version has begun stays the smaller fortress it was.
 
 ### Fjords and mountain passes
 Cold coasts can have **fjords**, long steep-walled valleys flooded by the sea. Low saddles between mountains can hold a **Mountain Pass Gatehouse**, a curtain wall with a gate and two towers across the road that runs into the rock on both sides.

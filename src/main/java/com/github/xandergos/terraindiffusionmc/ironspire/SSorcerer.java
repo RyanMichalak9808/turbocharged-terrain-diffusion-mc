@@ -162,11 +162,12 @@ final class SSorcerer {
         f.most = in.size();
         Mob b = Troops.make(level, EntityTypes.SKELETON, seat, Side.SPIRE);
         if (b == null) return;
-        b.getGoalSelector().removeAllGoals(g -> true);
         Troops.strength(b, Math.min(1024, 400 + 200 * f.most), 10, 1.15);
         Troops.set(b, Attributes.KNOCKBACK_RESISTANCE, 1);
         Troops.set(b, Attributes.SCALE, 1.12);
         Troops.dress(b, Troops.gear(Items.BREEZE_ROD), Troops.dyed(Items.LEATHER_HELMET, WHITE), Troops.dyed(Items.LEATHER_CHESTPLATE, WHITE), Troops.dyed(Items.LEATHER_LEGGINGS, WHITE), Troops.dyed(Items.LEATHER_BOOTS, WHITE));
+        // after dressing him: a skeleton gets a new fighting goal with every item and would walk up to people
+        b.getGoalSelector().removeAllGoals(g -> true);
         b.setCustomName(Component.literal("The White Sorcerer"));
         b.setCustomNameVisible(true);
         b.addTag(TAG);

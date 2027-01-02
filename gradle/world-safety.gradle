@@ -61,7 +61,7 @@ def blueprints = [
 // Sites and drivers may change: they only decide where something new goes, or run no part of a building.
 def notBlueprint = ['KSites', 'OldKingdoms', 'KStructure', 'GStructure', 'KPreview', 'GPreview', 'KSampler', 'KClaims', 'KLegend',
                     'HarborSites', 'HarborStructure', 'PassSites', 'PassStructure', 'ShaftTowerStructure', 'ShaftCommands', 'ShaftEncounters', 'ShaftState', 'KWatch', 'KFallen',
-                    'SSites', 'SPlacement', 'SStructure', 'STiles', 'SPreview', 'SHold', 'SWar', 'SSorcerer', 'SKeys']
+                    'SSites', 'SPlacement', 'SStructure', 'STiles', 'SPreview', 'SHold', 'SWar', 'SHunt', 'SSorcerer', 'SKeys']
 
 def released = {
     def lines = new TreeMap<String, String>()

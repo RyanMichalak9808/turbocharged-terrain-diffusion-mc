@@ -27,6 +27,8 @@ public enum Side {
     public final String tag;
 
     /** Players the kingdom's guards are after, and the game time until which they are. */
+    /** Tag of riders whom fire or deep water keeps off for the moment: they pick nobody. */
+    public static final String HELD = "ttd_held";
     private static final Map<UUID, Long> WANTED = new ConcurrentHashMap<>();
 
     Side(String tag) {
@@ -64,7 +66,7 @@ public enum Side {
         Side a = of(mob), b = of(target);
         if (a == null) return b == KINGDOM && mob instanceof IronGolem || b == CAPTIVE;
         if (a == b || b == CAPTIVE) return true;
-        if (a != KINGDOM) return false;
+        if (a != KINGDOM) return mob.entityTags().contains(HELD);
         if (target instanceof Player p) return !wanted(p);
         return b == null && (target instanceof AbstractVillager || target instanceof IronGolem);
     }

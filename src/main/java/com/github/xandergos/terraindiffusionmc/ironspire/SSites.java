@@ -29,6 +29,7 @@ import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -50,8 +51,11 @@ public final class SSites {
     private static final int BLOCKS = CELL * 16, EDGE = 840, STEP = 256, SPOTS = 3, SHIFT = 192;
     /** Half the width of the ground that has to be about level. */
     private static final int WIDE = 496;
-    /** The ground inside the ring may differ by this much before it is levelled; a mountain nearby has to be higher than the plain by {@link #MOUNTAIN}. */
-    private static final int UNEVEN = 72, MOUNTAIN = 110;
+    /**
+     * The ground inside the ring may differ by {@link #UNEVEN} before it is levelled, and single hills and hollows that make up less
+     * than a twentieth of it by {@link #WORST}; ponds are filled. A mountain nearby has to be higher than the plain by {@link #MOUNTAIN}.
+     */
+    private static final int UNEVEN = 64, WORST = 130, SHORE = 57, MOUNTAIN = 70;
 
     /** One square: the spots, and the plan once somebody had to know. */
     private static final class Cell {
@@ -346,23 +350,36 @@ public final class SSites {
         return h != null && h.hasOldLand() && h.cutByOldLand(new BoundingBox(p.cx - r, 0, p.cz - r, p.cx + r, 0, p.cz + r));
     }
 
+    private interface ToDoubleTriFunction {
+        double at(double[] field, int x, int z);
+    }
+
+    /** A value of the coarse map (the root of the height in metres) as a height in blocks. */
+    private static double blocks(float e) {
+        return HeightConverter.convertToMinecraftHeight((short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, Math.signum(e) * e * e)));
+    }
+
     /** The best spots of a square by the coarse map: dry, level as far as that map shows, with something high nearby. */
     private static int[][] coarse(long seed, int a, int b) throws Exception {
         int cell = 256 * Math.max(1, WorldScaleManager.getHorizontalScale()), x0 = a * BLOCKS, z0 = b * BLOCKS;
         int ci0 = Math.floorDiv(z0 - 1400, cell) - 1, cj0 = Math.floorDiv(x0 - 1400, cell) - 1, ci1 = Math.floorDiv(z0 + BLOCKS + 1400, cell) + 3, cj1 = Math.floorDiv(x0 + BLOCKS + 1400, cell) + 3;
         int H = ci1 - ci0, W = cj1 - cj0, plane = H * W;
         FloatTensor t = LocalTerrainProvider.getPipelineCoarse(ci0, cj0, ci1, cj1);
-        double[] y = new double[plane];
+        // the mean height of each square, and how far the lowest twentieth of it lies below: a measure of how broken the land is
+        double[] y = new double[plane], drop = new double[plane];
         for (int i = 0; i < plane; i++) {
             float w = t.data[6 * plane + i], e = w > 1e-6f ? t.data[i] / w : 0f;
-            y[i] = HeightConverter.convertToMinecraftHeight((short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, Math.signum(e) * e * e)));
+            float l = w > 1e-6f ? t.data[plane + i] / w : 0f;
+            y[i] = blocks(e);
+            drop[i] = Math.max(0, y[i] - blocks(l));
         }
-        java.util.function.ToDoubleBiFunction<Integer, Integer> at = (x, z) -> {
+        ToDoubleTriFunction on = (f, x, z) -> {
             double fi = (z + 0.5) / cell - 0.5 - ci0, fj = (x + 0.5) / cell - 0.5 - cj0;
             int i = Math.max(0, Math.min(H - 2, (int) Math.floor(fi))), j = Math.max(0, Math.min(W - 2, (int) Math.floor(fj)));
             double di = Math.max(0, Math.min(1, fi - i)), dj = Math.max(0, Math.min(1, fj - j));
-            return (y[i * W + j] * (1 - dj) + y[i * W + j + 1] * dj) * (1 - di) + (y[(i + 1) * W + j] * (1 - dj) + y[(i + 1) * W + j + 1] * dj) * di;
+            return (f[i * W + j] * (1 - dj) + f[i * W + j + 1] * dj) * (1 - di) + (f[(i + 1) * W + j] * (1 - dj) + f[(i + 1) * W + j + 1] * dj) * di;
         };
+        java.util.function.ToDoubleBiFunction<Integer, Integer> at = (x, z) -> on.at(y, x, z);
         long min = TerrainDiffusionConfig.ironspireMinDistance();
         List<double[]> found = new ArrayList<>();
         SPlan dice = new SPlan(0, 0, 0, 0, 0, 0, seed);
@@ -370,16 +387,17 @@ public final class SSites {
             if ((double) x * x + (double) z * z < (double) min * min) continue;
             double h = at.applyAsDouble(x, z);
             if (h < 66) continue;
-            double low = h, high = h, peak = h;
+            double low = h, high = h, peak = h, broken = on.at(drop, x, z);
             for (int d = 0; d < 8; d++) {
                 double c = Math.cos(d * Math.PI / 4), s = Math.sin(d * Math.PI / 4);
                 double n = at.applyAsDouble(x + (int) (480 * c), z + (int) (480 * s));
                 low = Math.min(low, n);
                 high = Math.max(high, n);
+                broken = Math.max(broken, on.at(drop, x + (int) (300 * c), z + (int) (300 * s)));
                 peak = Math.max(peak, Math.max(at.applyAsDouble(x + (int) (850 * c), z + (int) (850 * s)), at.applyAsDouble(x + (int) (1250 * c), z + (int) (1250 * s))));
             }
             if (low < 62 || peak - h < 40) continue;
-            found.add(new double[]{x, z, Math.min(200, peak - h) - 2.5 * (high - low) + 20 * dice.h(x, 1, z, 11)});
+            found.add(new double[]{x, z, Math.min(200, peak - h) - 2.5 * (high - low) - 4 * broken + 20 * dice.h(x, 1, z, 11), broken, high - low});
         }
         found.sort((p, q) -> Double.compare(q[2], p[2]));
         List<int[]> spots = new ArrayList<>();
@@ -387,63 +405,93 @@ public final class SSites {
             if (spots.size() >= SPOTS) break;
             boolean apart = true;
             for (int[] s : spots) apart &= Math.hypot(s[0] - f[0], s[1] - f[1]) >= 700;
-            if (apart) spots.add(new int[]{(int) f[0], (int) f[1]});
+            if (apart) spots.add(new int[]{(int) f[0], (int) f[1], (int) f[3], (int) f[4]});
         }
         return spots.toArray(new int[0][]);
     }
 
+    private static boolean within(int[] q, int i, int j, int r) {
+        return (q[0] - i) * (q[0] - i) + (q[1] - j) * (q[1] - j) <= r * r;
+    }
+
+    /** Why the last spot was turned down; for tests. */
+    static volatile String why;
+
+    private static @Nullable SPlan no(String reason) {
+        why = reason;
+        return null;
+    }
+
+    /** All heights within a circle, lowest first. */
+    private static int[] disc(int[] h, int n, int i, int j, int r) {
+        int[] all = new int[(2 * r + 1) * (2 * r + 1)];
+        int c = 0;
+        for (int a = -r; a <= r; a++) for (int b = -r; b <= r; b++) if (a * a + b * b <= r * r) all[c++] = h[(i + a) * n + j + b];
+        all = Arrays.copyOf(all, c);
+        Arrays.sort(all);
+        return all;
+    }
+
     /** The most level place around a spot in the real terrain, or null. */
     private static @Nullable SPlan look(Ground ground, long seed, int sx, int sz, int minY, int maxY) {
-        int step = 32, half = (SHIFT + WIDE) / step, n = 2 * half + 1;
-        int[] h = new int[n * n];
-        Arrays.fill(h, Integer.MIN_VALUE);
-        // what every place around this spot has in common comes first: most of them fail there already
-        int core = (int) (WIDE - Math.ceil(SHIFT * Math.sqrt(2))) / step, least = Integer.MAX_VALUE, most = Integer.MIN_VALUE;
-        for (int i = half - core; i <= half + core; i++) for (int j = half - core; j <= half + core; j++) {
-            if ((i - half) * (i - half) + (j - half) * (j - half) > core * core) continue;
-            int y = h[i * n + j] = ground.at(sx + (j - half) * step, sz + (i - half) * step);
-            least = Math.min(least, y);
-            most = Math.max(most, y);
-            if (least < 64 || most - least > UNEVEN) return null;
-        }
-        for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) if (h[i * n + j] == Integer.MIN_VALUE) h[i * n + j] = ground.at(sx + (j - half) * step, sz + (i - half) * step);
-        int R = WIDE / step;
-        int[] best = null;
-        for (int i = half - SHIFT / step; i <= half + SHIFT / step; i++) for (int j = half - SHIFT / step; j <= half + SHIFT / step; j++) {
-            int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
-            for (int a = -R; a <= R && high - low <= UNEVEN; a++) for (int b = -R; b <= R; b++) {
-                if (a * a + b * b > R * R) continue;
-                int y = h[(i + a) * n + j + b];
-                low = Math.min(low, y);
-                high = Math.max(high, y);
+        int step = 32, half = (SHIFT + WIDE) / step, n = 2 * half + 1, R = WIDE / step, M = SHIFT / step, m = 2 * M + 1;
+        // the land is made from the middle outward, and no farther than some place is still level enough: most spots fail early
+        Map<Long, List<int[]>> tiles = new HashMap<>();
+        for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) tiles.computeIfAbsent(key(sx + (j - half) * step >> 8, sz + (i - half) * step >> 8), k -> new ArrayList<>()).add(new int[]{i, j});
+        List<List<int[]>> order = new ArrayList<>(tiles.values());
+        order.sort(java.util.Comparator.comparingInt(t -> t.stream().mapToInt(q -> (q[0] - half) * (q[0] - half) + (q[1] - half) * (q[1] - half)).min().orElse(0)));
+        int[] h = new int[n * n], low = new int[m * m], high = new int[m * m];
+        Arrays.fill(low, Integer.MAX_VALUE);
+        Arrays.fill(high, Integer.MIN_VALUE);
+        for (List<int[]> tile : order) {
+            boolean left = false;
+            for (int[] q : tile) {
+                boolean need = false;
+                for (int k = 0; k < m * m && !need; k++) need = low[k] >= SHORE && high[k] - low[k] <= WORST && within(q, half - M + k / m, half - M + k % m, R) || low[k] == Integer.MAX_VALUE;
+                if (!need) continue;
+                int y = h[q[0] * n + q[1]] = ground.at(sx + (q[1] - half) * step, sz + (q[0] - half) * step);
+                for (int k = 0; k < m * m; k++) if (within(q, half - M + k / m, half - M + k % m, R)) {
+                    low[k] = Math.min(low[k], y);
+                    high[k] = Math.max(high[k], y);
+                }
             }
-            if (low == Integer.MAX_VALUE || low < 64 || high - low > UNEVEN) continue;
-            if (best == null || high - low < best[2]) best = new int[]{i, j, high - low};
+            for (int k = 0; k < m * m && !left; k++) left = low[k] >= SHORE && (low[k] == Integer.MAX_VALUE || high[k] - low[k] <= WORST);
+            if (!left) return no("broken land");
         }
-        if (best == null) return null;
+        int[] best = null;
+        for (int k = 0; k < m * m; k++) {
+            if (low[k] < SHORE || high[k] - low[k] > WORST) continue;
+            int i = half - M + k / m, j = half - M + k % m;
+            int[] all = disc(h, n, i, j, R);
+            int from = all[all.length / 20], to = all[all.length - 1 - all.length / 20];
+            if (from < 62 || to - from > UNEVEN) continue;
+            // the most level one, and of two alike the one whose hills are lower
+            int cost = 4 * (to - from) + high[k] - low[k];
+            if (best == null || cost < best[2]) best = new int[]{i, j, cost};
+        }
+        if (best == null) return no("not level enough");
         int cx = sx + (best[1] - half) * step, cz = sz + (best[0] - half) * step;
-        List<Integer> all = new ArrayList<>();
-        for (int a = -R; a <= R; a++) for (int b = -R; b <= R; b++) if (a * a + b * b <= R * R) all.add(h[(best[0] + a) * n + best[1] + b]);
-        all.sort(null);
-        int G = all.get(all.size() / 2) - 1;
+        int[] all = disc(h, n, best[0], best[1], R);
+        int G = Math.max(64, all[all.length / 2] - 1);
         int turns = SPlan.turns(maxY - G);
-        if (turns == 0 || G + SPlan.BOTTOM - 4 < minY) return null;
+        if (turns == 0 || G + SPlan.BOTTOM - 4 < minY) return no("no room for ground y " + G);
         int peak = G;
         for (int d = 0; d < 16 && peak - G < MOUNTAIN; d++) for (int r = 700; r <= 1300 && peak - G < MOUNTAIN; r += 100)
             peak = Math.max(peak, ground.at(cx + (int) (r * Math.cos(d * Math.PI / 8)), cz + (int) (r * Math.sin(d * Math.PI / 8))));
-        if (peak - G < MOUNTAIN) return null;
+        if (peak - G < MOUNTAIN) return no("highest land near " + cx + "," + cz + " only " + (peak - G) + " above it");
         // the gate opens to the side where the land goes on most level
         int gate = 0, off = Integer.MAX_VALUE;
         for (int d = 0; d < 4; d++) {
-            int worst = 0;
-            for (int r = 520; r <= 640; r += 24) worst = Math.max(worst, Math.abs(ground.at(cx + SPlan.DX[d] * r, cz + SPlan.DZ[d] * r) - G));
+            // south by choice
+            int worst = SPlan.DZ[d] == 1 ? 0 : 14;
+            for (int r = 520; r <= 640; r += 24) worst = Math.max(worst, Math.abs(ground.at(cx + SPlan.DX[d] * r, cz + SPlan.DZ[d] * r) - G) + (SPlan.DZ[d] == 1 ? 0 : 14));
             if (worst < off) {
                 off = worst;
                 gate = d;
             }
         }
         int under = KSites.roofUnder(seed, cx - SPlan.REACH, cz - SPlan.REACH, 2 * SPlan.REACH, minY);
-        if (under != Integer.MIN_VALUE && under > G + SPlan.BOTTOM - 8) return null;
+        if (under != Integer.MIN_VALUE && under > G + SPlan.BOTTOM - 8) return no("over an Underkingdom");
         return new SPlan(cx, cz, G, gate, minY, turns, seed ^ cx * 31L + cz);
     }
 

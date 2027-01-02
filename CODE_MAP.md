@@ -47,10 +47,11 @@ Files starting with K are the city, files starting with G are everything around 
 - Check offline: `GPreview` (grounds), `KPreview` (city), `tools/underkingdom/` (real chunks).
 
 ## Ironspire (`ironspire/`)
-- Building, locked by world safety: `SPlan` (measures), `SWall`, `SGrounds`, `SDeep`, `STower`, `SStair`, drawn by `SCanvas`, split by `SBuilt`, set by `SGround`.
+- Building, locked by world safety: `SPlan` (measures; `turns` 0 is the fortress of 3.27), `SWall` (ring, rooms, gatehouse), `SGrounds` (yards, domes, vents, roads), `SDeep` (caverns, vaults, laboratory), `SShell` (outside of the tower), `STower` (its halls), `SStair`, drawn by `SCanvas`, split into lazily drawn parts by `SBuilt`, set by `SGround`.
+- `src/frozen/.../ironspire/*V1`: the small fortress as 3.27 built it, for old plans and half-made ones.
 - Where it stands: `SSites` (search, saved results), `SPlacement` (own 26.2 copy), `SStructure` and `STiles`.
-- Rules in play: `SHold` (army posts), `SWar` (levels, grilles, bells, patrols, conquest), `SSorcerer` (boss), `SKeys` (keys, treasury door, staff).
-- Check offline: `./gradlew ironspirePreview -PuseCpu=true -PsArgs=<picture folder>` walks every step in all four directions.
+- Rules in play: `SHold` (army posts), `SWar` (levels, grilles, bells, conquest), `SHunt` (mounted packs: patrols, hunting, trails), `SSorcerer` (boss), `SKeys` (keys, treasury door, staff).
+- Check offline: `./gradlew ironspirePreview -PuseCpu=true -PsArgs="0 2"` walks every step in those gate directions (none named: all four; `low`: the lower tower of scale 1).
 
 ## Key couplings
 Only follow one of these if the signature, contract, config key or data format on the left changes.
